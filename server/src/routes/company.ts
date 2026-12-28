@@ -1,0 +1,626 @@
+import { Router, Response } from "express";
+import { pool } from "../db/pool";
+import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
+
+const router = Router();
+router.use(requireAuth, requireRole("company"));
+
+// GET /api/company/profile
+router.get("/profile", async (req: AuthedRequest, res: Response) => {
+  try {
+    const q = await pool.query("SELECT * FROM companies WHERE id = $1", [req.user!.companyId]);
+    return res.json({ company: q.rows[0] || null });
+  } catch (err) {
+    console.error("Company profile get error:", err);
+    return res.status(500).json({ error: "Failed to load company profile" });
+  }
+});
+
+// PUT /api/company/profile
+router.put("/profile", async (req: AuthedRequest, res: Response) => {
+  try {
+    const {
+      companyName,
+      businessType,
+      industry,
+      website,
+      officialEmail,
+      contactNumber,
+      officeAddress,
+      city,
+      state,
+      pincode,
+      repName,
+      repDesignation,
+      repMobile,
+      repEmail,
+    } = req.body;
+
+    const upd = await pool.query(
+      `UPDATE companies SET
+        company_name = COALESCE($2, company_name),
+        business_type = COALESCE($3, business_type),
+        industry = COALESCE($4, industry),
+        website = COALESCE($5, website),
+        official_email = COALESCE($6, official_email),
+        contact_number = COALESCE($7, contact_number),
+        office_address = COALESCE($8, office_address),
+        city = COALESCE($9, city),
+        state = COALESCE($10, state),
+        pincode = COALESCE($11, pincode),
+        rep_name = COALESCE($12, rep_name),
+        rep_designation = COALESCE($13, rep_designation),
+        rep_mobile = COALESCE($14, rep_mobile),
+        rep_email = COALESCE($15, rep_email)
+       WHERE id = $1 RETURNING *`,
+      [
+        req.user!.companyId,
+        companyName,
+        businessType,
+        industry,
+        website,
+        officialEmail,
+        contactNumber,
+        officeAddress,
+        city,
+        state,
+        pincode,
+        repName,
+        repDesignation,
+        repMobile,
+        repEmail,
+      ]
+    );
+    return res.json({ company: upd.rows[0] });
+  } catch (err) {
+    console.error("Company profile update error:", err);
+    return res.status(500).json({ error: "Failed to update company profile" });
+  }
+});
+
+// GET /api/company/colleges
+router.get("/colleges", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const q = await pool.query(
+      `SELECT col.*,
+              (SELECT COUNT(*)::int FROM departments d WHERE d.college_id = col.id) AS department_count,
+              pr.id AS request_id,
+              pr.status AS request_status,
+              pr.job_title AS request_job_title,
+              pr.package_ctc AS request_package,
+              pr.request_date
+       FROM colleges col
+       LEFT JOIN LATERAL (
+         SELECT * FROM placement_requests r
+         WHERE r.college_id = col.id AND r.company_id = $1
+         ORDER BY r.id DESC LIMIT 1
+       ) pr ON true
+       ORDER BY col.id ASC`,
+      [companyId]
+    );
+    const colleges = q.rows;
+    const allRequests = await pool.query(
+      `SELECT pr.*, col.college_name, col.college_code, col.city, col.state
+       FROM placement_requests pr
+       JOIN colleges col ON col.id = pr.college_id
+       WHERE pr.company_id = $1
+       ORDER BY pr.id DESC`,
+      [companyId]
+    );
+    const counts = {
+      total: colleges.length,
+      requested: colleges.filter((c) => c.request_status === "Pending").length,
+      accepted: colleges.filter((c) => c.request_status === "Accepted").length,
+      rejected: colleges.filter((c) => c.request_status === "Rejected").length,
+    };
+    return res.json({ colleges, counts, requests: allRequests.rows });
+  } catch (err) {
+    console.error("Company colleges error:", err);
+    return res.status(500).json({ error: "Failed to load colleges" });
+  }
+});
+
+// POST /api/company/placement-requests (Send or Save as Draft; posts to Messenger automatically when Pending!)
+router.post("/placement-requests", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    const companyId = req.user!.companyId!;
+    const senderUserId = req.user!.userId;
+    const {
+      collegeId,
+      jobTitle,
+      jobType,
+      numOpenings,
+      hiringMode,
+      jobDescription,
+      packageCtc,
+      employmentType,
+      eligibleBranches,
+      minQualifications,
+      passingYears,
+      minCgpa,
+      requiredSkills,
+      applicationStartDate,
+      applicationEndDate,
+      tentativeHiringDates,
+      selectionRounds,
+      isDraft,
+    } = req.body;
+
+    if (!collegeId || !jobTitle || !packageCtc) {
+      return res.status(400).json({ error: "College, Job Title, and Package (CTC) are required" });
+    }
+
+    const numericMatch = String(packageCtc).match(/(\d+(?:\.\d+)?)/);
+    const numericLpa = numericMatch ? Number(numericMatch[1]) : 6.0;
+    const status = isDraft ? "Draft" : "Pending";
+
+    await client.query("BEGIN");
+    const prRes = await client.query(
+      `INSERT INTO placement_requests (
+        company_id, college_id, job_title, job_type, num_openings, hiring_mode,
+        job_description, package_ctc, package_numeric_lpa, employment_type,
+        eligible_branches, min_qualifications, passing_years, min_cgpa, required_skills,
+        application_start_date, application_end_date, tentative_hiring_dates, selection_rounds, status
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+      [
+        companyId,
+        Number(collegeId),
+        jobTitle,
+        jobType || "Full-Time",
+        Number(numOpenings) || 10,
+        hiringMode || "On-Campus & Online",
+        jobDescription || "",
+        packageCtc,
+        numericLpa,
+        employmentType || "Permanent",
+        eligibleBranches || ["CSE", "IT", "ECE"],
+        minQualifications || "B.Tech, B.E., MCA",
+        passingYears || [2026],
+        Number(minCgpa) || 6.0,
+        requiredSkills || [],
+        applicationStartDate || null,
+        applicationEndDate || null,
+        tentativeHiringDates || "",
+        selectionRounds || ["Online Test", "Technical", "HR"],
+        status,
+      ]
+    );
+    const pr = prRes.rows[0];
+
+    // If submitted (not Draft), post Placement Request card to Messenger & notify College!
+    if (status === "Pending") {
+      const colUser = await client.query("SELECT user_id, college_name FROM colleges WHERE id = $1", [collegeId]);
+      const compRes = await client.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
+      const colUserId = colUser.rows[0]?.user_id;
+      const compName = compRes.rows[0]?.company_name || "Company";
+
+      if (colUserId) {
+        // Find or create direct conversation between company user and college user
+        const convQ = await client.query(
+          `SELECT c.id FROM conversations c
+           JOIN conversation_participants cp1 ON cp1.conversation_id = c.id AND cp1.user_id = $1
+           JOIN conversation_participants cp2 ON cp2.conversation_id = c.id AND cp2.user_id = $2
+           WHERE c.is_group = false LIMIT 1`,
+          [senderUserId, colUserId]
+        );
+        let convId: number;
+        if (convQ.rows.length > 0) {
+          convId = convQ.rows[0].id;
+        } else {
+          const newConv = await client.query(
+            `INSERT INTO conversations (is_group, group_type) VALUES (false, 'direct') RETURNING id`
+          );
+          convId = newConv.rows[0].id;
+          await client.query(
+            `INSERT INTO conversation_participants (conversation_id, user_id) VALUES ($1, $2), ($1, $3)`,
+            [convId, senderUserId, colUserId]
+          );
+        }
+
+        await client.query(
+          `INSERT INTO messages (conversation_id, sender_user_id, message_type, content, related_placement_request_id)
+           VALUES ($1, $2, 'placement_request', $3, $4)`,
+          [convId, senderUserId, `Sent a Placement Request for ${jobTitle} (${packageCtc})`, pr.id]
+        );
+
+        await client.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, 'New Placement Request', $2, 'request', '/college/companies')`,
+          [colUserId, `${compName} sent a placement request for ${jobTitle} (${packageCtc}).`]
+        );
+      }
+    }
+
+    await client.query("COMMIT");
+    return res.status(201).json({ placementRequest: pr });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Create placement request error:", err);
+    return res.status(500).json({ error: "Failed to submit placement request" });
+  } finally {
+    client.release();
+  }
+});
+
+// GET /api/company/applications
+router.get("/applications", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const appsRes = await pool.query(
+      `SELECT a.*, s.full_name AS student_name, s.enrollment_no AS roll_no,
+              s.department_code AS branch, s.cgpa, s.email, s.mobile, s.skills, s.cv_data,
+              col.college_name
+       FROM applications a
+       JOIN students s ON s.id = a.student_id
+       JOIN colleges col ON col.id = a.college_id
+       WHERE a.company_id = $1
+       ORDER BY a.applied_on DESC, a.id DESC`,
+      [companyId]
+    );
+    const apps = appsRes.rows;
+    const kpis = {
+      total: apps.length,
+      shortlisted: apps.filter((a) => a.status === "Shortlisted").length,
+      interviewScheduled: apps.filter((a) => a.status === "Interview Scheduled").length,
+      hired: apps.filter((a) => a.status === "Hired").length,
+      rejected: apps.filter((a) => a.status === "Rejected").length,
+    };
+    return res.json({ applications: apps, kpis });
+  } catch (err) {
+    console.error("Company applications error:", err);
+    return res.status(500).json({ error: "Failed to load applications" });
+  }
+});
+
+// PATCH /api/company/applications/:id
+router.patch("/applications/:id", async (req: AuthedRequest, res: Response) => {
+  try {
+    const { status, offerPackage, notes } = req.body;
+    const upd = await pool.query(
+      `UPDATE applications
+       SET status = COALESCE($3, status),
+           offer_package = COALESCE($4, offer_package),
+           notes = COALESCE($5, notes),
+           updated_at = NOW()
+       WHERE id = $1 AND company_id = $2 RETURNING *`,
+      [Number(req.params.id), req.user!.companyId, status, offerPackage, notes]
+    );
+    if (upd.rows.length === 0) return res.status(404).json({ error: "Application not found" });
+    return res.json({ application: upd.rows[0] });
+  } catch (err) {
+    console.error("Update application error:", err);
+    return res.status(500).json({ error: "Failed to update application" });
+  }
+});
+
+// GET /api/company/talent-pool
+router.get("/talent-pool", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const q = await pool.query(
+      `SELECT s.*, col.college_name,
+              EXISTS(SELECT 1 FROM shortlists sh WHERE sh.company_id = $1 AND sh.student_id = s.id) AS is_shortlisted
+       FROM students s
+       JOIN colleges col ON col.id = s.college_id
+       WHERE s.college_id IS NOT NULL
+       ORDER BY s.cgpa DESC, s.id ASC`,
+      [companyId]
+    );
+    const savedFilters = await pool.query(
+      `SELECT * FROM saved_filters WHERE company_id = $1 ORDER BY created_at DESC`,
+      [companyId]
+    );
+    const collegesCount = new Set(q.rows.map((r) => r.college_id)).size;
+    return res.json({
+      candidates: q.rows,
+      savedFilters: savedFilters.rows,
+      kpis: {
+        totalResumes: q.rows.length,
+        eligibleCandidates: q.rows.filter((r) => Number(r.cgpa) >= 7.0).length,
+        partnerColleges: collegesCount,
+        programsCount: new Set(q.rows.map((r) => r.department_code)).size,
+      },
+    });
+  } catch (err) {
+    console.error("Talent pool error:", err);
+    return res.status(500).json({ error: "Failed to load talent pool" });
+  }
+});
+
+// POST /api/company/shortlist
+router.post("/shortlist", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const { studentIds } = req.body as { studentIds: number[] };
+    for (const sid of studentIds || []) {
+      await pool.query(
+        `INSERT INTO shortlists (company_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [companyId, sid]
+      );
+    }
+    return res.json({ shortlisted: true, count: (studentIds || []).length });
+  } catch (err) {
+    console.error("Shortlist error:", err);
+    return res.status(500).json({ error: "Failed to shortlist candidates" });
+  }
+});
+
+// POST /api/company/saved-filters
+router.post("/saved-filters", async (req: AuthedRequest, res: Response) => {
+  try {
+    const { filterName, filterPayload } = req.body;
+    const ins = await pool.query(
+      `INSERT INTO saved_filters (company_id, filter_name, filter_payload)
+       VALUES ($1, $2, $3::jsonb) RETURNING *`,
+      [req.user!.companyId, filterName || "Custom Filter", JSON.stringify(filterPayload || {})]
+    );
+    return res.status(201).json({ savedFilter: ins.rows[0] });
+  } catch (err) {
+    console.error("Save filter error:", err);
+    return res.status(500).json({ error: "Failed to save filter" });
+  }
+});
+
+// GET /api/company/interviews
+router.get("/interviews", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const q = await pool.query(
+      `SELECT i.*, col.college_name, s.full_name AS student_name, s.enrollment_no
+       FROM interviews i
+       JOIN colleges col ON col.id = i.college_id
+       LEFT JOIN students s ON s.id = i.student_id
+       WHERE i.company_id = $1
+       ORDER BY i.scheduled_date ASC, i.id DESC`,
+      [companyId]
+    );
+    const rows = q.rows;
+    const counts = {
+      total: rows.length,
+      scheduled: rows.filter((r) => r.status === "Scheduled").length,
+      inProgress: rows.filter((r) => r.status === "In Progress").length,
+      completed: rows.filter((r) => r.status === "Completed").length,
+      cancelled: rows.filter((r) => r.status === "Cancelled").length,
+    };
+    const comp = await pool.query("SELECT interview_settings FROM companies WHERE id = $1", [companyId]);
+    return res.json({
+      interviews: rows,
+      counts,
+      settings: comp.rows[0]?.interview_settings || {},
+    });
+  } catch (err) {
+    console.error("Company interviews error:", err);
+    return res.status(500).json({ error: "Failed to load interviews" });
+  }
+});
+
+// POST /api/company/interviews
+router.post("/interviews", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    const companyId = req.user!.companyId!;
+    const {
+      collegeId,
+      studentId,
+      roundTitle,
+      interviewType,
+      roleTitle,
+      scheduledDate,
+      startTime,
+      endTime,
+      mode,
+      locationOrVenue,
+    } = req.body;
+
+    if (!collegeId || !roundTitle || !scheduledDate || !startTime) {
+      return res.status(400).json({ error: "College, round title, date, and time are required" });
+    }
+
+    await client.query("BEGIN");
+    let meetingId: number | null = null;
+    if ((mode || "Online") === "Online") {
+      const comp = await client.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
+      const col = await client.query("SELECT college_name FROM colleges WHERE id = $1", [collegeId]);
+      const mRes = await client.query(
+        `INSERT INTO meetings (
+          title, description, organizer_role, organizer_company_id, organizer_name,
+          meeting_type, meeting_date, start_time, end_time, target_colleges,
+          target_departments, participant_count, audience_label, college_status, company_status,
+          published_to_students, room_code
+        ) VALUES ($1,$2,'company',$3,$4,'Interview',$5,$6,$7,$8::jsonb,'{"All Departments"}',10,'Shortlisted Candidate','Scheduled','Upcoming',true,$9)
+        RETURNING id`,
+        [
+          `${roundTitle} – ${roleTitle || "Interview"}`,
+          `Built-in interview room for ${roundTitle}`,
+          companyId,
+          comp.rows[0]?.company_name || "Company",
+          scheduledDate,
+          startTime,
+          endTime || "11:00 AM",
+          JSON.stringify([{ collegeId: Number(collegeId), collegeName: col.rows[0]?.college_name || "College" }]),
+          `int-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        ]
+      );
+      meetingId = mRes.rows[0].id;
+    }
+
+    const ins = await client.query(
+      `INSERT INTO interviews (
+        company_id, college_id, student_id, round_title, interview_type, role_title,
+        scheduled_date, start_time, end_time, mode, location_or_venue, meeting_id, status, published_to_students
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'Scheduled',false) RETURNING *`,
+      [
+        companyId,
+        Number(collegeId),
+        studentId ? Number(studentId) : null,
+        roundTitle,
+        interviewType || "Technical",
+        roleTitle || "Software Engineer",
+        scheduledDate,
+        startTime,
+        endTime || "11:00 AM",
+        mode || "Online",
+        locationOrVenue || (mode === "Offline" ? "Campus Seminar Hall" : "Built-in Meeting Room"),
+        meetingId,
+      ]
+    );
+
+    if (studentId) {
+      await client.query(
+        `UPDATE applications SET status = 'Interview Scheduled', updated_at = NOW()
+         WHERE company_id = $1 AND student_id = $2`,
+        [companyId, Number(studentId)]
+      );
+    }
+
+    await client.query("COMMIT");
+    return res.status(201).json({ interview: ins.rows[0] });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Create interview error:", err);
+    return res.status(500).json({ error: "Failed to schedule interview" });
+  } finally {
+    client.release();
+  }
+});
+
+// PATCH /api/company/interviews/:id
+router.patch("/interviews/:id", async (req: AuthedRequest, res: Response) => {
+  try {
+    const { status } = req.body;
+    const upd = await pool.query(
+      `UPDATE interviews SET status = COALESCE($3, status)
+       WHERE id = $1 AND company_id = $2 RETURNING *`,
+      [Number(req.params.id), req.user!.companyId, status]
+    );
+    return res.json({ interview: upd.rows[0] });
+  } catch (err) {
+    console.error("Update interview error:", err);
+    return res.status(500).json({ error: "Failed to update interview" });
+  }
+});
+
+// GET /api/company/feedback
+router.get("/feedback", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const q = await pool.query(
+      `SELECT ff.id AS form_id, ff.title, ff.form_type, col.college_name,
+              fr.overall_experience, fr.difficulty_rating, fr.answers, fr.submitted_at,
+              s.full_name AS student_name, s.department_code
+       FROM feedback_forms ff
+       JOIN colleges col ON col.id = ff.college_id
+       JOIN feedback_responses fr ON fr.form_id = ff.id
+       JOIN students s ON s.id = fr.student_id
+       WHERE ff.company_id = $1
+       ORDER BY fr.submitted_at DESC`,
+      [companyId]
+    );
+    return res.json({ responses: q.rows });
+  } catch (err) {
+    console.error("Company feedback error:", err);
+    return res.status(500).json({ error: "Failed to load company feedback" });
+  }
+});
+
+// GET /api/company/reports
+router.get("/reports", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const appsRes = await pool.query(
+      `SELECT a.*, col.college_name, s.department_code
+       FROM applications a
+       JOIN colleges col ON col.id = a.college_id
+       JOIN students s ON s.id = a.student_id
+       WHERE a.company_id = $1`,
+      [companyId]
+    );
+    const intsRes = await pool.query("SELECT * FROM interviews WHERE company_id = $1", [companyId]);
+    const apps = appsRes.rows;
+
+    const byCollegeMap = new Map<string, { college: string; applications: number; shortlisted: number; selected: number }>();
+    const byDeptMap = new Map<string, { department: string; applications: number; selected: number }>();
+    const byRoleMap = new Map<string, { role: string; applications: number; selected: number }>();
+
+    for (const a of apps) {
+      const colEntry = byCollegeMap.get(a.college_name) || {
+        college: a.college_name,
+        applications: 0,
+        shortlisted: 0,
+        selected: 0,
+      };
+      colEntry.applications++;
+      if (a.status === "Shortlisted" || a.status === "Interview Scheduled") colEntry.shortlisted++;
+      if (a.status === "Hired") colEntry.selected++;
+      byCollegeMap.set(a.college_name, colEntry);
+
+      const deptEntry = byDeptMap.get(a.department_code) || {
+        department: a.department_code,
+        applications: 0,
+        selected: 0,
+      };
+      deptEntry.applications++;
+      if (a.status === "Hired") deptEntry.selected++;
+      byDeptMap.set(a.department_code, deptEntry);
+
+      const roleEntry = byRoleMap.get(a.role_applied) || {
+        role: a.role_applied,
+        applications: 0,
+        selected: 0,
+      };
+      roleEntry.applications++;
+      if (a.status === "Hired") roleEntry.selected++;
+      byRoleMap.set(a.role_applied, roleEntry);
+    }
+
+    return res.json({
+      kpis: {
+        totalApplications: apps.length,
+        shortlisted: apps.filter((a) => a.status === "Shortlisted").length,
+        interviews: intsRes.rows.length,
+        hired: apps.filter((a) => a.status === "Hired").length,
+        rejected: apps.filter((a) => a.status === "Rejected").length,
+        avgPackage: "₹8.4 LPA",
+      },
+      collegeWise: Array.from(byCollegeMap.values()),
+      departmentWise: Array.from(byDeptMap.values()),
+      roleWise: Array.from(byRoleMap.values()),
+      packageAnalysis: {
+        highest: "₹12.0 LPA",
+        average: "₹8.4 LPA",
+        lowest: "₹5.2 LPA",
+      },
+    });
+  } catch (err) {
+    console.error("Company reports error:", err);
+    return res.status(500).json({ error: "Failed to load company reports" });
+  }
+});
+
+// PUT /api/company/settings
+router.put("/settings", async (req: AuthedRequest, res: Response) => {
+  try {
+    const { notificationSettings, meetingSettings, interviewSettings } = req.body;
+    const upd = await pool.query(
+      `UPDATE companies SET
+        notification_settings = COALESCE($2::jsonb, notification_settings),
+        meeting_settings = COALESCE($3::jsonb, meeting_settings),
+        interview_settings = COALESCE($4::jsonb, interview_settings)
+       WHERE id = $1 RETURNING notification_settings, meeting_settings, interview_settings`,
+      [
+        req.user!.companyId,
+        notificationSettings ? JSON.stringify(notificationSettings) : null,
+        meetingSettings ? JSON.stringify(meetingSettings) : null,
+        interviewSettings ? JSON.stringify(interviewSettings) : null,
+      ]
+    );
+    return res.json(upd.rows[0]);
+  } catch (err) {
+    console.error("Company settings error:", err);
+    return res.status(500).json({ error: "Failed to save company settings" });
+  }
+});
+
+export default router;

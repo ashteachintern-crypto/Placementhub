@@ -1,0 +1,232 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Star, Send, CheckCircle2, Info } from "lucide-react";
+import { apiFetch } from "@/lib/api";
+import { StatusBadge, useToast } from "@/components/ui";
+
+export default function StudentFeedbackPage() {
+  const { toast } = useToast();
+  const [tab, setTab] = useState<"pending" | "submitted">("pending");
+  const [pending, setPending] = useState<any[]>([]);
+  const [submitted, setSubmitted] = useState<any[]>([]);
+  const [selectedForm, setSelectedForm] = useState<any>(null);
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+
+  const load = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ pending: any[]; submitted: any[] }>("/student/feedback");
+      setPending(res.pending || []);
+      setSubmitted(res.submitted || []);
+      setSelectedForm((prev: any) => prev || res.pending?.[0] || res.submitted?.[0] || null);
+    } catch (err: any) {
+      toast(err.message || "Failed to load feedback forms", "error");
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const activeList = tab === "pending" ? pending : submitted;
+
+  const handleSelect = (f: any) => {
+    setSelectedForm(f);
+    setAnswers(f.submitted_answers || {});
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedForm) return;
+    try {
+      await apiFetch(`/student/feedback/${selectedForm.id}/submit`, {
+        method: "POST",
+        body: JSON.stringify({ answers }),
+      });
+      toast("Feedback submitted! Thank you.");
+      setSelectedForm(null);
+      setAnswers({});
+      load();
+    } catch (err: any) {
+      toast(err.message || "Submission failed", "error");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="text-xs font-medium text-slate-500">Student Panel / Feedback</div>
+        <div className="flex items-center gap-2.5 mt-1">
+          <Star className="w-6 h-6 text-blue-600" />
+          <h1 className="text-2xl font-bold text-slate-900">Feedback</h1>
+        </div>
+        <p className="text-sm text-slate-500">
+          Share your interview experience and help the placement team with valuable insights.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left List */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-card p-4 space-y-4 h-fit">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => {
+                setTab("pending");
+                if (pending[0]) handleSelect(pending[0]);
+              }}
+              className={`py-2 rounded-xl text-xs font-semibold border ${
+                tab === "pending" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200"
+              }`}
+            >
+              Pending Feedback ({pending.length})
+            </button>
+            <button
+              onClick={() => {
+                setTab("submitted");
+                if (submitted[0]) handleSelect(submitted[0]);
+              }}
+              className={`py-2 rounded-xl text-xs font-semibold border ${
+                tab === "submitted" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200"
+              }`}
+            >
+              Submitted ({submitted.length})
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {activeList.length === 0 ? (
+              <p className="text-xs text-slate-400 py-6 text-center">No forms in this tab.</p>
+            ) : (
+              activeList.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => handleSelect(f)}
+                  className={`w-full p-3.5 rounded-xl border text-left transition ${
+                    selectedForm?.id === f.id ? "border-blue-400 bg-blue-50/50" : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-xs text-slate-900">{f.target_company_name || f.title}</span>
+                    <StatusBadge status={tab === "pending" ? "Pending" : "Submitted"} />
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">{f.title}</div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Right Dynamic Form */}
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-card p-6">
+          {selectedForm ? (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="border-b border-slate-100 pb-4">
+                <h2 className="text-lg font-bold text-slate-900">{selectedForm.title}</h2>
+                <div className="mt-2 p-3 rounded-xl bg-blue-50 text-xs text-blue-800 flex items-center gap-2">
+                  <Info className="w-4 h-4 text-blue-600 shrink-0" />
+                  {selectedForm.description || "Share your honest feedback about the process."}
+                </div>
+              </div>
+
+              {(selectedForm.questions || []).map((q: any, idx: number) => {
+                const isReadOnly = Boolean(selectedForm.response_id);
+                const val = (selectedForm.submitted_answers || answers)[q.id];
+                return (
+                  <div key={q.id} className="space-y-2 text-xs">
+                    <label className="block font-bold text-slate-800">
+                      {idx + 1}. {q.text} {q.required && <span className="text-rose-500">*</span>}
+                    </label>
+
+                    {q.type === "multiple_choice" && (
+                      <div className="flex flex-wrap gap-4">
+                        {(q.options || []).map((opt: string) => (
+                          <label key={opt} className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="radio"
+                              name={q.id}
+                              disabled={isReadOnly}
+                              checked={val === opt}
+                              onChange={() => setAnswers({ ...answers, [q.id]: opt })}
+                            />
+                            {opt}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.type === "checkboxes" && (
+                      <div className="flex flex-wrap gap-4">
+                        {(q.options || []).map((opt: string) => {
+                          const arr: string[] = Array.isArray(val) ? val : [];
+                          return (
+                            <label key={opt} className="flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                disabled={isReadOnly}
+                                checked={arr.includes(opt)}
+                                onChange={(e) => {
+                                  const next = e.target.checked ? [...arr, opt] : arr.filter((x) => x !== opt);
+                                  setAnswers({ ...answers, [q.id]: next });
+                                }}
+                              />
+                              {opt}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {q.type === "rating" && (
+                      <div className="flex items-center gap-1.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            disabled={isReadOnly}
+                            onClick={() => setAnswers({ ...answers, [q.id]: star })}
+                            className={`text-xl ${Number(val || 0) >= star ? "text-amber-400" : "text-slate-300"}`}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {q.type === "long_answer" && (
+                      <textarea
+                        rows={3}
+                        disabled={isReadOnly}
+                        value={val || ""}
+                        onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                        placeholder="Share your feedback..."
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 disabled:bg-slate-50"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+
+              {!selectedForm.response_id ? (
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Send className="w-4 h-4" /> Submit Feedback
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-xs text-emerald-700 font-semibold pt-2">
+                  <CheckCircle2 className="w-4 h-4" /> Submitted on{" "}
+                  {new Date(selectedForm.submitted_at).toLocaleDateString("en-GB")}
+                </div>
+              )}
+            </form>
+          ) : (
+            <p className="text-xs text-slate-400 py-8 text-center">Select a feedback form from the left to view or submit.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
