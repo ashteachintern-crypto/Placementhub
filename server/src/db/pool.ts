@@ -8,7 +8,8 @@ const connectionString =
 
 const useSsl =
   process.env.DB_SSL === "true" ||
-  connectionString.includes("sslmode=require") ||
+  connectionString.includes("sslmode=") ||
+  connectionString.includes("neon.tech") ||
   connectionString.includes("rds.amazonaws.com");
 
 export const pool = new Pool({
