@@ -17,6 +17,8 @@ Deploy **Placement Hub** with **\$0** and **no credit card required** using **Ne
    - Open `/api/health` on that URL. Check that the JSON includes `"status":"ok"` and `"service":"placement-hub-api"` before connecting the frontend.
 
 ## Step 3: Next.js Frontend + Custom Domain on Vercel (Hobby Free, No Card)
+The existing production site `placementhub-peach.vercel.app` defaults to `https://placementhub-api-95rv.onrender.com` in `next.config.ts`. Set `BACKEND_URL` to override this default or to configure another deployment. Preview builds need their own API address.
+
 1. Sign in at https://vercel.com with GitHub and import **`ashteachintern-crypto/Placementhub`** (or deploy via `vercel --prod`).
 2. Set the **Production** environment variables in the Vercel project.
    - `BACKEND_URL` = the verified public Render URL from Step 2, without `/api/health`. Keep database credentials on Render.
