@@ -807,9 +807,118 @@ export async function seedIfEmpty() {
   console.log("Placement Hub PostgreSQL database seeded successfully.");
 }
 
+async function ensureBidirectionalFeedbackSeed() {
+  const { rows: compFormCount } = await pool.query(
+    "SELECT COUNT(*)::int AS cnt FROM feedback_forms WHERE target_audience IN ('companies', 'both')"
+  );
+  if (compFormCount[0].cnt === 0) {
+    const colRes = await pool.query("SELECT id FROM colleges ORDER BY id ASC LIMIT 1");
+    const compsRes = await pool.query("SELECT id FROM companies ORDER BY id ASC LIMIT 4");
+    const collegeId = colRes.rows[0]?.id;
+    const compIds = compsRes.rows.map((r) => r.id);
+    if (collegeId && compIds.length > 0) {
+      const companyQuestions = [
+        {
+          id: "q1",
+          order: 1,
+          text: "How would you rate the overall preparedness and quality of our students?",
+          type: "multiple_choice",
+          required: true,
+          options: ["Excellent", "Good", "Average", "Poor"],
+        },
+        {
+          id: "q2",
+          order: 2,
+          text: "Which competencies stood out during interviews? (Select all that apply)",
+          type: "checkboxes",
+          required: true,
+          options: ["Technical", "Aptitude", "Problem Solving", "Communication", "Others"],
+        },
+        {
+          id: "q3",
+          order: 3,
+          text: "Rate the coordination and hospitality of the College Placement Cell.",
+          type: "rating",
+          required: true,
+          options: [],
+        },
+        {
+          id: "q4",
+          order: 4,
+          text: "Please share key feedback for students and suggestions for future drives.",
+          type: "long_answer",
+          required: true,
+          options: [],
+        },
+      ];
+      const ff = await pool.query(
+        `INSERT INTO feedback_forms (
+          college_id, target_audience, title, description, form_type,
+          department_filter, target_company_name, questions, status, published_at
+        ) VALUES (
+          $1, 'companies', 'Interview & Placement Feedback (Company)',
+          'Share your feedback about the interview process, student performance, and overall experience with our college.',
+          'Company Feedback', 'All Departments', 'Partner Hiring Companies', $2::jsonb, 'Published', NOW()
+        ) RETURNING id`,
+        [collegeId, JSON.stringify(companyQuestions)]
+      );
+      const formId = ff.rows[0].id;
+      for (const cid of compIds) {
+        await pool.query(
+          `INSERT INTO feedback_assignments (form_id, company_id, assignee_type)
+           VALUES ($1, $2, 'company') ON CONFLICT DO NOTHING`,
+          [formId, cid]
+        );
+      }
+      if (compIds[1]) {
+        await pool.query(
+          `INSERT INTO feedback_responses (form_id, company_id, responder_type, answers, overall_experience, difficulty_rating)
+           VALUES ($1, $2, 'company', $3::jsonb, 'Excellent', 5) ON CONFLICT DO NOTHING`,
+          [
+            formId,
+            compIds[1],
+            JSON.stringify({
+              q1: "Excellent",
+              q2: ["Technical", "Problem Solving", "Communication"],
+              q3: 5,
+              q4: "Strong fundamentals in DSA and full-stack projects; smooth placement coordination.",
+            }),
+          ]
+        );
+      }
+    }
+  }
+
+  const { rows: dfCount } = await pool.query("SELECT COUNT(*)::int AS cnt FROM direct_feedbacks");
+  if (dfCount[0].cnt === 0) {
+    const colRes = await pool.query("SELECT id FROM colleges ORDER BY id ASC LIMIT 1");
+    const compRes = await pool.query("SELECT id FROM companies ORDER BY id ASC LIMIT 2");
+    const stuRes = await pool.query("SELECT id FROM students WHERE college_id IS NOT NULL ORDER BY id ASC LIMIT 2");
+    const collegeId = colRes.rows[0]?.id;
+    const compId1 = compRes.rows[0]?.id;
+    const stuId1 = stuRes.rows[0]?.id;
+    if (collegeId && compId1 && stuId1) {
+      await pool.query(
+        `INSERT INTO direct_feedbacks (
+          sender_role, sender_company_id, target_scope, target_college_id, target_student_id,
+          category, rating, overall_experience, comments, areas
+        ) VALUES
+        ('company', $1, 'both', $2, $3, 'Interview & Candidate Feedback', 5, 'Excellent',
+         'Great problem-solving approach and clean system design explanation during the technical round. Keep practicing SQL indexing.',
+         '{"Technical","Communication","System Design"}'),
+        ('company', $1, 'college', $2, NULL, 'Campus Drive Feedback', 5, 'Excellent',
+         'ABC Institute of Technology coordinated the 2026 batch interviews seamlessly with well-prepared candidates.',
+         '{"Coordination","Student Readiness"}')`,
+        [compId1, collegeId, stuId1]
+      );
+    }
+  }
+}
+
 export async function ensureDbReady() {
   await runSchema();
   await seedIfEmpty();
+  await ensureBidirectionalFeedbackSeed();
 }
 
 if (require.main === module) {

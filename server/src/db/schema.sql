@@ -297,8 +297,11 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE TABLE IF NOT EXISTS feedback_forms (
   id SERIAL PRIMARY KEY,
-  college_id INTEGER NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+  college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
   company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL,
+  created_by_role VARCHAR(20) NOT NULL DEFAULT 'college' CHECK (created_by_role IN ('college', 'company')),
+  creator_company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL,
+  target_audience VARCHAR(30) NOT NULL DEFAULT 'students' CHECK (target_audience IN ('students', 'companies', 'both')),
   title VARCHAR(255) NOT NULL,
   description TEXT,
   form_type VARCHAR(80) NOT NULL DEFAULT 'Interview Feedback',
@@ -314,23 +317,60 @@ CREATE TABLE IF NOT EXISTS feedback_forms (
   published_at TIMESTAMPTZ
 );
 
+ALTER TABLE feedback_forms ADD COLUMN IF NOT EXISTS created_by_role VARCHAR(20) NOT NULL DEFAULT 'college';
+ALTER TABLE feedback_forms ADD COLUMN IF NOT EXISTS creator_company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL;
+ALTER TABLE feedback_forms ADD COLUMN IF NOT EXISTS target_audience VARCHAR(30) NOT NULL DEFAULT 'students';
+
 CREATE TABLE IF NOT EXISTS feedback_assignments (
   id SERIAL PRIMARY KEY,
   form_id INTEGER NOT NULL REFERENCES feedback_forms(id) ON DELETE CASCADE,
-  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (form_id, student_id)
+  student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+  company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+  assignee_type VARCHAR(20) NOT NULL DEFAULT 'student' CHECK (assignee_type IN ('student', 'company')),
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE feedback_assignments ALTER COLUMN student_id DROP NOT NULL;
+ALTER TABLE feedback_assignments ADD COLUMN IF NOT EXISTS company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE;
+ALTER TABLE feedback_assignments ADD COLUMN IF NOT EXISTS assignee_type VARCHAR(20) NOT NULL DEFAULT 'student';
+ALTER TABLE feedback_assignments DROP CONSTRAINT IF EXISTS feedback_assignments_form_id_student_id_key;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_feedback_assign_student ON feedback_assignments(form_id, student_id) WHERE student_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_feedback_assign_company ON feedback_assignments(form_id, company_id) WHERE company_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS feedback_responses (
   id SERIAL PRIMARY KEY,
   form_id INTEGER NOT NULL REFERENCES feedback_forms(id) ON DELETE CASCADE,
-  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+  company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+  responder_type VARCHAR(20) NOT NULL DEFAULT 'student' CHECK (responder_type IN ('student', 'company')),
   answers JSONB NOT NULL DEFAULT '{}'::jsonb,
   overall_experience VARCHAR(50),
   difficulty_rating INTEGER,
-  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (form_id, student_id)
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE feedback_responses ALTER COLUMN student_id DROP NOT NULL;
+ALTER TABLE feedback_responses ADD COLUMN IF NOT EXISTS company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE;
+ALTER TABLE feedback_responses ADD COLUMN IF NOT EXISTS responder_type VARCHAR(20) NOT NULL DEFAULT 'student';
+ALTER TABLE feedback_responses DROP CONSTRAINT IF EXISTS feedback_responses_form_id_student_id_key;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_feedback_resp_student ON feedback_responses(form_id, student_id) WHERE student_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_feedback_resp_company ON feedback_responses(form_id, company_id) WHERE company_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS direct_feedbacks (
+  id SERIAL PRIMARY KEY,
+  sender_role VARCHAR(20) NOT NULL CHECK (sender_role IN ('company', 'college')),
+  sender_company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+  sender_college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+  target_scope VARCHAR(20) NOT NULL CHECK (target_scope IN ('college', 'student', 'both', 'company')),
+  target_college_id INTEGER REFERENCES colleges(id) ON DELETE CASCADE,
+  target_student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+  target_company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+  category VARCHAR(80) NOT NULL DEFAULT 'Interview & Performance Feedback',
+  rating INTEGER NOT NULL DEFAULT 5,
+  overall_experience VARCHAR(50) NOT NULL DEFAULT 'Excellent',
+  comments TEXT NOT NULL,
+  areas TEXT[] DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS shortlists (

@@ -12,6 +12,8 @@ router.get("/forms", async (req: AuthedRequest, res: Response) => {
     const q = await pool.query(
       `SELECT ff.*,
               (SELECT COUNT(*)::int FROM feedback_assignments fa WHERE fa.form_id = ff.id) AS assigned_count,
+              (SELECT COUNT(*)::int FROM feedback_assignments fa WHERE fa.form_id = ff.id AND fa.assignee_type = 'student') AS assigned_students_count,
+              (SELECT COUNT(*)::int FROM feedback_assignments fa WHERE fa.form_id = ff.id AND fa.assignee_type = 'company') AS assigned_companies_count,
               (SELECT COUNT(*)::int FROM feedback_responses fr WHERE fr.form_id = ff.id) AS submitted_count
        FROM feedback_forms ff
        WHERE ff.college_id = $1
@@ -25,16 +27,33 @@ router.get("/forms", async (req: AuthedRequest, res: Response) => {
         f.assigned_count > 0 ? Number(((f.submitted_count / f.assigned_count) * 100).toFixed(1)) : 0,
     }));
 
+    const directRes = await pool.query(
+      `SELECT df.*,
+              comp.company_name AS sender_company_name,
+              t_comp.company_name AS target_company_name,
+              stu.full_name AS target_student_name,
+              stu.enrollment_no AS target_student_roll
+       FROM direct_feedbacks df
+       LEFT JOIN companies comp ON comp.id = df.sender_company_id
+       LEFT JOIN companies t_comp ON t_comp.id = df.target_company_id
+       LEFT JOIN students stu ON stu.id = df.target_student_id
+       WHERE df.target_college_id = $1 OR df.sender_college_id = $1
+       ORDER BY df.created_at DESC`,
+      [collegeId]
+    );
+
     const totalAssigned = forms.reduce((acc, f) => acc + f.assigned_count, 0);
     const totalSubmitted = forms.reduce((acc, f) => acc + f.submitted_count, 0);
 
     return res.json({
       forms,
+      directFeedbacks: directRes.rows,
       kpis: {
         totalForms: forms.length,
         totalAssigned,
         totalSubmitted,
         overallResponseRate: totalAssigned > 0 ? Number(((totalSubmitted / totalAssigned) * 100).toFixed(1)) : 0,
+        companyDirectCount: directRes.rows.filter((d) => d.sender_role === "company").length,
       },
     });
   } catch (err) {
@@ -43,12 +62,12 @@ router.get("/forms", async (req: AuthedRequest, res: Response) => {
   }
 });
 
-// GET /api/feedback/forms/:id/eligible-students
+// GET /api/feedback/forms/:id/eligible-students (returns both students AND companies!)
 router.get("/forms/:id/eligible-students", async (req: AuthedRequest, res: Response) => {
   try {
     const collegeId = req.user!.collegeId!;
     const formId = Number(req.params.id);
-    const q = await pool.query(
+    const stuQ = await pool.query(
       `SELECT s.id, s.full_name, s.enrollment_no, s.department_code, s.email, s.passing_year,
               COALESCE(comp.company_name, 'General Placement') AS company_name,
               COALESCE(a.role_applied, 'Placement Process') AS role_title,
@@ -66,10 +85,25 @@ router.get("/forms/:id/eligible-students", async (req: AuthedRequest, res: Respo
        ORDER BY s.full_name ASC`,
       [collegeId, formId]
     );
-    return res.json({ students: q.rows });
+
+    const compQ = await pool.query(
+      `SELECT c.id, c.company_name, c.industry, c.city, c.official_email, c.rep_name,
+              COALESCE(pr.status, 'Partner') AS request_status,
+              EXISTS(SELECT 1 FROM feedback_assignments fa WHERE fa.form_id = $2 AND fa.company_id = c.id) AS is_assigned
+       FROM companies c
+       LEFT JOIN LATERAL (
+         SELECT status FROM placement_requests pr
+         WHERE pr.company_id = c.id AND pr.college_id = $1
+         ORDER BY pr.id DESC LIMIT 1
+       ) pr ON true
+       ORDER BY CASE WHEN pr.status = 'Accepted' THEN 0 ELSE 1 END, c.company_name ASC`,
+      [collegeId, formId]
+    );
+
+    return res.json({ students: stuQ.rows, companies: compQ.rows });
   } catch (err) {
-    console.error("Eligible students error:", err);
-    return res.status(500).json({ error: "Failed to load students for form assignment" });
+    console.error("Eligible audience error:", err);
+    return res.status(500).json({ error: "Failed to load audience for form assignment" });
   }
 });
 
@@ -82,6 +116,7 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
       title,
       description,
       formType,
+      targetAudience,
       departmentFilter,
       targetCompanyName,
       companyId,
@@ -92,21 +127,24 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
       sendNotification,
       status,
       assignedStudentIds,
+      assignedCompanyIds,
     } = req.body;
 
     if (!title) return res.status(400).json({ error: "Form title is required" });
+    const audience = ["students", "companies", "both"].includes(targetAudience) ? targetAudience : "students";
 
     await client.query("BEGIN");
     const ins = await client.query(
       `INSERT INTO feedback_forms (
-        college_id, company_id, title, description, form_type, department_filter,
-        target_company_name, questions, deadline, one_response_per_student,
+        college_id, company_id, created_by_role, target_audience, title, description, form_type,
+        department_filter, target_company_name, questions, deadline, one_response_per_student,
         show_response_summary, send_notification, status, published_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13, CASE WHEN $13 = 'Published' THEN NOW() ELSE NULL END)
+      ) VALUES ($1,$2,'college',$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14, CASE WHEN $14 = 'Published' THEN NOW() ELSE NULL END)
       RETURNING *`,
       [
         collegeId,
         companyId ? Number(companyId) : null,
+        audience,
         title,
         description || "",
         formType || "Interview Feedback",
@@ -122,23 +160,39 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
     );
     const form = ins.rows[0];
 
-    if (Array.isArray(assignedStudentIds) && assignedStudentIds.length > 0) {
+    if ((audience === "students" || audience === "both") && Array.isArray(assignedStudentIds) && assignedStudentIds.length > 0) {
       for (const sid of assignedStudentIds) {
         await client.query(
-          `INSERT INTO feedback_assignments (form_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          `INSERT INTO feedback_assignments (form_id, student_id, assignee_type) VALUES ($1, $2, 'student') ON CONFLICT DO NOTHING`,
           [form.id, sid]
         );
       }
       if (form.status === "Published" && form.send_notification) {
-        const stuUsers = await client.query(
-          `SELECT user_id FROM students WHERE id = ANY($1::int[])`,
-          [assignedStudentIds]
-        );
+        const stuUsers = await client.query(`SELECT user_id FROM students WHERE id = ANY($1::int[])`, [assignedStudentIds]);
         for (const su of stuUsers.rows) {
           await client.query(
             `INSERT INTO notifications (user_id, title, message, category, link_url)
              VALUES ($1, 'New Feedback Form Assigned', $2, 'feedback', '/student/feedback')`,
             [su.user_id, `Please submit "${form.title}".`]
+          );
+        }
+      }
+    }
+
+    if ((audience === "companies" || audience === "both") && Array.isArray(assignedCompanyIds) && assignedCompanyIds.length > 0) {
+      for (const cid of assignedCompanyIds) {
+        await client.query(
+          `INSERT INTO feedback_assignments (form_id, company_id, assignee_type) VALUES ($1, $2, 'company') ON CONFLICT DO NOTHING`,
+          [form.id, cid]
+        );
+      }
+      if (form.status === "Published" && form.send_notification) {
+        const compUsers = await client.query(`SELECT user_id FROM companies WHERE id = ANY($1::int[])`, [assignedCompanyIds]);
+        for (const cu of compUsers.rows) {
+          await client.query(
+            `INSERT INTO notifications (user_id, title, message, category, link_url)
+             VALUES ($1, 'New Feedback Form from College', $2, 'feedback', '/company/feedback')`,
+            [cu.user_id, `Please submit "${form.title}".`]
           );
         }
       }
@@ -165,6 +219,7 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
       title,
       description,
       formType,
+      targetAudience,
       departmentFilter,
       targetCompanyName,
       questions,
@@ -174,7 +229,10 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
       sendNotification,
       status,
       assignedStudentIds,
+      assignedCompanyIds,
     } = req.body;
+
+    const audience = ["students", "companies", "both"].includes(targetAudience) ? targetAudience : null;
 
     await client.query("BEGIN");
     const upd = await client.query(
@@ -182,15 +240,16 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
         title = COALESCE($3, title),
         description = COALESCE($4, description),
         form_type = COALESCE($5, form_type),
-        department_filter = COALESCE($6, department_filter),
-        target_company_name = COALESCE($7, target_company_name),
-        questions = COALESCE($8::jsonb, questions),
-        deadline = COALESCE($9, deadline),
-        one_response_per_student = COALESCE($10, one_response_per_student),
-        show_response_summary = COALESCE($11, show_response_summary),
-        send_notification = COALESCE($12, send_notification),
-        status = COALESCE($13, status),
-        published_at = CASE WHEN $13 = 'Published' AND published_at IS NULL THEN NOW() ELSE published_at END
+        target_audience = COALESCE($6, target_audience),
+        department_filter = COALESCE($7, department_filter),
+        target_company_name = COALESCE($8, target_company_name),
+        questions = COALESCE($9::jsonb, questions),
+        deadline = COALESCE($10, deadline),
+        one_response_per_student = COALESCE($11, one_response_per_student),
+        show_response_summary = COALESCE($12, show_response_summary),
+        send_notification = COALESCE($13, send_notification),
+        status = COALESCE($14, status),
+        published_at = CASE WHEN $14 = 'Published' AND published_at IS NULL THEN NOW() ELSE published_at END
        WHERE id = $1 AND college_id = $2 RETURNING *`,
       [
         formId,
@@ -198,6 +257,7 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
         title ?? null,
         description ?? null,
         formType ?? null,
+        audience,
         departmentFilter ?? null,
         targetCompanyName ?? null,
         questions ? JSON.stringify(questions) : null,
@@ -212,14 +272,25 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Feedback form not found" });
     }
+    const effectiveAudience = upd.rows[0].target_audience;
 
-    if (Array.isArray(assignedStudentIds)) {
+    if (Array.isArray(assignedStudentIds) || Array.isArray(assignedCompanyIds)) {
       await client.query("DELETE FROM feedback_assignments WHERE form_id = $1", [formId]);
-      for (const sid of assignedStudentIds) {
-        await client.query(
-          `INSERT INTO feedback_assignments (form_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-          [formId, sid]
-        );
+      if ((effectiveAudience === "students" || effectiveAudience === "both") && Array.isArray(assignedStudentIds)) {
+        for (const sid of assignedStudentIds) {
+          await client.query(
+            `INSERT INTO feedback_assignments (form_id, student_id, assignee_type) VALUES ($1, $2, 'student') ON CONFLICT DO NOTHING`,
+            [formId, sid]
+          );
+        }
+      }
+      if ((effectiveAudience === "companies" || effectiveAudience === "both") && Array.isArray(assignedCompanyIds)) {
+        for (const cid of assignedCompanyIds) {
+          await client.query(
+            `INSERT INTO feedback_assignments (form_id, company_id, assignee_type) VALUES ($1, $2, 'company') ON CONFLICT DO NOTHING`,
+            [formId, cid]
+          );
+        }
       }
     }
 
@@ -246,12 +317,13 @@ router.post("/forms/:id/duplicate", async (req: AuthedRequest, res: Response) =>
     const f = orig.rows[0];
     const ins = await pool.query(
       `INSERT INTO feedback_forms (
-        college_id, company_id, title, description, form_type, department_filter,
+        college_id, company_id, target_audience, title, description, form_type, department_filter,
         target_company_name, questions, status
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,'Draft') RETURNING *`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,'Draft') RETURNING *`,
       [
         f.college_id,
         f.company_id,
+        f.target_audience || "students",
         `${f.title} (Copy)`,
         f.description,
         f.form_type,
@@ -264,6 +336,38 @@ router.post("/forms/:id/duplicate", async (req: AuthedRequest, res: Response) =>
   } catch (err) {
     console.error("Duplicate form error:", err);
     return res.status(500).json({ error: "Failed to duplicate form" });
+  }
+});
+
+// POST /api/feedback/direct (College gives direct feedback to Student or Company!)
+router.post("/direct", async (req: AuthedRequest, res: Response) => {
+  try {
+    const collegeId = req.user!.collegeId!;
+    const { targetScope, targetStudentId, targetCompanyId, category, rating, overallExperience, comments, areas } =
+      req.body;
+    if (!comments) return res.status(400).json({ error: "Feedback comments are required" });
+
+    const ins = await pool.query(
+      `INSERT INTO direct_feedbacks (
+        sender_role, sender_college_id, target_scope, target_college_id,
+        target_student_id, target_company_id, category, rating, overall_experience, comments, areas
+      ) VALUES ('college', $1, $2, $1, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [
+        collegeId,
+        targetScope || "student",
+        targetStudentId ? Number(targetStudentId) : null,
+        targetCompanyId ? Number(targetCompanyId) : null,
+        category || "Placement & Performance Feedback",
+        Number(rating) || 5,
+        overallExperience || "Excellent",
+        comments,
+        areas || [],
+      ]
+    );
+    return res.status(201).json({ directFeedback: ins.rows[0] });
+  } catch (err) {
+    console.error("College direct feedback error:", err);
+    return res.status(500).json({ error: "Failed to send feedback" });
   }
 });
 
@@ -283,9 +387,17 @@ router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => 
       [formId]
     );
     const respRes = await pool.query(
-      `SELECT fr.*, s.full_name AS student_name, s.enrollment_no, s.department_code, s.passing_year
+      `SELECT fr.*,
+              COALESCE(s.full_name, c.company_name, 'Respondent') AS respondent_name,
+              COALESCE(s.enrollment_no, c.industry, '') AS respondent_meta,
+              COALESCE(s.department_code, c.city, '') AS respondent_group,
+              s.full_name AS student_name,
+              s.enrollment_no,
+              s.department_code,
+              c.company_name
        FROM feedback_responses fr
-       JOIN students s ON s.id = fr.student_id
+       LEFT JOIN students s ON s.id = fr.student_id
+       LEFT JOIN companies c ON c.id = fr.company_id
        WHERE fr.form_id = $1
        ORDER BY fr.submitted_at DESC`,
       [formId]

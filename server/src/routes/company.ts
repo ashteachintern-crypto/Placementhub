@@ -506,6 +506,33 @@ router.patch("/interviews/:id", async (req: AuthedRequest, res: Response) => {
 router.get("/feedback", async (req: AuthedRequest, res: Response) => {
   try {
     const companyId = req.user!.companyId!;
+
+    // 1. Forms assigned by Colleges to this Company
+    const formsQ = await pool.query(
+      `SELECT ff.*, col.college_name,
+              fr.id AS response_id, fr.answers AS submitted_answers,
+              fr.overall_experience, fr.difficulty_rating, fr.submitted_at
+       FROM feedback_assignments fa
+       JOIN feedback_forms ff ON ff.id = fa.form_id
+       JOIN colleges col ON col.id = ff.college_id
+       LEFT JOIN feedback_responses fr ON fr.form_id = ff.id AND fr.company_id = fa.company_id
+       WHERE fa.company_id = $1 AND ff.status = 'Published'
+       ORDER BY ff.created_at DESC`,
+      [companyId]
+    );
+
+    // 2. Direct feedback sent by this Company to Colleges / Students
+    const sentQ = await pool.query(
+      `SELECT df.*, col.college_name, stu.full_name AS student_name, stu.enrollment_no
+       FROM direct_feedbacks df
+       LEFT JOIN colleges col ON col.id = df.target_college_id
+       LEFT JOIN students stu ON stu.id = df.target_student_id
+       WHERE df.sender_company_id = $1
+       ORDER BY df.created_at DESC`,
+      [companyId]
+    );
+
+    // 3. Student feedback responses submitted about this company
     const q = await pool.query(
       `SELECT ff.id AS form_id, ff.title, ff.form_type, col.college_name,
               fr.overall_experience, fr.difficulty_rating, fr.answers, fr.submitted_at,
@@ -514,14 +541,117 @@ router.get("/feedback", async (req: AuthedRequest, res: Response) => {
        JOIN colleges col ON col.id = ff.college_id
        JOIN feedback_responses fr ON fr.form_id = ff.id
        JOIN students s ON s.id = fr.student_id
-       WHERE ff.company_id = $1
+       WHERE ff.company_id = $1 AND fr.responder_type = 'student'
        ORDER BY fr.submitted_at DESC`,
       [companyId]
     );
-    return res.json({ responses: q.rows });
+
+    // 4. Colleges and Students lists for giving direct feedback
+    const colsQ = await pool.query("SELECT id, college_name, college_code FROM colleges ORDER BY college_name ASC");
+    const stusQ = await pool.query(
+      `SELECT s.id, s.full_name, s.enrollment_no, s.department_code, s.college_id, col.college_name
+       FROM students s
+       LEFT JOIN colleges col ON col.id = s.college_id
+       WHERE s.college_id IS NOT NULL
+       ORDER BY s.full_name ASC`
+    );
+
+    return res.json({
+      pendingForms: formsQ.rows.filter((r) => !r.response_id),
+      submittedForms: formsQ.rows.filter((r) => Boolean(r.response_id)),
+      sentDirectFeedbacks: sentQ.rows,
+      responses: q.rows,
+      colleges: colsQ.rows,
+      students: stusQ.rows,
+    });
   } catch (err) {
     console.error("Company feedback error:", err);
     return res.status(500).json({ error: "Failed to load company feedback" });
+  }
+});
+
+// POST /api/company/feedback/:formId/submit
+router.post("/feedback/:formId/submit", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const formId = Number(req.params.formId);
+    const { answers } = req.body as { answers: Record<string, any> };
+    const overallExp = answers?.q1 || Object.values(answers || {}).find((v) => typeof v === "string") || "Good";
+    const diffRating = Number(answers?.q3 || 4);
+
+    const ins = await pool.query(
+      `INSERT INTO feedback_responses (form_id, company_id, responder_type, answers, overall_experience, difficulty_rating)
+       VALUES ($1, $2, 'company', $3::jsonb, $4, $5)
+       ON CONFLICT (form_id, company_id) WHERE company_id IS NOT NULL
+       DO UPDATE SET answers = $3::jsonb, overall_experience = $4, difficulty_rating = $5, submitted_at = NOW()
+       RETURNING *`,
+      [formId, companyId, JSON.stringify(answers || {}), String(overallExp), Number.isNaN(diffRating) ? 4 : diffRating]
+    );
+    return res.status(201).json({ response: ins.rows[0] });
+  } catch (err) {
+    console.error("Company form submit error:", err);
+    return res.status(500).json({ error: "Failed to submit feedback form" });
+  }
+});
+
+// POST /api/company/feedback/direct (Company gives feedback to College, Student, or Both!)
+router.post("/feedback/direct", async (req: AuthedRequest, res: Response) => {
+  try {
+    const companyId = req.user!.companyId!;
+    const { targetScope, targetCollegeId, targetStudentId, category, rating, overallExperience, comments, areas } =
+      req.body;
+
+    if (!comments || !targetCollegeId) {
+      return res.status(400).json({ error: "Target college and feedback comments are required" });
+    }
+    const scope = ["college", "student", "both"].includes(targetScope) ? targetScope : "college";
+
+    const ins = await pool.query(
+      `INSERT INTO direct_feedbacks (
+        sender_role, sender_company_id, target_scope, target_college_id,
+        target_student_id, category, rating, overall_experience, comments, areas
+      ) VALUES ('company', $1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [
+        companyId,
+        scope,
+        Number(targetCollegeId),
+        targetStudentId ? Number(targetStudentId) : null,
+        category || "Interview & Candidate Feedback",
+        Number(rating) || 5,
+        overallExperience || "Excellent",
+        comments,
+        areas || [],
+      ]
+    );
+
+    const compRes = await pool.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
+    const compName = compRes.rows[0]?.company_name || "Company";
+
+    if (scope === "college" || scope === "both") {
+      const colUser = await pool.query("SELECT user_id FROM colleges WHERE id = $1", [Number(targetCollegeId)]);
+      if (colUser.rows[0]) {
+        await pool.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, 'New Company Feedback Received', $2, 'feedback', '/college/feedback')`,
+          [colUser.rows[0].user_id, `${compName} submitted feedback for your college.`]
+        );
+      }
+    }
+    if ((scope === "student" || scope === "both") && targetStudentId) {
+      const stuUser = await pool.query("SELECT user_id FROM students WHERE id = $1", [Number(targetStudentId)]);
+      if (stuUser.rows[0]) {
+        await pool.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, 'New Feedback from Company', $2, 'feedback', '/student/feedback')`,
+          [stuUser.rows[0].user_id, `${compName} shared feedback on your interview/performance.`]
+        );
+      }
+    }
+
+    return res.status(201).json({ directFeedback: ins.rows[0] });
+  } catch (err) {
+    console.error("Company direct feedback error:", err);
+    return res.status(500).json({ error: "Failed to submit feedback" });
   }
 });
 

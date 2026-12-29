@@ -454,6 +454,9 @@ router.get("/applications", async (req: AuthedRequest, res: Response) => {
 router.get("/feedback", async (req: AuthedRequest, res: Response) => {
   try {
     const studentId = req.user!.studentId!;
+    const stuRes = await pool.query("SELECT college_id FROM students WHERE id = $1", [studentId]);
+    const collegeId = stuRes.rows[0]?.college_id || null;
+
     const q = await pool.query(
       `SELECT ff.*, fr.id AS response_id, fr.answers AS submitted_answers,
               fr.overall_experience, fr.difficulty_rating, fr.submitted_at
@@ -464,9 +467,24 @@ router.get("/feedback", async (req: AuthedRequest, res: Response) => {
        ORDER BY ff.created_at DESC`,
       [studentId]
     );
+
+    const directQ = await pool.query(
+      `SELECT df.*,
+              comp.company_name AS sender_company_name,
+              col.college_name AS sender_college_name
+       FROM direct_feedbacks df
+       LEFT JOIN companies comp ON comp.id = df.sender_company_id
+       LEFT JOIN colleges col ON col.id = df.sender_college_id
+       WHERE df.target_student_id = $1
+          OR (df.target_scope = 'both' AND df.target_college_id = $2 AND df.target_student_id IS NULL)
+       ORDER BY df.created_at DESC`,
+      [studentId, collegeId]
+    );
+
     return res.json({
       pending: q.rows.filter((r) => !r.response_id),
       submitted: q.rows.filter((r) => Boolean(r.response_id)),
+      receivedFeedback: directQ.rows,
     });
   } catch (err) {
     console.error("Student feedback get error:", err);
@@ -485,9 +503,10 @@ router.post("/feedback/:formId/submit", async (req: AuthedRequest, res: Response
     const diffRating = Number(answers?.q3 || 3);
 
     const ins = await pool.query(
-      `INSERT INTO feedback_responses (form_id, student_id, answers, overall_experience, difficulty_rating)
-       VALUES ($1, $2, $3::jsonb, $4, $5)
-       ON CONFLICT (form_id, student_id) DO UPDATE SET answers = $3::jsonb, overall_experience = $4, difficulty_rating = $5, submitted_at = NOW()
+      `INSERT INTO feedback_responses (form_id, student_id, responder_type, answers, overall_experience, difficulty_rating)
+       VALUES ($1, $2, 'student', $3::jsonb, $4, $5)
+       ON CONFLICT (form_id, student_id) WHERE student_id IS NOT NULL
+       DO UPDATE SET answers = $3::jsonb, overall_experience = $4, difficulty_rating = $5, submitted_at = NOW()
        RETURNING *`,
       [formId, studentId, JSON.stringify(answers || {}), String(overallExp), Number.isNaN(diffRating) ? 3 : diffRating]
     );
