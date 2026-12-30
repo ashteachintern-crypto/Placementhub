@@ -72,7 +72,15 @@ export default function StudentApplicationsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {applications.length === 0 ? (
-                <tr><td colSpan={5} className="py-6 text-center text-slate-400">No applications yet. Visit Job Portal to apply.</td></tr>
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-slate-400">
+                    No applications yet. Apply to placement opportunities in{" "}
+                    <Link href="/student/college" className="text-[#1D63ED] font-semibold hover:underline">
+                      College / Institute
+                    </Link>
+                    .
+                  </td>
+                </tr>
               ) : (
                 applications.map((a) => (
                   <tr key={a.id}>

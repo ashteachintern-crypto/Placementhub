@@ -41,6 +41,7 @@ export default function StudentCollegePage() {
 
   const [dashboard, setDashboard] = useState<any>(null);
   const [statusTab, setStatusTab] = useState("Applied");
+  const [detailOpp, setDetailOpp] = useState<any>(null);
 
   // Request to Join College form (students.pdf Pages 1 & 3 + screenshot alignment)
   const [studentName, setStudentName] = useState("");
@@ -615,10 +616,7 @@ export default function StudentCollegePage() {
       {/* Placement Opportunities */}
       <div className="ph-card p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-[#0F172A]">Placement Opportunities</h3>
-          <Link href="/student/jobs" className="text-xs text-[#1D63ED] font-semibold hover:underline flex items-center gap-0.5">
-            View All <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+          <h3 className="font-bold text-[#0F172A]">Placement Opportunities ({(dashboard.opportunities || []).length})</h3>
         </div>
 
         <div className="space-y-2.5">
@@ -627,7 +625,7 @@ export default function StudentCollegePage() {
               No active placement drives published yet by {s.college_name}. Check back soon!
             </div>
           ) : (
-            (dashboard.opportunities || []).slice(0, 3).map((opp: any) => (
+            (dashboard.opportunities || []).map((opp: any) => (
               <div
                 key={opp.id}
                 className="p-4 rounded-xl border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-200 transition"
@@ -644,13 +642,22 @@ export default function StudentCollegePage() {
                     </div>
                   </div>
                 </div>
-                {opp.already_applied ? (
-                  <StatusBadge status="Applied" />
-                ) : (
-                  <button onClick={() => handleApplyJob(opp.id)} className="ph-btn-primary px-4 py-2 text-xs">
-                    View &amp; Apply
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDetailOpp(opp)}
+                    className="ph-btn-secondary px-3 py-1.5 text-xs"
+                  >
+                    Details
                   </button>
-                )}
+                  {opp.already_applied ? (
+                    <StatusBadge status="Applied" />
+                  ) : (
+                    <button onClick={() => handleApplyJob(opp.id)} className="ph-btn-primary px-4 py-2 text-xs">
+                      View &amp; Apply
+                    </button>
+                  )}
+                </div>
               </div>
             ))
           )}
@@ -734,6 +741,41 @@ export default function StudentCollegePage() {
           </Link>
         </div>
       </div>
+
+      <Modal
+        open={Boolean(detailOpp)}
+        onClose={() => setDetailOpp(null)}
+        title={detailOpp?.job_title || "Opportunity Details"}
+        subtitle={detailOpp ? `${detailOpp.company_name} • ${detailOpp.package_ctc}` : ""}
+        footer={
+          detailOpp && !detailOpp.already_applied && (
+            <button
+              onClick={async () => {
+                await handleApplyJob(detailOpp.id);
+                setDetailOpp(null);
+              }}
+              className="ph-btn-primary px-4 py-2 text-xs"
+            >
+              Apply for this Role
+            </button>
+          )
+        }
+      >
+        {detailOpp && (
+          <div className="space-y-3 text-xs text-slate-700">
+            <div><strong>Eligible Branches:</strong> {(detailOpp.eligible_branches || []).join(", ")}</div>
+            <div><strong>Qualifications:</strong> {detailOpp.min_qualifications} (Min CGPA: {detailOpp.min_cgpa})</div>
+            <div><strong>Hiring Mode:</strong> {detailOpp.hiring_mode}</div>
+            <div><strong>Selection Rounds:</strong> {(detailOpp.selection_rounds || []).join(" → ")}</div>
+            <div>
+              <strong>Job Description (JD):</strong>
+              <p className="mt-1 p-3 rounded-xl bg-[#EDF4FF]/60 border border-[#D6E4FF] text-slate-700 whitespace-pre-line">
+                {detailOpp.job_description || "Contact college placement cell for details."}
+              </p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
