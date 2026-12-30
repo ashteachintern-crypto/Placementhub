@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Users,
   UserPlus,
@@ -66,9 +66,9 @@ export default function CollegeStudentsPage() {
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState("Text");
   const [newSectionTitle, setNewSectionTitle] = useState("");
-  const [manageTab, setManageTab] = useState<"required" | "cv" | "settings">("required");
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [removeSearch, setRemoveSearch] = useState("");
+  const cvBuilderRef = useRef<HTMLDivElement | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -461,7 +461,7 @@ export default function CollegeStudentsPage() {
               </div>
             </button>
             <button
-              onClick={() => setManageTab("cv")}
+              onClick={() => cvBuilderRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
               className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 hover:border-blue-400 text-left flex items-center gap-3.5"
             >
               <span className="p-3 rounded-xl bg-blue-600 text-white"><FileText className="w-5 h-5" /></span>
@@ -472,68 +472,7 @@ export default function CollegeStudentsPage() {
             </button>
           </div>
 
-          {/* 3 Sub-Tabs matching college.pdf Page 16 */}
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { key: "required", label: "Required Details" },
-                { key: "cv", label: "Institutional CV Builder" },
-                { key: "settings", label: "Settings & College Code" },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setManageTab(t.key)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
-                  manageTab === t.key
-                    ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {manageTab === "settings" ? (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4 max-w-2xl">
-              <h3 className="font-bold text-slate-900">Student Registration &amp; College Code Settings</h3>
-              <p className="text-xs text-slate-500">
-                Share this unique generated College Code with your students so they can connect to your college via{" "}
-                <strong>College / Institute</strong>.
-              </p>
-              <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Generated College Code</div>
-                  <div className="text-2xl font-extrabold tracking-widest text-slate-900 mt-1">{data.collegeCode}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(data.collegeCode);
-                      toast(`Copied College Code: ${data.collegeCode}`);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-semibold inline-flex items-center gap-1.5"
-                  >
-                    <Copy className="w-4 h-4" /> Copy Code
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", { method: "POST" });
-                      setData((prev: any) => ({ ...prev, collegeCode: res.college.college_code }));
-                      toast(`Regenerated College Code: ${res.college.college_code}`);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold"
-                  >
-                    Regenerate Code
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div ref={cvBuilderRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Required Student Details */}
             <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
               <div className="flex items-center justify-between">
@@ -686,7 +625,43 @@ export default function CollegeStudentsPage() {
               </div>
             </div>
           </div>
-          )}
+
+          <div className="ph-card p-6 space-y-4">
+            <h3 className="font-bold text-[#0F172A]">Student Registration &amp; College Code Settings</h3>
+            <p className="text-xs text-slate-500">
+              Share this unique generated College Code with your students so they can connect to your college via{" "}
+              <strong>College / Institute</strong>.
+            </p>
+            <div className="p-4 rounded-xl bg-[#EDF4FF] border border-[#D6E4FF] flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#1D63ED]">Generated College Code</div>
+                <div className="text-2xl font-extrabold tracking-widest text-[#0F172A] mt-1">{data.collegeCode}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(data.collegeCode);
+                    toast(`Copied College Code: ${data.collegeCode}`);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-[#D6E4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Copy className="w-4 h-4" /> Copy Code
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", { method: "POST" });
+                    setData((prev: any) => ({ ...prev, collegeCode: res.college.college_code }));
+                    toast(`Regenerated College Code: ${res.college.college_code}`);
+                  }}
+                  className="ph-btn-primary px-3.5 py-2 text-xs"
+                >
+                  Regenerate Code
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
