@@ -47,7 +47,7 @@ export default function StudentCollegePage() {
   const [studentName, setStudentName] = useState("");
   const [enrollmentNo, setEnrollmentNo] = useState("");
   const [departmentCode, setDepartmentCode] = useState("");
-  const [courseName, setCourseName] = useState("B.Tech (2026)");
+  const [courseName, setCourseName] = useState("");
   const [admissionYear, setAdmissionYear] = useState("");
   const [semester, setSemester] = useState("");
   const [collegeQuery, setCollegeQuery] = useState("");
@@ -352,7 +352,7 @@ export default function StudentCollegePage() {
                     setSelectedCollege(null);
                     setShowDropdown(true);
                   }}
-                  placeholder="Enter college / institute name or code (e.g. ABCIT001)"
+                  placeholder="Enter college / institute name or code"
                   className="ph-input pl-9"
                 />
               </div>

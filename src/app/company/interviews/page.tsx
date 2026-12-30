@@ -25,14 +25,14 @@ export default function CompanyInterviewsPage() {
 
   const [form, setForm] = useState({
     collegeId: "",
-    roundTitle: "Technical Round 1",
+    roundTitle: "",
     interviewType: "Technical",
-    roleTitle: "Software Engineer",
-    scheduledDate: "2026-12-20",
-    startTime: "10:00 AM",
-    endTime: "11:00 AM",
+    roleTitle: "",
+    scheduledDate: "",
+    startTime: "",
+    endTime: "",
     mode: "Online",
-    locationOrVenue: "Built-in Meeting Room",
+    locationOrVenue: "",
   });
 
   const load = useCallback(async () => {

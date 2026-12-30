@@ -47,9 +47,9 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [meetingType, setMeetingType] = useState("PPT");
-  const [meetingDate, setMeetingDate] = useState("2026-12-22");
-  const [startTime, setStartTime] = useState("11:00 AM");
-  const [endTime, setEndTime] = useState("12:00 PM");
+  const [meetingDate, setMeetingDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [selectedDepts, setSelectedDepts] = useState<string[]>(["All Departments"]);
   const [publishImmediately, setPublishImmediately] = useState(true);
   const [partnerColleges, setPartnerColleges] = useState<any[]>([]);

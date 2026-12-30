@@ -204,7 +204,7 @@ router.post("/college-request", async (req: AuthedRequest, res: Response) => {
     }
 
     if (colRes.rows.length === 0) {
-      return res.status(404).json({ error: "No college matched that Name or College Code. Try e.g. ABCIT001." });
+      return res.status(404).json({ error: "No college matched that Name or College Code." });
     }
     const college = colRes.rows[0];
 

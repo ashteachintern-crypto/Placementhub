@@ -49,21 +49,21 @@ export default function CompanyCollegesPage() {
 
   const [jobTitle, setJobTitle] = useState("");
   const [jobType, setJobType] = useState("Full-Time");
-  const [numOpenings, setNumOpenings] = useState("10");
+  const [numOpenings, setNumOpenings] = useState("");
   const [hiringMode, setHiringMode] = useState("On-Campus & Online");
   const [jobDescription, setJobDescription] = useState("");
   const [packageCtc, setPackageCtc] = useState("");
   const [employmentType, setEmploymentType] = useState("Permanent");
-  const [eligibleBranches, setEligibleBranches] = useState<string[]>(["CSE", "IT", "ECE"]);
-  const [minQualifications, setMinQualifications] = useState("B.Tech, B.E., MCA");
-  const [passingYear, setPassingYear] = useState("2026");
-  const [minCgpa, setMinCgpa] = useState("7.0");
-  const [skills, setSkills] = useState<string[]>(["Java", "Spring Boot", "SQL"]);
+  const [eligibleBranches, setEligibleBranches] = useState<string[]>([]);
+  const [minQualifications, setMinQualifications] = useState("");
+  const [passingYear, setPassingYear] = useState("");
+  const [minCgpa, setMinCgpa] = useState("");
+  const [skills, setSkills] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
-  const [appStart, setAppStart] = useState("2026-12-15");
-  const [appEnd, setAppEnd] = useState("2026-12-30");
-  const [tentativeDates, setTentativeDates] = useState("05 Jan – 12 Jan 2027");
-  const [selectionRounds, setSelectionRounds] = useState("Online Test, Technical, HR");
+  const [appStart, setAppStart] = useState("");
+  const [appEnd, setAppEnd] = useState("");
+  const [tentativeDates, setTentativeDates] = useState("");
+  const [selectionRounds, setSelectionRounds] = useState("");
 
   const loadData = useCallback(async () => {
     try {
@@ -120,8 +120,8 @@ export default function CompanyCollegesPage() {
     setSelectedCollegeIds(initialIds);
     setCollegePickerSearch("");
     setJdError(false);
-    setJobTitle((prev) => prev || "Software Engineer");
-    setPackageCtc((prev) => prev || "₹6.0 LPA");
+    setJobTitle("");
+    setPackageCtc("");
     setJobDescription("");
     setRequestMode(true);
   };
@@ -312,7 +312,7 @@ export default function CompanyCollegesPage() {
             <input
               value={collegePickerSearch}
               onChange={(e) => setCollegePickerSearch(e.target.value)}
-              placeholder="Search colleges by name, code (e.g. ABCIT001), city, state, or program..."
+              placeholder="Search colleges by name, code, city, state, or program..."
               className="ph-input pl-10"
             />
           </div>

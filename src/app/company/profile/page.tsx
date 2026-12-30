@@ -31,7 +31,7 @@ export default function CompanyProfilePage() {
         if (res.company) {
           setForm({
             companyName: res.company.company_name || "",
-            businessType: res.company.business_type || "Private Limited",
+            businessType: res.company.business_type || "",
             industry: res.company.industry || "",
             website: res.company.website || "",
             officialEmail: res.company.official_email || "",

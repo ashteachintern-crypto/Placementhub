@@ -16,14 +16,13 @@ import {
   KeyRound,
   Video,
   Handshake,
-  Sparkles,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { roleHomePath, useAuth, UserRole } from "@/lib/auth-context";
 import { useToast } from "@/components/ui";
 
 export default function AuthGatewayPage() {
-  const { user, loading, loginWithSession, demoLogin } = useAuth();
+  const { user, loading, loginWithSession } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -31,7 +30,7 @@ export default function AuthGatewayPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [otpMode, setOtpMode] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
@@ -85,12 +84,15 @@ export default function AuthGatewayPage() {
     }
     setSubmitting(true);
     try {
-      const res = await apiFetch<{ sent: boolean; demoOtp: string }>("/auth/otp/send", {
+      const res = await apiFetch<{ sent: boolean; otp?: string }>("/auth/otp/send", {
         method: "POST",
         body: JSON.stringify({ identifier, role }),
       });
       setOtpSent(true);
-      toast(`OTP sent! Demo verification code: ${res.demoOtp}`, "info");
+      toast(
+        res.otp ? `OTP sent! Verification code: ${res.otp}` : "OTP sent to your registered contact.",
+        "info"
+      );
     } catch (err: any) {
       toast(err.message || "Could not send OTP", "error");
     } finally {
@@ -110,18 +112,6 @@ export default function AuthGatewayPage() {
       loginWithSession(res.token, res.user);
     } catch (err: any) {
       toast(err.message || "OTP verification failed", "error");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQuickDemo = async (preset: "college" | "company" | "student" | "student_unconnected") => {
-    setSubmitting(true);
-    try {
-      await demoLogin(preset);
-      toast("Signed into demo workspace!");
-    } catch (err: any) {
-      toast(err.message || "Demo login failed", "error");
     } finally {
       setSubmitting(false);
     }
@@ -179,7 +169,7 @@ export default function AuthGatewayPage() {
           </div>
 
           <div className="relative z-10 mt-8 pt-4 border-t border-white/15 text-xs text-blue-100/80 flex items-center justify-between">
-            <span>Demo Password: <code className="bg-white/15 px-1.5 py-0.5 rounded">demo1234</code></span>
+            <span>Unified Campus Recruitment Portal</span>
             <span>PostgreSQL + Express</span>
           </div>
         </div>
@@ -349,51 +339,6 @@ export default function AuthGatewayPage() {
                 Register Now
               </Link>
             </p>
-          </div>
-
-          {/* 1-Click Interactive Demo Quick Login */}
-          <div className="mt-8 pt-5 border-t border-slate-200">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" /> Quick Interactive Demo Launch
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo("college")}
-                className="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-800 text-xs font-semibold transition"
-              >
-                College Panel
-                <span className="block text-[10px] font-normal text-blue-600">ABC Institute</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo("company")}
-                className="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold transition"
-              >
-                Company Panel
-                <span className="block text-[10px] font-normal text-indigo-600">ABC Tech Pvt Ltd</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo("student_unconnected")}
-                className="px-3 py-2 rounded-xl border border-blue-200 bg-[#EDF4FF] hover:bg-blue-100 text-[#1D63ED] text-xs font-semibold transition"
-              >
-                Student (Join College)
-                <span className="block text-[10px] font-normal text-blue-600">Request &amp; Approval</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo("student")}
-                className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition"
-              >
-                Student (Verified)
-                <span className="block text-[10px] font-normal text-emerald-600">Aarav Sharma</span>
-              </button>
-            </div>
           </div>
         </div>
       </div>

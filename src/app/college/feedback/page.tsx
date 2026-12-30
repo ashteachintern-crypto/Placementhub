@@ -96,47 +96,12 @@ export default function CollegeFeedbackPage() {
 
   // Form Builder State (matching Image 2)
   const [editingFormId, setEditingFormId] = useState<number | null>(null);
-  const [title, setTitle] = useState("Interview & Placement Feedback");
-  const [description, setDescription] = useState(
-    "Share your feedback about the interview process, student performance, and overall experience with our college."
-  );
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [targetAudience, setTargetAudience] = useState<AudienceChoice>("students");
   const [formType, setFormType] = useState("Interview Feedback");
   const [targetCompanyName, setTargetCompanyName] = useState("");
-  const [questions, setQuestions] = useState<any[]>([
-    {
-      id: "q1",
-      order: 1,
-      text: "How would you rate your overall interview experience?",
-      type: "multiple_choice",
-      required: true,
-      options: ["Excellent", "Good", "Average", "Poor"],
-    },
-    {
-      id: "q2",
-      order: 2,
-      text: "Which areas were covered in the interview? (Select all that apply)",
-      type: "checkboxes",
-      required: true,
-      options: ["Technical", "Aptitude", "HR", "Coding", "Others"],
-    },
-    {
-      id: "q3",
-      order: 3,
-      text: "What was the level of difficulty of the questions?",
-      type: "rating",
-      required: true,
-      options: [],
-    },
-    {
-      id: "q4",
-      order: 4,
-      text: "Please share your key takeaways and any suggestions for improvement.",
-      type: "long_answer",
-      required: true,
-      options: [],
-    },
-  ]);
+  const [questions, setQuestions] = useState<any[]>([]);
   const [editingOptionQuestionId, setEditingOptionQuestionId] = useState<string | null>(null);
   const [hasDeadline, setHasDeadline] = useState(false);
   const [deadline, setDeadline] = useState("");
@@ -210,48 +175,14 @@ export default function CollegeFeedbackPage() {
 
   const startNewForm = () => {
     setEditingFormId(null);
-    setTitle("Interview & Placement Feedback");
-    setDescription(
-      "Share your feedback about the interview process, student performance, and overall experience with our college."
-    );
+    setTitle("");
+    setDescription("");
+    setTargetCompanyName("");
     setTargetAudience("students");
     setSelectedStudentIds([]);
     setSelectedCompanyIds([]);
     setEditingOptionQuestionId(null);
-    setQuestions([
-      {
-        id: "q1",
-        order: 1,
-        text: "How would you rate your overall interview experience?",
-        type: "multiple_choice",
-        required: true,
-        options: ["Excellent", "Good", "Average", "Poor"],
-      },
-      {
-        id: "q2",
-        order: 2,
-        text: "Which areas were covered in the interview? (Select all that apply)",
-        type: "checkboxes",
-        required: true,
-        options: ["Technical", "Aptitude", "HR", "Coding", "Others"],
-      },
-      {
-        id: "q3",
-        order: 3,
-        text: "What was the level of difficulty of the questions?",
-        type: "rating",
-        required: true,
-        options: [],
-      },
-      {
-        id: "q4",
-        order: 4,
-        text: "Please share your key takeaways and any suggestions for improvement.",
-        type: "long_answer",
-        required: true,
-        options: [],
-      },
-    ]);
+    setQuestions([]);
     setStep("builder");
     scrollToTop();
   };

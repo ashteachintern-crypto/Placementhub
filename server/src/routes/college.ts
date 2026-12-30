@@ -1,4 +1,5 @@
 import { Router, Response } from "express";
+import crypto from "crypto";
 import { pool } from "../db/pool";
 import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
 
@@ -295,7 +296,7 @@ router.post("/students", async (req: AuthedRequest, res: Response) => {
     const collegeId = req.user!.collegeId!;
     const items: any[] = Array.isArray(req.body.students) ? req.body.students : [req.body];
     const bcrypt = await import("bcryptjs");
-    const defaultHash = await bcrypt.default.hash("demo1234", 10);
+    const defaultHash = await bcrypt.default.hash(crypto.randomBytes(12).toString("hex"), 10);
 
     await client.query("BEGIN");
     const created: any[] = [];
@@ -340,14 +341,14 @@ router.post("/students", async (req: AuthedRequest, res: Response) => {
             userRow.id,
             collegeId,
             item.fullName,
-            item.enrollmentNo || `STU${Math.floor(1000 + Math.random() * 9000)}`,
-            item.departmentCode || "CSE",
-            item.courseName || "B.Tech (2026)",
-            Number(item.admissionYear) || 2022,
-            Number(item.passingYear) || 2026,
+            item.enrollmentNo || "",
+            item.departmentCode || "",
+            item.courseName || "",
+            item.admissionYear ? Number(item.admissionYear) : null,
+            item.passingYear ? Number(item.passingYear) : null,
             emailLower,
             item.mobile || "",
-            Number(item.cgpa) || 8.0,
+            item.cgpa ? Number(item.cgpa) : 0,
           ]
         );
         created.push(ins.rows[0]);
@@ -784,10 +785,20 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       [collegeId]
     );
 
+    const parseLpa = (val: any): number | null => {
+      const m = String(val || "").match(/(\d+(?:\.\d+)?)/);
+      return m ? Number(m[1]) : null;
+    };
+
     const students = studentsRes.rows;
     const totalStudents = students.length;
     const placedStudents = students.filter((s) => s.latest_status === "Hired").length;
     const placementRate = totalStudents > 0 ? Number(((placedStudents / totalStudents) * 100).toFixed(1)) : 0;
+
+    const allPlacedPkgs = students
+      .filter((s) => s.latest_status === "Hired")
+      .map((s) => parseLpa(s.offer_package))
+      .filter((v): v is number => v !== null);
 
     const departmentReport = deptRes.rows.map((d) => {
       const deptStus = students.filter((s) => s.department_code === d.code);
@@ -795,6 +806,12 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       const total = deptStus.length || d.total_students || 0;
       const unplaced = Math.max(total - placed, 0);
       const rate = total > 0 ? Number(((placed / total) * 100).toFixed(1)) : 0;
+      const deptPkgs = deptStus
+        .filter((s) => s.latest_status === "Hired")
+        .map((s) => parseLpa(s.offer_package))
+        .filter((v): v is number => v !== null);
+      const deptAvg = deptPkgs.length > 0 ? `₹${(deptPkgs.reduce((a, b) => a + b, 0) / deptPkgs.length).toFixed(1)} LPA` : "–";
+      const deptHigh = deptPkgs.length > 0 ? `₹${Math.max(...deptPkgs).toFixed(1)} LPA` : "–";
       return {
         id: d.id,
         department: `${d.name} (${d.code})`,
@@ -803,10 +820,17 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
         placed,
         unplaced,
         placementRate: rate,
-        avgPackage: d.code === "CSE" ? "₹8.4 LPA" : d.code === "IT" ? "₹7.6 LPA" : "₹6.2 LPA",
-        highestPackage: d.code === "CSE" ? "₹24.0 LPA" : d.code === "IT" ? "₹18.0 LPA" : "₹14.0 LPA",
+        avgPackage: deptAvg,
+        highestPackage: deptHigh,
       };
     });
+
+    const highestPkgStr = allPlacedPkgs.length > 0 ? `₹${Math.max(...allPlacedPkgs).toFixed(1)} LPA` : "–";
+    const averagePkgStr =
+      allPlacedPkgs.length > 0
+        ? `₹${(allPlacedPkgs.reduce((a, b) => a + b, 0) / allPlacedPkgs.length).toFixed(1)} LPA`
+        : "–";
+    const lowestPkgStr = allPlacedPkgs.length > 0 ? `₹${Math.min(...allPlacedPkgs).toFixed(1)} LPA` : "–";
 
     return res.json({
       kpis: {
@@ -817,16 +841,11 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
         totalOffers: placedStudents,
       },
       salaryAnalysis: {
-        highestPackage: "₹24.0 LPA",
-        averagePackage: "₹8.4 LPA",
-        lowestPackage: "₹4.2 LPA",
+        highestPackage: highestPkgStr,
+        averagePackage: averagePkgStr,
+        lowestPackage: lowestPkgStr,
       },
-      placementTrend: [
-        { year: "2022–23", rate: 52.3 },
-        { year: "2023–24", rate: 58.1 },
-        { year: "2024–25", rate: 62.4 },
-        { year: "2025–26", rate: placementRate || 65.6 },
-      ],
+      placementTrend: [{ year: "Current", rate: placementRate }],
       departmentReport,
       studentReport: students,
       companyReport: companiesRes.rows,

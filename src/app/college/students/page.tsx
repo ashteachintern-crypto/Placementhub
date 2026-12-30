@@ -48,10 +48,10 @@ export default function CollegeStudentsPage() {
     fullName: "",
     email: "",
     enrollmentNo: "",
-    departmentCode: "CSE",
-    courseName: "B.Tech (2026)",
-    admissionYear: "2022",
-    cgpa: "8.2",
+    departmentCode: "",
+    courseName: "",
+    admissionYear: "",
+    cgpa: "",
   });
   const [bulkText, setBulkText] = useState("");
   const [bulkMode, setBulkMode] = useState(false);
@@ -128,10 +128,10 @@ export default function CollegeStudentsPage() {
         fullName: "",
         email: "",
         enrollmentNo: "",
-        departmentCode: "CSE",
-        courseName: "B.Tech (2026)",
-        admissionYear: "2022",
-        cgpa: "8.2",
+        departmentCode: "",
+        courseName: "",
+        admissionYear: "",
+        cgpa: "",
       });
       loadData();
     } catch (err: any) {
@@ -601,13 +601,13 @@ export default function CollegeStudentsPage() {
                   <CvPreviewCard
                     sections={cvSections}
                     cvData={{
-                      personal: { fullName: "Your Name", email: "youremail@abcit.ac.in", mobile: "+91 98765 43210", city: "Bhopal", state: "MP" },
-                      education: [{ qualification: "B.Tech (CSE)", institute: "ABC Institute of Technology", year: "2026", score: "8.5 CGPA" }],
-                      skills: ["Java", "Python", "React", "PostgreSQL"],
-                      projects: [{ title: "Placement Hub", description: "Campus recruitment platform" }],
-                      internships: [{ role: "Software Intern", company: "TechNova Solutions", duration: "Jun – Aug 2025" }],
-                      certifications: [{ name: "AWS Cloud Practitioner", issuer: "Amazon" }],
-                      achievements: ["Hackathon Winner 2025"],
+                      personal: { fullName: "Student Full Name", email: "student@institute.edu", mobile: "", city: "", state: "" },
+                      education: [],
+                      skills: [],
+                      projects: [],
+                      internships: [],
+                      certifications: [],
+                      achievements: [],
                     }}
                   />
                 </div>
@@ -739,7 +739,7 @@ export default function CollegeStudentsPage() {
                   required
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
-                  placeholder="Aman Tiwari, aman.tiwari@abcit.ac.in, 2024CSE099, CSE, 8.6"
+                  placeholder="Full Name, Email, Roll No, Branch, CGPA"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono"
                 />
               </div>

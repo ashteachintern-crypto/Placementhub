@@ -22,7 +22,6 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   loginWithSession: (token: string, user: AuthUser) => void;
-  demoLogin: (preset: "college" | "company" | "student" | "student_unconnected") => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => void;
 }
@@ -71,19 +70,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [router]
   );
 
-  const demoLogin = useCallback(
-    async (preset: "college" | "company" | "student" | "student_unconnected") => {
-      const res = await apiFetch<{ token: string; user: AuthUser }>("/auth/demo-login", {
-        method: "POST",
-        body: JSON.stringify({ preset }),
-      });
-      setAuthToken(res.token);
-      setUser(res.user);
-      router.push(roleHomePath(res.user.role));
-    },
-    [router]
-  );
-
   const logout = useCallback(() => {
     setAuthToken(null);
     setUser(null);
@@ -91,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginWithSession, demoLogin, refreshUser, logout }}>
+    <AuthContext.Provider value={{ user, loading, loginWithSession, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

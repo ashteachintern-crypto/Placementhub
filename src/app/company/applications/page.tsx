@@ -90,9 +90,9 @@ export default function CompanyApplicationsPage() {
 
   // Schedule Interview modal state
   const [scheduleApp, setScheduleApp] = useState<any>(null);
-  const [roundTitle, setRoundTitle] = useState("Technical Interview Round 1");
-  const [scheduledDate, setScheduledDate] = useState("2026-12-28");
-  const [startTime, setStartTime] = useState("10:30 AM");
+  const [roundTitle, setRoundTitle] = useState("");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [startTime, setStartTime] = useState("");
   const [mode, setMode] = useState("Online");
   const [scheduling, setScheduling] = useState(false);
 
@@ -578,7 +578,7 @@ export default function CompanyApplicationsPage() {
                               type="button"
                               onClick={() => {
                                 setScheduleApp(a);
-                                setRoundTitle("Technical Interview Round 1");
+                                setRoundTitle("");
                               }}
                               title="Schedule Interview"
                               className="p-1.5 rounded-lg hover:bg-blue-50 text-[#0F172A] hover:text-[#1D63ED]"

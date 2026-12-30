@@ -93,31 +93,6 @@ router.post("/login", async (req, res: Response) => {
   }
 });
 
-// POST /api/auth/demo-login
-router.post("/demo-login", async (req, res: Response) => {
-  try {
-    const { preset } = req.body as {
-      preset?: "college" | "company" | "student" | "student_unconnected";
-    };
-    const emailMap: Record<string, string> = {
-      college: "tpo@abcit.ac.in",
-      company: "official@abctechnologies.com",
-      student: "demo.student@example.com",
-      student_unconnected: "new.student@example.com",
-    };
-    const targetEmail = emailMap[preset || "college"];
-    const q = await pool.query("SELECT * FROM users WHERE email = $1 LIMIT 1", [targetEmail]);
-    if (q.rows.length === 0) {
-      return res.status(404).json({ error: "Demo account not found" });
-    }
-    const session = await buildUserSession(q.rows[0]);
-    return res.json(session);
-  } catch (err) {
-    console.error("Demo login error:", err);
-    return res.status(500).json({ error: "Demo login failed" });
-  }
-});
-
 // POST /api/auth/otp/send
 router.post("/otp/send", async (req, res: Response) => {
   try {
@@ -143,7 +118,7 @@ router.post("/otp/send", async (req, res: Response) => {
     return res.json({
       sent: true,
       message: "OTP sent to your registered contact.",
-      demoOtp: otp,
+      otp: q.rows.length > 0 ? otp : undefined,
     });
   } catch (err) {
     console.error("OTP send error:", err);
@@ -317,7 +292,7 @@ router.post("/register/college", async (req, res: Response) => {
         userRow.id,
         collegeName,
         generatedCode,
-        collegeType || "Private",
+        collegeType || "",
         affiliatedUniversity || "",
         emailLower,
         contactNumber || "",
@@ -326,19 +301,10 @@ router.post("/register/college", async (req, res: Response) => {
         pincode || "",
         fullAddress || "",
         officerName,
-        officerDesignation || "Training & Placement Officer",
+        officerDesignation || "",
         emailLower,
         officerMobile || contactNumber || "",
       ]
-    );
-    // Seed default departments for the new college
-    const collegeId = cRes.rows[0].id;
-    await client.query(
-      `INSERT INTO departments (college_id, name, code, degree_program, sub_admin_name, sub_admin_email)
-       VALUES
-       ($1, 'Computer Science & Engineering', 'CSE', 'B.Tech', $2, $3),
-       ($1, 'Information Technology', 'IT', 'B.Tech', $2, $3)`,
-      [collegeId, officerName, emailLower]
     );
     await client.query("COMMIT");
     const session = await buildUserSession(userRow);
@@ -376,14 +342,14 @@ router.post("/register/student", async (req, res: Response) => {
     const userRow = uRes.rows[0];
     await client.query(
       `INSERT INTO students (user_id, full_name, email, mobile, department_code, passing_year, cv_data, cv_completion)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 45)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 15)`,
       [
         userRow.id,
         fullName,
         emailLower,
         mobile || "",
-        departmentCode || "CSE",
-        Number(passingYear) || 2026,
+        departmentCode || "",
+        passingYear ? Number(passingYear) : null,
         JSON.stringify({
           personal: { fullName, email: emailLower, mobile: mobile || "" },
           education: [],

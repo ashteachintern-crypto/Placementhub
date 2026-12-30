@@ -1048,9 +1048,9 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       Finance: "Finance & Management",
     };
 
-    const parseLpa = (str: any, fallback = 8.4) => {
+    const parseLpa = (str: any): number | null => {
       const m = String(str || "").match(/(\d+(?:\.\d+)?)/);
-      return m ? Number(m[1]) : fallback;
+      return m ? Number(m[1]) : null;
     };
 
     const byCollegeMap = new Map<string, { college: string; applications: number; shortlisted: number; selected: number }>();
@@ -1070,7 +1070,7 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       if (a.status === "Hired") colEntry.selected++;
       byCollegeMap.set(a.college_name, colEntry);
 
-      const code = a.department_code || "CSE";
+      const code = a.department_code || "Other";
       const deptEntry = byDeptMap.get(code) || {
         code,
         department: deptLabelMap[code] || code,
@@ -1081,7 +1081,8 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       if (a.status === "Hired") deptEntry.selected++;
       byDeptMap.set(code, deptEntry);
 
-      const pkgVal = parseLpa(a.offer_package || a.package_ctc, Number(a.package_numeric_lpa) || 8.4);
+      const parsedPkg = parseLpa(a.offer_package || a.package_ctc);
+      const pkgVal = parsedPkg !== null ? parsedPkg : Number(a.package_numeric_lpa) > 0 ? Number(a.package_numeric_lpa) : null;
       const roleEntry = byRoleMap.get(a.role_applied) || {
         role: a.role_applied,
         applications: 0,
@@ -1090,10 +1091,10 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       };
       roleEntry.applications++;
       if (a.status === "Hired") roleEntry.selected++;
-      roleEntry.pkgs.push(pkgVal);
+      if (pkgVal !== null) roleEntry.pkgs.push(pkgVal);
       byRoleMap.set(a.role_applied, roleEntry);
 
-      if (a.status === "Hired") {
+      if (a.status === "Hired" && pkgVal !== null) {
         selectedPackages.push(pkgVal);
       }
     }
@@ -1109,21 +1110,21 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
     }));
 
     const roleWise = Array.from(byRoleMap.values()).map((r) => {
-      const avg = r.pkgs.length > 0 ? r.pkgs.reduce((acc, v) => acc + v, 0) / r.pkgs.length : 8.4;
+      const avg = r.pkgs.length > 0 ? r.pkgs.reduce((acc, v) => acc + v, 0) / r.pkgs.length : null;
       return {
         role: r.role,
         applications: r.applications,
         selected: r.selected,
-        avgPackage: `₹${avg.toFixed(1)} LPA`,
+        avgPackage: avg !== null ? `₹${avg.toFixed(1)} LPA` : "–",
       };
     });
 
-    const highestPkg = selectedPackages.length > 0 ? Math.max(...selectedPackages) : 12.0;
-    const lowestPkg = selectedPackages.length > 0 ? Math.min(...selectedPackages) : 5.2;
+    const highestPkg = selectedPackages.length > 0 ? `₹${Math.max(...selectedPackages).toFixed(1)} LPA` : "–";
+    const lowestPkg = selectedPackages.length > 0 ? `₹${Math.min(...selectedPackages).toFixed(1)} LPA` : "–";
     const avgPkg =
       selectedPackages.length > 0
-        ? selectedPackages.reduce((acc, v) => acc + v, 0) / selectedPackages.length
-        : 8.4;
+        ? `₹${(selectedPackages.reduce((acc, v) => acc + v, 0) / selectedPackages.length).toFixed(1)} LPA`
+        : "–";
 
     const packageBuckets = [
       { label: "₹3–5 LPA", count: selectedPackages.filter((v) => v >= 3 && v < 5).length },
@@ -1131,6 +1132,17 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
       { label: "₹8–12 LPA", count: selectedPackages.filter((v) => v >= 8 && v < 12).length },
       { label: "₹12+ LPA", count: selectedPackages.filter((v) => v >= 12).length },
     ];
+
+    const monthLabels = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthIndexMap: Record<string, number> = { Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+    const applicationTrend = monthLabels.map((label) => ({
+      label,
+      value: apps.filter((a) => {
+        if (!a.applied_on) return false;
+        const m = new Date(a.applied_on).getMonth();
+        return m === monthIndexMap[label];
+      }).length,
+    }));
 
     return res.json({
       filterOptions,
@@ -1140,28 +1152,18 @@ router.get("/reports", async (req: AuthedRequest, res: Response) => {
         interviews: Math.max(filteredInts.length, apps.filter((a) => a.status === "Interview Scheduled").length),
         hired: apps.filter((a) => a.status === "Hired").length,
         rejected: apps.filter((a) => a.status === "Rejected").length,
-        avgPackage: `₹${avgPkg.toFixed(1)} LPA`,
+        avgPackage: avgPkg,
       },
       collegeWise,
       departmentWise,
       roleWise,
       packageAnalysis: {
-        highest: `₹${highestPkg.toFixed(1)} LPA`,
-        average: `₹${avgPkg.toFixed(1)} LPA`,
-        lowest: `₹${lowestPkg.toFixed(1)} LPA`,
+        highest: highestPkg,
+        average: avgPkg,
+        lowest: lowestPkg,
       },
       packageBuckets,
-      applicationTrend: [
-        { label: "Apr", value: 25 },
-        { label: "May", value: 36 },
-        { label: "Jun", value: 42 },
-        { label: "Jul", value: 46 },
-        { label: "Aug", value: 60 },
-        { label: "Sep", value: 54 },
-        { label: "Oct", value: 68 },
-        { label: "Nov", value: 84 },
-        { label: "Dec", value: Math.max(30, apps.length * 6) },
-      ],
+      applicationTrend,
     });
   } catch (err) {
     console.error("Company reports error:", err);

@@ -13,12 +13,12 @@ export default function CollegeDepartmentsPage() {
   const [form, setForm] = useState({
     name: "",
     code: "",
-    degreeProgram: "B.Tech",
+    degreeProgram: "",
     subAdminName: "",
     subAdminEmail: "",
     subAdminPhone: "",
-    subAdminRole: "Department Placement Coordinator",
-    totalStudents: 120,
+    subAdminRole: "",
+    totalStudents: 0,
   });
 
   const load = async () => {
@@ -35,12 +35,12 @@ export default function CollegeDepartmentsPage() {
     setForm({
       name: "",
       code: "",
-      degreeProgram: "B.Tech",
+      degreeProgram: "",
       subAdminName: "",
       subAdminEmail: "",
       subAdminPhone: "",
-      subAdminRole: "Department Placement Coordinator",
-      totalStudents: 120,
+      subAdminRole: "",
+      totalStudents: 0,
     });
     setModalOpen(true);
   };
@@ -50,12 +50,12 @@ export default function CollegeDepartmentsPage() {
     setForm({
       name: d.name,
       code: d.code,
-      degreeProgram: d.degree_program || "B.Tech",
+      degreeProgram: d.degree_program || "",
       subAdminName: d.sub_admin_name || "",
       subAdminEmail: d.sub_admin_email || "",
       subAdminPhone: d.sub_admin_phone || "",
-      subAdminRole: d.sub_admin_role || "Department Placement Coordinator",
-      totalStudents: d.total_students || 120,
+      subAdminRole: d.sub_admin_role || "",
+      totalStudents: d.total_students || 0,
     });
     setModalOpen(true);
   };

@@ -54,29 +54,24 @@ export function ShortlistNextRoundModal({
   }) => Promise<void> | void;
   submitting?: boolean;
 }) {
-  const [nextRoundName, setNextRoundName] = useState("Aptitude Test");
+  const [nextRoundName, setNextRoundName] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [mode, setMode] = useState<"Online (Meet)" | "Offline">("Online (Meet)");
-  const [scheduledDate, setScheduledDate] = useState("2026-12-18");
-  const [scheduledTime, setScheduledTime] = useState("10:30 AM");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [scheduledTime, setScheduledTime] = useState("");
   const [duration, setDuration] = useState("60 Minutes");
   const [venueLocation, setVenueLocation] = useState("");
-  const [instructions, setInstructions] = useState(
-    "The test link will be shared 30 minutes before the scheduled time."
-  );
+  const [instructions, setInstructions] = useState("");
 
   useEffect(() => {
     if (open && candidates[0]) {
       setNextRoundName(candidates[0].next_round_name || "");
       setMode(candidates[0].round_mode === "Offline" ? "Offline" : "Online (Meet)");
-      setScheduledDate(candidates[0].scheduled_date || "2026-12-18");
-      setScheduledTime(candidates[0].scheduled_time || "10:30 AM");
+      setScheduledDate(candidates[0].scheduled_date || "");
+      setScheduledTime(candidates[0].scheduled_time || "");
       setDuration(candidates[0].duration || "60 Minutes");
       setVenueLocation(candidates[0].venue_location || "");
-      setInstructions(
-        candidates[0].instructions ||
-          "The test link will be shared 30 minutes before the scheduled time."
-      );
+      setInstructions(candidates[0].instructions || "");
       setShowSuggestions(false);
     }
   }, [open, candidates]);
@@ -339,7 +334,7 @@ export function EditDecisionModal({
     if (open && candidate) {
       setChoice("");
       setMenuOpen(true);
-      setRoundName(candidate.next_round_name || "Aptitude Test");
+      setRoundName(candidate.next_round_name || "");
     }
   }, [open, candidate]);
 

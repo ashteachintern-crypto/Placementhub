@@ -219,28 +219,34 @@ export default function CollegeReportsPage() {
         <div className="lg:col-span-3 ph-card p-5 flex flex-col justify-between">
           <div className="font-bold text-sm text-[#0F172A] mb-2">Department-wise Placement</div>
           <div className="flex items-end justify-around gap-2 h-36 pt-4 pb-1 border-b border-slate-100">
-            {chartDepts.map((d) => {
-              const totalH = Math.max(18, Math.round(((d.totalStudents || 0) / maxDeptTotal) * 96));
-              const placedH = Math.max(6, Math.round(((d.placed || 0) / maxDeptTotal) * 96));
-              return (
-                <div key={d.id} className="flex flex-col items-center gap-1">
-                  <div className="text-[10px] font-bold text-[#0F172A]">{d.totalStudents}</div>
-                  <div className="flex items-end gap-1 h-24">
-                    <div
-                      className="w-3 rounded-t bg-[#1D63ED]"
-                      style={{ height: `${placedH}px` }}
-                      title={`${d.code} Placed: ${d.placed}`}
-                    />
-                    <div
-                      className="w-3 rounded-t bg-[#BFDBFE]"
-                      style={{ height: `${totalH}px` }}
-                      title={`${d.code} Total: ${d.totalStudents}`}
-                    />
+            {chartDepts.length === 0 ? (
+              <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                No departments added yet
+              </div>
+            ) : (
+              chartDepts.map((d) => {
+                const totalH = d.totalStudents > 0 ? Math.max(12, Math.round((d.totalStudents / maxDeptTotal) * 96)) : 4;
+                const placedH = d.placed > 0 ? Math.max(6, Math.round((d.placed / maxDeptTotal) * 96)) : 0;
+                return (
+                  <div key={d.id} className="flex flex-col items-center gap-1">
+                    <div className="text-[10px] font-bold text-[#0F172A]">{d.totalStudents}</div>
+                    <div className="flex items-end gap-1 h-24">
+                      <div
+                        className="w-3 rounded-t bg-[#1D63ED]"
+                        style={{ height: `${placedH}px` }}
+                        title={`${d.code} Placed: ${d.placed}`}
+                      />
+                      <div
+                        className="w-3 rounded-t bg-[#BFDBFE]"
+                        style={{ height: `${totalH}px` }}
+                        title={`${d.code} Total: ${d.totalStudents}`}
+                      />
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-600">{d.code}</div>
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-600">{d.code}</div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
           <div className="flex items-center justify-center gap-4 pt-2 text-[10px] font-semibold text-slate-600">
             <span className="inline-flex items-center gap-1">

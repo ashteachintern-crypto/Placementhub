@@ -22,7 +22,6 @@ import {
   FileText,
   CalendarClock,
   ClipboardList,
-  Sparkles,
   Lock,
 } from "lucide-react";
 import { useAuth, UserRole } from "@/lib/auth-context";
@@ -91,7 +90,7 @@ export function PanelShell({
   role: UserRole;
   children: React.ReactNode;
 }) {
-  const { user, loading, logout, demoLogin } = useAuth();
+  const { user, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -178,10 +177,6 @@ export function PanelShell({
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#0F4C4F] text-[#5EEAD4] border border-emerald-400/30 text-[10px] font-bold tracking-wider uppercase">
-            INTERACTIVE DEMO
-          </span>
-
           {/* Notification Bell */}
           <div className="relative">
             <button
@@ -257,24 +252,6 @@ export function PanelShell({
                   <User className="w-3.5 h-3.5" /> My Profile
                 </Link>
                 <button
-                  onClick={() => {
-                    setAccountOpen(false);
-                    demoLogin("student_unconnected");
-                  }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-xs text-[#1D63ED] hover:bg-[#EDF4FF] text-left"
-                >
-                  <Sparkles className="w-3.5 h-3.5" /> Demo: New Student (Join College)
-                </button>
-                <button
-                  onClick={() => {
-                    setAccountOpen(false);
-                    demoLogin("student");
-                  }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-xs text-emerald-700 hover:bg-emerald-50 text-left"
-                >
-                  <GraduationCap className="w-3.5 h-3.5" /> Demo: Verified Student (Aarav)
-                </button>
-                <button
                   onClick={logout}
                   className="w-full flex items-center gap-2 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 text-left border-t border-slate-100 mt-1"
                 >
@@ -285,54 +262,6 @@ export function PanelShell({
           </div>
         </div>
       </header>
-
-      {/* Consistent VIEW AS Sub-Bar across all panels */}
-      <div className="no-print bg-white border-b border-[#E2E8F0] px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">VIEW AS</span>
-          <div className="inline-flex items-center bg-[#F1F5F9] border border-[#E2E8F0] rounded-xl p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => demoLogin("college")}
-              className={`px-3 py-1 rounded-lg transition ${
-                role === "college"
-                  ? "bg-[#1D63ED] text-white font-semibold shadow-sm"
-                  : "text-slate-600 hover:text-slate-900 font-medium"
-              }`}
-            >
-              College
-            </button>
-            <button
-              type="button"
-              onClick={() => demoLogin("company")}
-              className={`px-3 py-1 rounded-lg transition ${
-                role === "company"
-                  ? "bg-[#1D63ED] text-white font-semibold shadow-sm"
-                  : "text-slate-600 hover:text-slate-900 font-medium"
-              }`}
-            >
-              Company
-            </button>
-            <button
-              type="button"
-              onClick={() => demoLogin("student_unconnected")}
-              className={`px-3 py-1 rounded-lg transition ${
-                role === "student"
-                  ? "bg-[#1D63ED] text-white font-semibold shadow-sm"
-                  : "text-slate-600 hover:text-slate-900 font-medium"
-              }`}
-            >
-              Student
-            </button>
-          </div>
-        </div>
-
-        <div className="text-xs text-slate-500 flex items-center gap-1.5">
-          <span className="font-semibold text-slate-800">{displayTitle}</span>
-          <span>·</span>
-          <span>{nav.accountType}</span>
-        </div>
-      </div>
 
       {/* Main Layout */}
       <div className="flex flex-1 relative">

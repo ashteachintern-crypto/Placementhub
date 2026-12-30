@@ -21,13 +21,13 @@ export default function StudentProfilePage() {
           setForm({
             fullName: res.student.full_name || "",
             mobile: res.student.mobile || "",
-            dob: res.student.dob || "12 Apr 2004",
-            gender: res.student.gender || "Male",
-            address: res.student.address || "123, MG Road, Civil Lines",
-            city: res.student.city || "Bhopal",
-            state: res.student.state || "Madhya Pradesh",
-            pincode: res.student.pincode || "462001",
-            cgpa: res.student.cgpa || "8.5",
+            dob: res.student.dob || "",
+            gender: res.student.gender || "",
+            address: res.student.address || "",
+            city: res.student.city || "",
+            state: res.student.state || "",
+            pincode: res.student.pincode || "",
+            cgpa: res.student.cgpa ? String(res.student.cgpa) : "",
           });
         }
       })
@@ -120,7 +120,8 @@ export default function StudentProfilePage() {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Gender *</label>
-              <select value={form.gender || "Male"} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+              <select value={form.gender || ""} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="">Select gender</option>
                 <option>Male</option>
                 <option>Female</option>
                 <option>Other</option>

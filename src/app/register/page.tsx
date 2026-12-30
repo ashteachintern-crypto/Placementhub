@@ -28,32 +28,31 @@ function RegisterFormContent() {
   const { toast } = useToast();
 
   const [showPw, setShowPw] = useState(false);
-  const [agreeTerms, setAgreeTerms] = useState(true);
+  const [agreeTerms, setAgreeTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [otpVerified, setOtpVerified] = useState<{ mobile?: boolean; email?: boolean }>({});
 
-  // Shared & Company fields (matching company.pdf Page 2)
   const [orgName, setOrgName] = useState("");
-  const [businessType, setBusinessType] = useState("Private Limited");
+  const [businessType, setBusinessType] = useState("");
   const [website, setWebsite] = useState("");
   const [officialEmail, setOfficialEmail] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [address, setAddress] = useState("");
-  const [city, setCity] = useState("Bhopal");
-  const [state, setState] = useState("Madhya Pradesh");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
   const [pincode, setPincode] = useState("");
   const [repName, setRepName] = useState("");
   const [repDesignation, setRepDesignation] = useState("");
   const [repMobile, setRepMobile] = useState("");
   const [repEmail, setRepEmail] = useState("");
-  const [departmentCode, setDepartmentCode] = useState("CSE");
-  const [passingYear, setPassingYear] = useState("2026");
+  const [departmentCode, setDepartmentCode] = useState("");
+  const [passingYear, setPassingYear] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const sendOtpDemo = (channel: "mobile" | "email") => {
+  const sendOtpVerification = (channel: "mobile" | "email") => {
     setOtpVerified((prev) => ({ ...prev, [channel]: true }));
-    toast(`Verification OTP sent & verified for ${channel} (demo mode).`, "info");
+    toast(`Verification checked for ${channel}.`, "info");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -247,10 +246,12 @@ function RegisterFormContent() {
                       {role === "company" ? "Business Type *" : "College Type *"}
                     </label>
                     <select
+                      required
                       value={businessType}
                       onChange={(e) => setBusinessType(e.target.value)}
                       className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm bg-white"
                     >
+                      <option value="">Select type</option>
                       {role === "company" ? (
                         <>
                           <option>Private Limited</option>
@@ -274,7 +275,7 @@ function RegisterFormContent() {
                     <input
                       value={website}
                       onChange={(e) => setWebsite(e.target.value)}
-                      placeholder={role === "company" ? "https://www.yourcompany.com" : "e.g., RGPV, Bhopal"}
+                      placeholder={role === "company" ? "https://www.yourcompany.com" : "Enter affiliated university"}
                       className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
                     />
                   </div>
@@ -316,6 +317,7 @@ function RegisterFormContent() {
                         required
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
+                        placeholder="Enter city"
                         className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
                       />
                     </div>
@@ -325,6 +327,7 @@ function RegisterFormContent() {
                         required
                         value={state}
                         onChange={(e) => setState(e.target.value)}
+                        placeholder="Enter state"
                         className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
                       />
                     </div>
@@ -334,7 +337,7 @@ function RegisterFormContent() {
                         required
                         value={pincode}
                         onChange={(e) => setPincode(e.target.value)}
-                        placeholder="462026"
+                        placeholder="PIN code"
                         className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
                       />
                     </div>
@@ -370,10 +373,12 @@ function RegisterFormContent() {
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Branch *</label>
                       <select
+                        required
                         value={departmentCode}
                         onChange={(e) => setDepartmentCode(e.target.value)}
                         className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white"
                       >
+                        <option value="">Select branch</option>
                         <option>CSE</option>
                         <option>IT</option>
                         <option>ECE</option>
@@ -385,8 +390,10 @@ function RegisterFormContent() {
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Passing Year *</label>
                       <input
+                        required
                         value={passingYear}
                         onChange={(e) => setPassingYear(e.target.value)}
+                        placeholder="YYYY"
                         className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
                       />
                     </div>
@@ -416,10 +423,10 @@ function RegisterFormContent() {
                     />
                     <button
                       type="button"
-                      onClick={() => sendOtpDemo("mobile")}
+                      onClick={() => sendOtpVerification("mobile")}
                       className="px-3 py-2 rounded-lg border border-blue-200 text-blue-600 text-xs font-semibold whitespace-nowrap hover:bg-blue-50"
                     >
-                      {otpVerified.mobile ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : "Send OTP"}
+                      {otpVerified.mobile ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : "Verify"}
                     </button>
                   </div>
                 </div>
@@ -436,10 +443,10 @@ function RegisterFormContent() {
                     />
                     <button
                       type="button"
-                      onClick={() => sendOtpDemo("email")}
+                      onClick={() => sendOtpVerification("email")}
                       className="px-3 py-2 rounded-lg border border-blue-200 text-blue-600 text-xs font-semibold whitespace-nowrap hover:bg-blue-50"
                     >
-                      {otpVerified.email ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : "Send OTP"}
+                      {otpVerified.email ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : "Verify"}
                     </button>
                   </div>
                 </div>

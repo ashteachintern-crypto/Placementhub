@@ -47,7 +47,7 @@ export default function StudentCvPage() {
     additionalInfo: "",
   });
   const [sectionsConfig, setSectionsConfig] = useState<any[]>([]);
-  const [completion, setCompletion] = useState(100);
+  const [completion, setCompletion] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [skillInput, setSkillInput] = useState("");
   const [achInput, setAchInput] = useState("");
@@ -56,7 +56,7 @@ export default function StudentCvPage() {
     apiFetch("/student/cv")
       .then((res) => {
         if (res.cvData) setCvData({ ...cvData, ...res.cvData });
-        setCompletion(res.cvCompletion ?? 100);
+        setCompletion(res.cvCompletion ?? 0);
         setSectionsConfig(res.institutionalCvSections || []);
       })
       .catch((e) => toast(e.message || "Failed to load CV", "error"));
@@ -199,7 +199,7 @@ export default function StudentCvPage() {
                   onClick={() =>
                     setCvData({
                       ...cvData,
-                      education: [...(cvData.education || []), { qualification: "B.Tech", institute: "", year: "2026", score: "" }],
+                      education: [...(cvData.education || []), { qualification: "", institute: "", year: "", score: "" }],
                     })
                   }
                   className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold inline-flex items-center gap-1"

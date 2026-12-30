@@ -128,52 +128,21 @@ export function CandidateReviewView({
   const courseLabel =
     personal.course ||
     candidate.course_name ||
-    `B.E. ${candidate.department_code || "Computer Science"}`;
-  const email = personal.email || candidate.email || "candidate@college.ac.in";
-  const mobile = personal.mobile || candidate.mobile || "+91 98765 00000";
+    (candidate.department_code ? `${candidate.department_code}` : "Not specified");
+  const email = personal.email || candidate.email || "Not provided";
+  const mobile = personal.mobile || candidate.mobile || "Not provided";
   const cityState =
     [personal.city || candidate.city, personal.state || candidate.state]
       .filter(Boolean)
-      .join(", ") || "India";
+      .join(", ") || "Not provided";
   const skills: string[] =
     Array.isArray(cv.skills) && cv.skills.length > 0
       ? cv.skills
       : Array.isArray(candidate.skills)
       ? candidate.skills
       : [];
-  const education: any[] =
-    Array.isArray(cv.education) && cv.education.length > 0
-      ? cv.education
-      : [
-          {
-            qualification: courseLabel,
-            institute: candidate.college_name,
-            year: candidate.passing_year || "2026",
-            score: `CGPA: ${Number(candidate.cgpa || 8.0).toFixed(1)} / 10`,
-          },
-          {
-            qualification: "Class XII (Senior Secondary)",
-            institute: "Higher Secondary School",
-            year: String((Number(candidate.passing_year) || 2026) - 4),
-            score: `${Number(candidate.twelfth_percent || 90).toFixed(1)}%`,
-          },
-          {
-            qualification: "Class X (Secondary)",
-            institute: "High School",
-            year: String((Number(candidate.passing_year) || 2026) - 6),
-            score: `${Number(candidate.tenth_percent || 92).toFixed(1)}%`,
-          },
-        ];
-  const projects: any[] =
-    Array.isArray(cv.projects) && cv.projects.length > 0
-      ? cv.projects
-      : [
-          {
-            title: "Placement Hub – Placement Management System",
-            description:
-              "A full-stack web application to manage placement drives, student applications and hiring workflows.",
-          },
-        ];
+  const education: any[] = Array.isArray(cv.education) ? cv.education : [];
+  const projects: any[] = Array.isArray(cv.projects) ? cv.projects : [];
   const internships: any[] = Array.isArray(cv.internships) ? cv.internships : [];
   const certifications: any[] = Array.isArray(cv.certifications) ? cv.certifications : [];
   const achievements: string[] = Array.isArray(cv.achievements) ? cv.achievements : [];
@@ -377,18 +346,18 @@ export function CandidateReviewView({
                       <MapPin className="w-3.5 h-3.5 text-[#1D63ED]" /> {cityState}
                     </span>
                   </div>
-                  {(personal.linkedin || personal.github || true) && (
+                  {(personal.linkedin || personal.github) && (
                     <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Globe className="w-3 h-3 text-slate-400" />{" "}
-                        {personal.linkedin ||
-                          `linkedin.com/in/${displayName.toLowerCase().replace(/\s+/g, "")}`}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Code2 className="w-3 h-3 text-slate-400" />{" "}
-                        {personal.github ||
-                          `github.com/${displayName.toLowerCase().replace(/\s+/g, "")}`}
-                      </span>
+                      {personal.linkedin && (
+                        <span className="inline-flex items-center gap-1">
+                          <Globe className="w-3 h-3 text-slate-400" /> {personal.linkedin}
+                        </span>
+                      )}
+                      {personal.github && (
+                        <span className="inline-flex items-center gap-1">
+                          <Code2 className="w-3 h-3 text-slate-400" /> {personal.github}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -399,10 +368,7 @@ export function CandidateReviewView({
                     Profile
                   </h4>
                   <p className="leading-relaxed text-slate-600">
-                    {personal.summary ||
-                      `Motivated ${candidate.department_code || "Engineering"} student with strong analytical and problem-solving skills, maintaining ${Number(
-                        candidate.cgpa || 8.0
-                      ).toFixed(1)} CGPA and ${candidate.experience_years || 1} year(s) of practical project/internship experience.`}
+                    {personal.summary || "No profile summary added yet."}
                   </p>
                 </div>
 
@@ -411,18 +377,22 @@ export function CandidateReviewView({
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
                     Education
                   </h4>
-                  <div className="space-y-2.5">
-                    {education.map((ed, i) => (
-                      <div key={i} className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <div className="font-bold text-[#0F172A]">• {ed.qualification}</div>
-                          <div className="text-slate-500 pl-3">{ed.institute}</div>
-                          {ed.score && <div className="text-slate-600 font-medium pl-3">{ed.score}</div>}
+                  {education.length === 0 ? (
+                    <p className="text-slate-400">No education entries added yet.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {education.map((ed, i) => (
+                        <div key={i} className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="font-bold text-[#0F172A]">• {ed.qualification}</div>
+                            <div className="text-slate-500 pl-3">{ed.institute}</div>
+                            {ed.score && <div className="text-slate-600 font-medium pl-3">{ed.score}</div>}
+                          </div>
+                          <span className="font-semibold text-slate-500">{ed.year}</span>
                         </div>
-                        <span className="font-semibold text-slate-500">{ed.year}</span>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* SKILLS */}
@@ -430,16 +400,20 @@ export function CandidateReviewView({
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
                     Skills
                   </h4>
-                  <div className="flex flex-wrap gap-1.5">
-                    {skills.map((s) => (
-                      <span
-                        key={s}
-                        className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] font-medium text-[#0F172A]"
-                      >
-                        {s}
-                      </span>
-                    ))}
-                  </div>
+                  {skills.length === 0 ? (
+                    <p className="text-slate-400">No skills added yet.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {skills.map((s) => (
+                        <span
+                          key={s}
+                          className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] font-medium text-[#0F172A]"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* PROJECTS */}
@@ -447,14 +421,18 @@ export function CandidateReviewView({
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
                     Projects
                   </h4>
-                  <div className="space-y-2">
-                    {projects.map((p, i) => (
-                      <div key={i}>
-                        <div className="font-bold text-[#0F172A]">▸ {p.title}</div>
-                        <div className="text-slate-600 pl-3">{p.description}</div>
-                      </div>
-                    ))}
-                  </div>
+                  {projects.length === 0 ? (
+                    <p className="text-slate-400">No projects added yet.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {projects.map((p, i) => (
+                        <div key={i}>
+                          <div className="font-bold text-[#0F172A]">▸ {p.title}</div>
+                          <div className="text-slate-600 pl-3">{p.description}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {internships.length > 0 && (
