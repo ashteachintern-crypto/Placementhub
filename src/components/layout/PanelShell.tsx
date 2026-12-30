@@ -24,6 +24,7 @@ import {
   CalendarClock,
   ClipboardList,
   Sparkles,
+  Lock,
 } from "lucide-react";
 import { useAuth, UserRole } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
@@ -32,11 +33,13 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
+  requiresCollege?: boolean;
 }
 
-const NAV_CONFIG: Record<UserRole, { title: string; items: NavItem[] }> = {
+const NAV_CONFIG: Record<UserRole, { title: string; accountType: string; items: NavItem[] }> = {
   college: {
     title: "COLLEGE PANEL",
+    accountType: "College Account",
     items: [
       { label: "My Profile", href: "/college/profile", icon: <User className="w-4 h-4" /> },
       { label: "Student Management", href: "/college/students", icon: <Users className="w-4 h-4" /> },
@@ -51,6 +54,7 @@ const NAV_CONFIG: Record<UserRole, { title: string; items: NavItem[] }> = {
   },
   company: {
     title: "COMPANY PANEL",
+    accountType: "Company Account",
     items: [
       { label: "My Profile", href: "/company/profile", icon: <User className="w-4 h-4" /> },
       { label: "College Management", href: "/company/colleges", icon: <Building2 className="w-4 h-4" /> },
@@ -67,15 +71,16 @@ const NAV_CONFIG: Record<UserRole, { title: string; items: NavItem[] }> = {
   },
   student: {
     title: "STUDENT PANEL",
+    accountType: "Student Account",
     items: [
       { label: "My Profile", href: "/student/profile", icon: <User className="w-4 h-4" /> },
       { label: "My CV", href: "/student/cv", icon: <FileText className="w-4 h-4" /> },
       { label: "College / Institute", href: "/student/college", icon: <Building2 className="w-4 h-4" /> },
-      { label: "Job Portal", href: "/student/jobs", icon: <Briefcase className="w-4 h-4" /> },
-      { label: "My Applications", href: "/student/applications", icon: <Layers className="w-4 h-4" /> },
-      { label: "Meetings", href: "/student/meetings", icon: <Video className="w-4 h-4" /> },
-      { label: "Messages", href: "/student/messages", icon: <MessageSquare className="w-4 h-4" /> },
-      { label: "Feedback", href: "/student/feedback", icon: <Star className="w-4 h-4" /> },
+      { label: "Available Opportunities", href: "/student/jobs", icon: <Briefcase className="w-4 h-4" />, requiresCollege: true },
+      { label: "My Applications", href: "/student/applications", icon: <Layers className="w-4 h-4" />, requiresCollege: true },
+      { label: "Meetings", href: "/student/meetings", icon: <Video className="w-4 h-4" />, requiresCollege: true },
+      { label: "Messages", href: "/student/messages", icon: <MessageSquare className="w-4 h-4" />, requiresCollege: true },
+      { label: "Feedback", href: "/student/feedback", icon: <Star className="w-4 h-4" />, requiresCollege: true },
       { label: "Settings", href: "/student/settings", icon: <Settings className="w-4 h-4" /> },
     ],
   },
@@ -129,9 +134,9 @@ export function PanelShell({
 
   if (loading || !user || user.role !== role) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F4F7FB]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F6FC]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white animate-pulse">
+          <div className="w-10 h-10 rounded-xl bg-[#1D63ED] flex items-center justify-center text-white animate-pulse">
             <GraduationCap className="w-6 h-6" />
           </div>
           <p className="text-sm text-slate-500 font-medium">Loading Placement Hub...</p>
@@ -147,11 +152,12 @@ export function PanelShell({
       : role === "company"
       ? user.profile?.company_name || user.fullName
       : user.profile?.full_name || user.fullName;
+  const studentNotConnected = role === "student" && !user.collegeId;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7FB]">
+    <div className="min-h-screen flex flex-col bg-[#F2F6FC]">
       {/* Top Navy Bar */}
-      <header className="no-print h-16 bg-gradient-to-r from-[#0C2244] via-[#122D58] to-[#17396D] text-white px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40 shadow-sm">
+      <header className="no-print h-14 sm:h-16 bg-gradient-to-r from-[#0C2346] via-[#122E5A] to-[#173A70] text-white px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40 shadow-sm">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSidebarOpen((v) => !v)}
@@ -161,44 +167,22 @@ export function PanelShell({
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
           <Link href={nav.items[0].href} className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shadow-inner">
+            <div className="w-9 h-9 rounded-lg bg-[#1D63ED] flex items-center justify-center shadow-inner">
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="font-bold tracking-wide text-sm leading-tight">PLACEMENT HUB</div>
-              <div className="text-[11px] text-blue-200/80 leading-tight">Placement Management System</div>
+              <div className="text-[11px] text-blue-200/80 leading-tight hidden sm:block">
+                Placement Management System
+              </div>
             </div>
           </Link>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Quick View Switcher for Easy Demo */}
-          <div className="hidden md:flex items-center bg-white/10 rounded-lg p-0.5 text-xs">
-            <button
-              onClick={() => demoLogin("college")}
-              className={`px-2.5 py-1 rounded-md transition ${
-                role === "college" ? "bg-blue-600 text-white font-semibold" : "text-blue-100 hover:text-white"
-              }`}
-            >
-              College
-            </button>
-            <button
-              onClick={() => demoLogin("company")}
-              className={`px-2.5 py-1 rounded-md transition ${
-                role === "company" ? "bg-blue-600 text-white font-semibold" : "text-blue-100 hover:text-white"
-              }`}
-            >
-              Company
-            </button>
-            <button
-              onClick={() => demoLogin("student")}
-              className={`px-2.5 py-1 rounded-md transition ${
-                role === "student" ? "bg-blue-600 text-white font-semibold" : "text-blue-100 hover:text-white"
-              }`}
-            >
-              Student
-            </button>
-          </div>
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#0F4C4F] text-[#5EEAD4] border border-emerald-400/30 text-[10px] font-bold tracking-wider uppercase">
+            INTERACTIVE DEMO
+          </span>
 
           {/* Notification Bell */}
           <div className="relative">
@@ -208,6 +192,7 @@ export function PanelShell({
                 setAccountOpen(false);
               }}
               className="relative p-2 rounded-full hover:bg-white/10 transition"
+              aria-label="Notifications"
             >
               <Bell className="w-5 h-5 text-blue-100" />
               {unreadCount > 0 && (
@@ -217,10 +202,10 @@ export function PanelShell({
               )}
             </button>
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
+              <div className="absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-[#E2E8F0] overflow-hidden z-50">
                 <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                   <span className="font-semibold text-sm">Notifications</span>
-                  <button onClick={markAllRead} className="text-xs text-blue-600 hover:underline font-medium">
+                  <button onClick={markAllRead} className="text-xs text-[#1D63ED] hover:underline font-medium">
                     Mark all read
                   </button>
                 </div>
@@ -233,7 +218,7 @@ export function PanelShell({
                         key={n.id}
                         href={n.link_url || "#"}
                         onClick={() => setNotifOpen(false)}
-                        className={`block px-4 py-3 hover:bg-slate-50 transition ${!n.is_read ? "bg-blue-50/40" : ""}`}
+                        className={`block px-4 py-3 hover:bg-slate-50 transition ${!n.is_read ? "bg-[#EDF4FF]/60" : ""}`}
                       >
                         <div className="text-xs font-semibold text-slate-900">{n.title}</div>
                         <div className="text-xs text-slate-600 mt-0.5 line-clamp-2">{n.message}</div>
@@ -254,14 +239,14 @@ export function PanelShell({
               }}
               className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-full hover:bg-white/10 transition"
             >
-              <div className="w-7 h-7 rounded-full bg-white text-[#0E264A] font-bold text-xs flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full bg-white text-[#0C2346] font-bold text-xs flex items-center justify-center">
                 {displayTitle.slice(0, 1).toUpperCase()}
               </div>
               <span className="hidden sm:inline text-sm font-medium max-w-[190px] truncate">{displayTitle}</span>
               <ChevronDown className="w-4 h-4 text-blue-200" />
             </button>
             {accountOpen && (
-              <div className="absolute right-0 mt-2 w-60 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50 py-1">
+              <div className="absolute right-0 mt-2 w-64 bg-white text-slate-800 rounded-2xl shadow-xl border border-[#E2E8F0] overflow-hidden z-50 py-1">
                 <div className="px-4 py-2.5 border-b border-slate-100">
                   <div className="text-xs font-semibold text-slate-900 truncate">{displayTitle}</div>
                   <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
@@ -278,9 +263,18 @@ export function PanelShell({
                     setAccountOpen(false);
                     demoLogin("student_unconnected");
                   }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-xs text-blue-700 hover:bg-blue-50 text-left"
+                  className="w-full flex items-center gap-2 px-4 py-2 text-xs text-[#1D63ED] hover:bg-[#EDF4FF] text-left"
                 >
-                  <Sparkles className="w-3.5 h-3.5" /> Demo: Unconnected Student
+                  <Sparkles className="w-3.5 h-3.5" /> Demo: New Student (Join College)
+                </button>
+                <button
+                  onClick={() => {
+                    setAccountOpen(false);
+                    demoLogin("student");
+                  }}
+                  className="w-full flex items-center gap-2 px-4 py-2 text-xs text-emerald-700 hover:bg-emerald-50 text-left"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" /> Demo: Verified Student (Aarav)
                 </button>
                 <button
                   onClick={logout}
@@ -294,33 +288,91 @@ export function PanelShell({
         </div>
       </header>
 
+      {/* Consistent VIEW AS Sub-Bar across all panels */}
+      <div className="no-print bg-white border-b border-[#E2E8F0] px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">VIEW AS</span>
+          <div className="inline-flex items-center bg-[#F1F5F9] border border-[#E2E8F0] rounded-xl p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => demoLogin("college")}
+              className={`px-3 py-1 rounded-lg transition ${
+                role === "college"
+                  ? "bg-[#1D63ED] text-white font-semibold shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 font-medium"
+              }`}
+            >
+              College
+            </button>
+            <button
+              type="button"
+              onClick={() => demoLogin("company")}
+              className={`px-3 py-1 rounded-lg transition ${
+                role === "company"
+                  ? "bg-[#1D63ED] text-white font-semibold shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 font-medium"
+              }`}
+            >
+              Company
+            </button>
+            <button
+              type="button"
+              onClick={() => demoLogin("student_unconnected")}
+              className={`px-3 py-1 rounded-lg transition ${
+                role === "student"
+                  ? "bg-[#1D63ED] text-white font-semibold shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 font-medium"
+              }`}
+            >
+              Student
+            </button>
+          </div>
+        </div>
+
+        <div className="text-xs text-slate-500 flex items-center gap-1.5">
+          <span className="font-semibold text-slate-800">{displayTitle}</span>
+          <span>·</span>
+          <span>{nav.accountType}</span>
+        </div>
+      </div>
+
       {/* Main Layout */}
       <div className="flex flex-1 relative">
         {/* Sidebar */}
         <aside
-          className={`no-print fixed lg:static inset-y-0 left-0 top-16 z-30 w-64 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-200 ${
+          className={`no-print fixed lg:static inset-y-0 left-0 top-0 z-50 lg:z-auto w-64 bg-white border-r border-[#E2E8F0] flex flex-col transition-transform duration-200 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
           }`}
         >
+          <div className="lg:hidden h-14 px-4 border-b border-[#E2E8F0] flex items-center justify-between bg-[#0C2346] text-white">
+            <span className="font-bold text-sm tracking-wide">PLACEMENT HUB</span>
+            <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
           <div className="px-5 pt-5 pb-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">{nav.title}</span>
+            <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">{nav.title}</span>
           </div>
           <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
             {nav.items.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const locked = Boolean(studentNotConnected && item.requiresCollege);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition ${
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm transition ${
                     active
-                      ? "bg-[#EBF3FF] text-[#1D4ED8] font-semibold"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-[#E8F1FF] text-[#1D63ED] font-semibold"
+                      : "text-slate-700 font-medium hover:bg-[#F4F8FF] hover:text-[#1D63ED]"
                   }`}
                 >
-                  <span className={active ? "text-[#1D4ED8]" : "text-slate-400"}>{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className={active ? "text-[#1D63ED]" : "text-slate-400"}>{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {locked && <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />}
                 </Link>
               );
             })}

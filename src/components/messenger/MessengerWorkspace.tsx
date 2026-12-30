@@ -25,12 +25,15 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth, UserRole } from "@/lib/auth-context";
-import { Modal, StatusBadge, useToast } from "@/components/ui";
+import { Modal, StatusBadge, CollegeGateCard, useToast } from "@/components/ui";
 
 export function MessengerWorkspace({ role }: { role: UserRole }) {
   const { user } = useAuth();
   const { toast } = useToast();
 
+  const [loaded, setLoaded] = useState(false);
+  const [connected, setConnected] = useState(true);
+  const [latestJoinRequest, setLatestJoinRequest] = useState<any>(null);
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -47,7 +50,13 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
 
   const loadConversations = useCallback(async () => {
     try {
-      const res = await apiFetch<{ conversations: any[] }>("/messenger/conversations");
+      const res = await apiFetch<{
+        connected?: boolean;
+        latestJoinRequest?: any;
+        conversations: any[];
+      }>("/messenger/conversations");
+      setConnected(res.connected !== false);
+      setLatestJoinRequest(res.latestJoinRequest || null);
       const list = res.conversations || [];
       setConversations(list);
       const visible = list.filter((c) => {
@@ -57,6 +66,8 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
       setActiveId((prev) => prev || visible[0]?.id || list[0]?.id || null);
     } catch (err: any) {
       toast(err.message || "Failed to load conversations", "error");
+    } finally {
+      setLoaded(true);
     }
   }, [role, toast]);
 
@@ -234,7 +245,11 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
         </p>
       </div>
 
-      {/* 3-Pane Chat Card */}
+      {role === "student" && loaded && !connected ? (
+        <CollegeGateCard latestJoinRequest={latestJoinRequest} featureLabel="direct messaging with your college admin" />
+      ) : (
+        <>
+          {/* 3-Pane Chat Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
         {/* Left Conversation List */}
         <div className="lg:col-span-4 xl:col-span-3 border-r border-slate-200 flex flex-col">
@@ -646,6 +661,8 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
           </div>
         </div>
       </Modal>
+        </>
+      )}
     </div>
   );
 }

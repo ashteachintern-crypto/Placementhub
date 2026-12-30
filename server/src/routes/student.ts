@@ -140,15 +140,21 @@ router.get("/colleges/lookup", async (req: AuthedRequest, res: Response) => {
   try {
     const qStr = String(req.query.q || "").trim();
     const q = await pool.query(
-      `SELECT id, college_name, college_code, college_type, city, state, programs_summary,
-              required_student_fields, institutional_cv_sections
-       FROM colleges
+      `SELECT c.id, c.college_name, c.college_code, c.college_type, c.city, c.state, c.programs_summary,
+              c.required_student_fields, c.institutional_cv_sections,
+              COALESCE(
+                (SELECT json_agg(json_build_object('code', d.code, 'name', d.name, 'degree_program', d.degree_program) ORDER BY d.id)
+                 FROM departments d WHERE d.college_id = c.id),
+                '[]'::json
+              ) AS departments
+       FROM colleges c
        WHERE $1 = ''
-          OR LOWER(college_code) = LOWER($1)
-          OR LOWER(college_code) LIKE LOWER($2)
-          OR LOWER(college_name) LIKE LOWER($2)
-       ORDER BY CASE WHEN LOWER(college_code) = LOWER($1) THEN 0 ELSE 1 END, college_name ASC
-       LIMIT 10`,
+          OR LOWER(c.college_code) = LOWER($1)
+          OR LOWER(c.college_code) LIKE LOWER($2)
+          OR LOWER(c.college_name) LIKE LOWER($2)
+          OR LOWER(COALESCE(c.city, '')) LIKE LOWER($2)
+       ORDER BY CASE WHEN LOWER(c.college_code) = LOWER($1) THEN 0 ELSE 1 END, c.college_name ASC
+       LIMIT 50`,
       [qStr, `%${qStr}%`]
     );
     return res.json({ colleges: q.rows });
@@ -207,29 +213,70 @@ router.post("/college-request", async (req: AuthedRequest, res: Response) => {
 
     await client.query("BEGIN");
     const cvSnapshot = includeBuiltCv !== false ? studentRow?.cv_data || {} : {};
-    const jrIns = await client.query(
-      `INSERT INTO college_join_requests (
-        student_id, college_id, entered_college_query, student_name, enrollment_no,
-        department_code, course_name, admission_year, semester, custom_details,
-        cv_attached, cv_snapshot, cv_file_url, cv_file_name, status
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12::jsonb,$13,$14,'Pending') RETURNING *`,
-      [
-        studentId,
-        college.id,
-        collegeQuery || college.college_code,
-        studentName,
-        enrollmentNo,
-        departmentCode,
-        courseName || "B.Tech",
-        Number(admissionYear),
-        semester,
-        JSON.stringify(customDetails || {}),
-        Boolean(includeBuiltCv !== false || cvFileName),
-        JSON.stringify(cvSnapshot),
-        cvFileDataUrl || null,
-        cvFileName || (includeBuiltCv !== false ? `${studentName.replace(/\s+/g, "_")}_Institutional_CV.pdf` : null),
-      ]
+    const existingPending = await client.query(
+      `SELECT id FROM college_join_requests WHERE student_id = $1 AND college_id = $2 AND status = 'Pending' LIMIT 1`,
+      [studentId, college.id]
     );
+    let jrIns;
+    if (existingPending.rows.length > 0) {
+      jrIns = await client.query(
+        `UPDATE college_join_requests
+         SET entered_college_query = $2,
+             student_name = $3,
+             enrollment_no = $4,
+             department_code = $5,
+             course_name = $6,
+             admission_year = $7,
+             semester = $8,
+             custom_details = $9::jsonb,
+             cv_attached = $10,
+             cv_snapshot = $11::jsonb,
+             cv_file_url = $12,
+             cv_file_name = $13,
+             rejection_reason = NULL,
+             updated_at = NOW()
+         WHERE id = $1 RETURNING *`,
+        [
+          existingPending.rows[0].id,
+          collegeQuery || college.college_code,
+          studentName,
+          enrollmentNo,
+          departmentCode,
+          courseName || "B.Tech",
+          Number(admissionYear),
+          semester,
+          JSON.stringify(customDetails || {}),
+          Boolean(includeBuiltCv !== false || cvFileName),
+          JSON.stringify(cvSnapshot),
+          cvFileDataUrl || null,
+          cvFileName || (includeBuiltCv !== false ? `${studentName.replace(/\s+/g, "_")}_Institutional_CV.pdf` : null),
+        ]
+      );
+    } else {
+      jrIns = await client.query(
+        `INSERT INTO college_join_requests (
+          student_id, college_id, entered_college_query, student_name, enrollment_no,
+          department_code, course_name, admission_year, semester, custom_details,
+          cv_attached, cv_snapshot, cv_file_url, cv_file_name, status
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12::jsonb,$13,$14,'Pending') RETURNING *`,
+        [
+          studentId,
+          college.id,
+          collegeQuery || college.college_code,
+          studentName,
+          enrollmentNo,
+          departmentCode,
+          courseName || "B.Tech",
+          Number(admissionYear),
+          semester,
+          JSON.stringify(customDetails || {}),
+          Boolean(includeBuiltCv !== false || cvFileName),
+          JSON.stringify(cvSnapshot),
+          cvFileDataUrl || null,
+          cvFileName || (includeBuiltCv !== false ? `${studentName.replace(/\s+/g, "_")}_Institutional_CV.pdf` : null),
+        ]
+      );
+    }
     const joinReq = jrIns.rows[0];
 
     // Also notify college and post to Messenger so college can review & accept/reject!
@@ -296,7 +343,7 @@ router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
       `SELECT cjr.*, col.college_name, col.college_code
        FROM college_join_requests cjr
        JOIN colleges col ON col.id = cjr.college_id
-       WHERE cjr.student_id = $1
+       WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
        ORDER BY cjr.created_at DESC LIMIT 1`,
       [studentId]
     );
@@ -366,7 +413,15 @@ router.get("/jobs", async (req: AuthedRequest, res: Response) => {
     const sRes = await pool.query("SELECT * FROM students WHERE id = $1", [studentId]);
     const student = sRes.rows[0];
     if (!student || !student.college_id) {
-      return res.json({ connected: false, jobs: [] });
+      const latestJoinReq = await pool.query(
+        `SELECT cjr.*, col.college_name, col.college_code
+         FROM college_join_requests cjr
+         JOIN colleges col ON col.id = cjr.college_id
+         WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
+         ORDER BY cjr.created_at DESC LIMIT 1`,
+        [studentId]
+      );
+      return res.json({ connected: false, latestJoinRequest: latestJoinReq.rows[0] || null, jobs: [] });
     }
     const q = await pool.query(
       `SELECT pr.*, comp.company_name, comp.short_code, comp.industry, comp.city,
@@ -416,7 +471,24 @@ router.get("/applications", async (req: AuthedRequest, res: Response) => {
   try {
     const studentId = req.user!.studentId!;
     const sRes = await pool.query("SELECT college_id FROM students WHERE id = $1", [studentId]);
-    const collegeId = sRes.rows[0]?.college_id;
+    const collegeId = sRes.rows[0]?.college_id || null;
+
+    if (!collegeId) {
+      const latestJoinReq = await pool.query(
+        `SELECT cjr.*, col.college_name, col.college_code
+         FROM college_join_requests cjr
+         JOIN colleges col ON col.id = cjr.college_id
+         WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
+         ORDER BY cjr.created_at DESC LIMIT 1`,
+        [studentId]
+      );
+      return res.json({
+        connected: false,
+        latestJoinRequest: latestJoinReq.rows[0] || null,
+        applications: [],
+        publishedSchedules: [],
+      });
+    }
 
     const appsRes = await pool.query(
       `SELECT a.*, comp.company_name, comp.short_code, pr.package_ctc, pr.hiring_mode, pr.selection_rounds
@@ -428,19 +500,18 @@ router.get("/applications", async (req: AuthedRequest, res: Response) => {
       [studentId]
     );
 
-    const schedulesRes = collegeId
-      ? await pool.query(
-          `SELECT i.*, comp.company_name, comp.short_code
-           FROM interviews i
-           JOIN companies comp ON comp.id = i.company_id
-           WHERE i.college_id = $1 AND i.published_to_students = true
-             AND (i.student_id IS NULL OR i.student_id = $2)
-           ORDER BY i.scheduled_date ASC`,
-          [collegeId, studentId]
-        )
-      : { rows: [] };
+    const schedulesRes = await pool.query(
+      `SELECT i.*, comp.company_name, comp.short_code
+       FROM interviews i
+       JOIN companies comp ON comp.id = i.company_id
+       WHERE i.college_id = $1 AND i.published_to_students = true
+         AND (i.student_id IS NULL OR i.student_id = $2)
+       ORDER BY i.scheduled_date ASC`,
+      [collegeId, studentId]
+    );
 
     return res.json({
+      connected: true,
       applications: appsRes.rows,
       publishedSchedules: schedulesRes.rows,
     });
@@ -456,6 +527,24 @@ router.get("/feedback", async (req: AuthedRequest, res: Response) => {
     const studentId = req.user!.studentId!;
     const stuRes = await pool.query("SELECT college_id FROM students WHERE id = $1", [studentId]);
     const collegeId = stuRes.rows[0]?.college_id || null;
+
+    if (!collegeId) {
+      const latestJoinReq = await pool.query(
+        `SELECT cjr.*, col.college_name, col.college_code
+         FROM college_join_requests cjr
+         JOIN colleges col ON col.id = cjr.college_id
+         WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
+         ORDER BY cjr.created_at DESC LIMIT 1`,
+        [studentId]
+      );
+      return res.json({
+        connected: false,
+        latestJoinRequest: latestJoinReq.rows[0] || null,
+        pending: [],
+        submitted: [],
+        receivedFeedback: [],
+      });
+    }
 
     const q = await pool.query(
       `SELECT ff.*, fr.id AS response_id, fr.answers AS submitted_answers,
@@ -482,6 +571,7 @@ router.get("/feedback", async (req: AuthedRequest, res: Response) => {
     );
 
     return res.json({
+      connected: true,
       pending: q.rows.filter((r) => !r.response_id),
       submitted: q.rows.filter((r) => Boolean(r.response_id)),
       receivedFeedback: directQ.rows,

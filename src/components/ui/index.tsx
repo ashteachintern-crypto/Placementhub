@@ -213,7 +213,7 @@ export function PaginationBar({
             onClick={() => onPageChange(p)}
             className={`w-7 h-7 rounded-lg font-medium border ${
               p === page
-                ? "bg-blue-600 text-white border-blue-600"
+                ? "bg-[#1D63ED] text-white border-[#1D63ED]"
                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -227,6 +227,101 @@ export function PaginationBar({
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Student College Connection Gate Card ---------------- */
+export function CollegeGateCard({
+  latestJoinRequest,
+  featureLabel,
+  ctaHref = "/student/college",
+}: {
+  latestJoinRequest?: any;
+  featureLabel: string;
+  ctaHref?: string;
+}) {
+  const isPending = latestJoinRequest?.status === "Pending";
+  const isRejected = latestJoinRequest?.status === "Rejected";
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-4">
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-7 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] text-[#1D63ED] flex items-center justify-center mx-auto">
+          {isPending ? (
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 21h18M5 21V9l7-4 7 4v12M9 21v-6h6v6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <h2 className="text-lg font-bold text-[#0F172A]">
+              {isPending
+                ? "College Approval Pending"
+                : isRejected
+                ? "College Request Rejected"
+                : "College not connected yet"}
+            </h2>
+            {latestJoinRequest?.status && <StatusBadge status={latestJoinRequest.status} />}
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+            {isPending ? (
+              <>
+                Your join request to{" "}
+                <span className="font-semibold text-slate-700">
+                  {latestJoinRequest.college_name} ({latestJoinRequest.college_code})
+                </span>{" "}
+                is awaiting admin approval. Once accepted,{" "}
+                <span className="font-medium text-slate-700">{featureLabel}</span> will appear automatically.
+              </>
+            ) : isRejected ? (
+              <>
+                Your request to{" "}
+                <span className="font-semibold text-slate-700">{latestJoinRequest.college_name}</span> was
+                rejected. Please update your details and resubmit your join request to unlock{" "}
+                <span className="font-medium text-slate-700">{featureLabel}</span>.
+              </>
+            ) : (
+              <>
+                You are not linked with any college/institute yet. Send a{" "}
+                <span className="font-medium text-slate-700">Request to Join College</span> and wait for
+                college acceptance before{" "}
+                <span className="font-medium text-slate-700">{featureLabel}</span> is shown.
+              </>
+            )}
+          </p>
+        </div>
+
+        {isRejected && latestJoinRequest?.rejection_reason && (
+          <div className="text-left rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800 max-w-lg mx-auto">
+            <strong>Rejection Reason:</strong> {latestJoinRequest.rejection_reason}
+          </div>
+        )}
+
+        <div className="pt-1">
+          <a
+            href={ctaHref}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white text-xs font-semibold shadow-sm transition"
+          >
+            {isPending ? "View Request Status" : isRejected ? "Correct & Resubmit Request" : "+ Request to Join College"}
+          </a>
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-[#FFF9EB] border border-[#FDE68A] px-4 py-3 text-xs text-slate-700 flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <span>
+          <strong>Note:</strong> College details, placement drives, schedules, meetings, feedback, and placement
+          messaging become visible only after you submit a join request and your college approves it.
+        </span>
       </div>
     </div>
   );

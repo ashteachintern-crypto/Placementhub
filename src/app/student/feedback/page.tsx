@@ -3,10 +3,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Star, Send, CheckCircle2, Info, Building2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { StatusBadge, useToast } from "@/components/ui";
+import { CollegeGateCard, StatusBadge, useToast } from "@/components/ui";
 
 export default function StudentFeedbackPage() {
   const { toast } = useToast();
+  const [loaded, setLoaded] = useState(false);
+  const [connected, setConnected] = useState(true);
+  const [latestJoinRequest, setLatestJoinRequest] = useState<any>(null);
   const [tab, setTab] = useState<"pending" | "submitted" | "received">("pending");
   const [pending, setPending] = useState<any[]>([]);
   const [submitted, setSubmitted] = useState<any[]>([]);
@@ -16,13 +19,23 @@ export default function StudentFeedbackPage() {
 
   const load = useCallback(async () => {
     try {
-      const res = await apiFetch<{ pending: any[]; submitted: any[]; receivedFeedback: any[] }>("/student/feedback");
+      const res = await apiFetch<{
+        connected?: boolean;
+        latestJoinRequest?: any;
+        pending: any[];
+        submitted: any[];
+        receivedFeedback: any[];
+      }>("/student/feedback");
+      setConnected(Boolean(res.connected));
+      setLatestJoinRequest(res.latestJoinRequest || null);
       setPending(res.pending || []);
       setSubmitted(res.submitted || []);
       setReceivedFeedback(res.receivedFeedback || []);
       setSelectedForm((prev: any) => prev || res.pending?.[0] || res.submitted?.[0] || null);
     } catch (err: any) {
       toast(err.message || "Failed to load feedback forms", "error");
+    } finally {
+      setLoaded(true);
     }
   }, [toast]);
 
@@ -67,7 +80,13 @@ export default function StudentFeedbackPage() {
         </p>
       </div>
 
-      {/* Top Tabs */}
+      {!loaded ? (
+        <div className="p-8 text-sm text-slate-400">Loading feedback...</div>
+      ) : !connected ? (
+        <CollegeGateCard latestJoinRequest={latestJoinRequest} featureLabel="feedback forms and reviews" />
+      ) : (
+        <>
+          {/* Top Tabs */}
       <div className="flex flex-wrap gap-2">
         <button
           onClick={() => {
@@ -269,6 +288,8 @@ export default function StudentFeedbackPage() {
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

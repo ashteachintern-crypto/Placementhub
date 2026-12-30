@@ -403,9 +403,16 @@ router.post("/student-requests/:id/respond", async (req: AuthedRequest, res: Res
     );
 
     if (action === "Accept") {
+      const deptRes = await client.query(
+        "SELECT id FROM departments WHERE college_id = $1 AND LOWER(code) = LOWER($2) LIMIT 1",
+        [collegeId, jr.department_code]
+      );
+      const deptId = deptRes.rows[0]?.id || null;
+
       await client.query(
         `UPDATE students
          SET college_id = $1,
+             department_id = COALESCE($10, department_id),
              enrollment_no = $2,
              department_code = $3,
              course_name = $4,
@@ -424,12 +431,16 @@ router.post("/student-requests/:id/respond", async (req: AuthedRequest, res: Res
           JSON.stringify(jr.custom_details || {}),
           JSON.stringify(jr.cv_snapshot || {}),
           jr.student_id,
+          deptId,
         ]
       );
     }
 
     const stuUser = await client.query("SELECT user_id FROM students WHERE id = $1", [jr.student_id]);
     if (stuUser.rows[0]) {
+      const colInfo = await client.query("SELECT college_name, college_code FROM colleges WHERE id = $1", [collegeId]);
+      const colName = colInfo.rows[0]?.college_name || "Your college";
+
       await client.query(
         `INSERT INTO notifications (user_id, title, message, category, link_url)
          VALUES ($1, $2, $3, 'college', '/student/college')`,
@@ -437,8 +448,37 @@ router.post("/student-requests/:id/respond", async (req: AuthedRequest, res: Res
           stuUser.rows[0].user_id,
           action === "Accept" ? "College Request Accepted" : "College Request Rejected",
           action === "Accept"
-            ? "Your request to join the college has been verified and accepted!"
+            ? `Your request to join ${colName} has been verified and accepted!`
             : `Your college join request was rejected: ${rejectionReason || "Please review and resubmit."}`,
+        ]
+      );
+
+      // Update / send message in student-college Messenger conversation
+      const convQ = await client.query(
+        `SELECT c.id FROM conversations c
+         JOIN conversation_participants cp1 ON cp1.conversation_id = c.id AND cp1.user_id = $1
+         JOIN conversation_participants cp2 ON cp2.conversation_id = c.id AND cp2.user_id = $2
+         WHERE c.is_group = false LIMIT 1`,
+        [req.user!.userId, stuUser.rows[0].user_id]
+      );
+      let convId = convQ.rows[0]?.id;
+      if (!convId) {
+        const nc = await client.query("INSERT INTO conversations (is_group, group_type) VALUES (false, 'direct') RETURNING id");
+        convId = nc.rows[0].id;
+        await client.query(
+          "INSERT INTO conversation_participants (conversation_id, user_id) VALUES ($1, $2), ($1, $3)",
+          [convId, req.user!.userId, stuUser.rows[0].user_id]
+        );
+      }
+      await client.query(
+        `INSERT INTO messages (conversation_id, sender_user_id, message_type, content)
+         VALUES ($1, $2, 'text', $3)`,
+        [
+          convId,
+          req.user!.userId,
+          action === "Accept"
+            ? `Welcome to ${colName}! Your join request (${jr.enrollment_no}) has been verified and accepted. You now have access to placement opportunities and schedules.`
+            : `Your join request to ${colName} was rejected: ${rejectionReason || "Details did not match admission records."}`,
         ]
       );
     }

@@ -62,10 +62,21 @@ router.get("/", requireAuth, async (req: AuthedRequest, res: Response) => {
     const sRes = await pool.query("SELECT college_id, department_code FROM students WHERE id = $1", [studentId]);
     const student = sRes.rows[0];
     if (!student || !student.college_id) {
+      const latestJoinReq = student
+        ? await pool.query(
+            `SELECT cjr.*, col.college_name, col.college_code
+             FROM college_join_requests cjr
+             JOIN colleges col ON col.id = cjr.college_id
+             WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
+             ORDER BY cjr.created_at DESC LIMIT 1`,
+            [studentId]
+          )
+        : { rows: [] };
       return res.json({
         meetings: [],
         counts: { total: 0, upcoming: 0, attended: 0, missed: 0 },
         connectedCollege: false,
+        latestJoinRequest: latestJoinReq.rows[0] || null,
       });
     }
 

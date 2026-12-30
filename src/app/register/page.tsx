@@ -129,10 +129,10 @@ function RegisterFormContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EEF3FB] flex items-center justify-center p-4 lg:p-6">
-      <div className="max-w-6xl w-full bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-[#F2F6FC] flex items-center justify-center p-4 lg:p-6">
+      <div className="max-w-6xl w-full bg-white rounded-3xl shadow-xl border border-[#E2E8F0] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Gradient Column */}
-        <div className="lg:col-span-4 bg-gradient-to-br from-[#163B7A] via-[#2152A4] to-[#2F70C1] text-white p-8 flex flex-col justify-between">
+        <div className="lg:col-span-4 bg-gradient-to-br from-[#0C2346] via-[#122E5A] to-[#1D63ED] text-white p-8 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
@@ -491,7 +491,7 @@ function RegisterFormContent() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+              className="w-full py-3 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
             >
               Create {role === "company" ? "Company" : role === "college" ? "College" : "Student"} Account{" "}
               <ArrowRight className="w-4 h-4" />

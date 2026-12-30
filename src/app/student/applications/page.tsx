@@ -4,21 +4,44 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Layers, Calendar, MapPin, Video } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { StatusBadge, useToast } from "@/components/ui";
+import { CollegeGateCard, StatusBadge, useToast } from "@/components/ui";
 
 export default function StudentApplicationsPage() {
   const { toast } = useToast();
+  const [loaded, setLoaded] = useState(false);
+  const [connected, setConnected] = useState(true);
+  const [latestJoinRequest, setLatestJoinRequest] = useState<any>(null);
   const [applications, setApplications] = useState<any[]>([]);
   const [schedules, setSchedules] = useState<any[]>([]);
 
   useEffect(() => {
     apiFetch("/student/applications")
       .then((res) => {
+        setConnected(Boolean(res.connected));
+        setLatestJoinRequest(res.latestJoinRequest || null);
         setApplications(res.applications || []);
         setSchedules(res.publishedSchedules || []);
       })
-      .catch((e) => toast(e.message || "Failed to load applications", "error"));
+      .catch((e) => toast(e.message || "Failed to load applications", "error"))
+      .finally(() => setLoaded(true));
   }, [toast]);
+
+  if (!loaded) return <div className="p-8 text-sm text-slate-400">Loading applications...</div>;
+
+  if (!connected) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <div className="ph-breadcrumb">Student Panel / My Applications</div>
+          <h1 className="ph-page-title mt-1">My Applications &amp; Schedules</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Track your job applications and view test/interview schedules published by your college.
+          </p>
+        </div>
+        <CollegeGateCard latestJoinRequest={latestJoinRequest} featureLabel="your applications and interview schedules" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

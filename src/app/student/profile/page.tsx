@@ -81,14 +81,19 @@ export default function StudentProfilePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
-          <Building2 className="w-5 h-5 text-blue-600" />
+        <Link
+          href="/student/college"
+          className="flex items-center gap-3 bg-[#F8FAFC] hover:bg-[#EDF4FF] px-4 py-3 rounded-xl border border-[#E2E8F0] transition"
+        >
+          <Building2 className="w-5 h-5 text-[#1D63ED]" />
           <div className="text-xs">
-            <div className="font-bold text-slate-900">{student.college_name || "Not Connected Yet"}</div>
-            <div className="text-slate-500">{student.college_code ? `Code: ${student.college_code}` : "Join via College / Institute"}</div>
+            <div className="font-bold text-slate-900">{student.college_name || "College not connected yet"}</div>
+            <div className="text-slate-500">
+              {student.college_code ? `Code: ${student.college_code}` : "Click to Request to Join College"}
+            </div>
           </div>
           <StatusBadge status={student.college_id ? "Connected" : "Pending"} />
-        </div>
+        </Link>
       </div>
 
       <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-6">

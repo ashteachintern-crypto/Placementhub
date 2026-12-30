@@ -9,6 +9,28 @@ router.use(requireAuth);
 router.get("/conversations", async (req: AuthedRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
+    if (req.user!.role === "student") {
+      const sRes = await pool.query("SELECT id, college_id FROM students WHERE user_id = $1 LIMIT 1", [userId]);
+      const student = sRes.rows[0];
+      if (!student || !student.college_id) {
+        const latestJoinReq = student
+          ? await pool.query(
+              `SELECT cjr.*, col.college_name, col.college_code
+               FROM college_join_requests cjr
+               JOIN colleges col ON col.id = cjr.college_id
+               WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
+               ORDER BY cjr.created_at DESC LIMIT 1`,
+              [student.id]
+            )
+          : { rows: [] };
+        return res.json({
+          connected: false,
+          latestJoinRequest: latestJoinReq.rows[0] || null,
+          conversations: [],
+        });
+      }
+    }
+
     const q = await pool.query(
       `SELECT c.id, c.title, c.is_group, c.group_type,
               cp.is_pinned, cp.is_muted, cp.is_blocked, cp.cleared_at,
@@ -51,7 +73,7 @@ router.get("/conversations", async (req: AuthedRequest, res: Response) => {
        ORDER BY cp.is_pinned DESC, COALESCE(last_msg.created_at, c.created_at) DESC`,
       [userId]
     );
-    return res.json({ conversations: q.rows });
+    return res.json({ connected: true, conversations: q.rows });
   } catch (err) {
     console.error("Messenger conversations error:", err);
     return res.status(500).json({ error: "Failed to load conversations" });
@@ -62,6 +84,32 @@ router.get("/conversations", async (req: AuthedRequest, res: Response) => {
 router.get("/contacts", async (req: AuthedRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
+    if (req.user!.role === "student") {
+      const sRes = await pool.query("SELECT college_id FROM students WHERE user_id = $1 LIMIT 1", [userId]);
+      const collegeId = sRes.rows[0]?.college_id;
+      if (!collegeId) {
+        return res.json({ connected: false, contacts: [] });
+      }
+      const q = await pool.query(
+        `SELECT u.id AS user_id, u.role, u.full_name, u.email,
+                COALESCE(col.college_name, comp.company_name) AS display_name,
+                COALESCE(col.city, comp.city, '') AS subtitle
+         FROM users u
+         LEFT JOIN colleges col ON col.user_id = u.id
+         LEFT JOIN companies comp ON comp.user_id = u.id
+         WHERE u.id != $1
+           AND (
+             col.id = $2
+             OR EXISTS (
+               SELECT 1 FROM placement_requests pr
+               WHERE pr.company_id = comp.id AND pr.college_id = $2 AND pr.status = 'Accepted'
+             )
+           )
+         ORDER BY u.role, display_name`,
+        [userId, collegeId]
+      );
+      return res.json({ connected: true, contacts: q.rows });
+    }
     const q = await pool.query(
       `SELECT u.id AS user_id, u.role, u.full_name, u.email,
               COALESCE(col.college_name, comp.company_name, stu.full_name) AS display_name,

@@ -20,13 +20,15 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { UserRole } from "@/lib/auth-context";
-import { KpiCard, Modal, PaginationBar, StatusBadge, SvgDonutChart, useToast } from "@/components/ui";
+import { KpiCard, Modal, PaginationBar, StatusBadge, SvgDonutChart, CollegeGateCard, useToast } from "@/components/ui";
 
 export function MeetingsWorkspace({ role }: { role: UserRole }) {
   const { toast } = useToast();
   const [meetings, setMeetings] = useState<any[]>([]);
   const [counts, setCounts] = useState<any>({});
   const [settings, setSettings] = useState<any>({});
+  const [connectedCollege, setConnectedCollege] = useState(true);
+  const [latestJoinRequest, setLatestJoinRequest] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const [tab, setTab] = useState("All");
@@ -56,10 +58,18 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiFetch<{ meetings: any[]; counts: any; settings: any }>("/meetings");
+      const res = await apiFetch<{
+        meetings: any[];
+        counts: any;
+        settings: any;
+        connectedCollege?: boolean;
+        latestJoinRequest?: any;
+      }>("/meetings");
       setMeetings(res.meetings || []);
       setCounts(res.counts || {});
       setSettings(res.settings || {});
+      setConnectedCollege(res.connectedCollege !== false);
+      setLatestJoinRequest(res.latestJoinRequest || null);
       if (role === "company") {
         const colRes = await apiFetch<{ colleges: any[] }>("/company/colleges");
         setPartnerColleges(colRes.colleges || []);
@@ -243,7 +253,12 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
         )}
       </div>
 
-      {/* KPI Row */}
+      {/* Gate student meetings until college join request is accepted */}
+      {role === "student" && !loading && !connectedCollege ? (
+        <CollegeGateCard latestJoinRequest={latestJoinRequest} featureLabel="scheduled placement meetings" />
+      ) : (
+        <>
+          {/* KPI Row */}
       {role === "college" && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
           <KpiCard icon={<Calendar className="w-5 h-5" />} value={counts.total ?? 0} label="Total Meetings" tone="blue" />
@@ -969,12 +984,14 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
             >
               Close
             </button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#1D63ED] text-white font-semibold">
               Save Settings
             </button>
           </div>
         </form>
       </Modal>
+        </>
+      )}
     </div>
   );
 }

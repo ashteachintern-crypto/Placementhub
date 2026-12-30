@@ -128,10 +128,10 @@ export default function AuthGatewayPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EEF3FB] flex items-center justify-center p-4 lg:p-8">
-      <div className="max-w-5xl w-full bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-[#F2F6FC] flex items-center justify-center p-4 lg:p-8">
+      <div className="max-w-5xl w-full bg-white rounded-3xl shadow-xl border border-[#E2E8F0] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Hero Panel (Matching company.pdf Page 1) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#163B7A] via-[#1E4E9C] to-[#2B6CB0] text-white p-8 flex flex-col justify-between relative overflow-hidden">
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#0C2346] via-[#122E5A] to-[#1D63ED] text-white p-8 flex flex-col justify-between relative overflow-hidden">
           <div className="relative z-10">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
@@ -277,7 +277,7 @@ export default function AuthGatewayPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+                  className="w-full py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
                 >
                   Login <ArrowRight className="w-4 h-4" />
                 </button>
@@ -378,20 +378,20 @@ export default function AuthGatewayPage() {
               <button
                 type="button"
                 disabled={submitting}
+                onClick={() => handleQuickDemo("student_unconnected")}
+                className="px-3 py-2 rounded-xl border border-blue-200 bg-[#EDF4FF] hover:bg-blue-100 text-[#1D63ED] text-xs font-semibold transition"
+              >
+                Student (Join College)
+                <span className="block text-[10px] font-normal text-blue-600">Request &amp; Approval</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
                 onClick={() => handleQuickDemo("student")}
                 className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition"
               >
                 Student (Verified)
                 <span className="block text-[10px] font-normal text-emerald-600">Aarav Sharma</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => handleQuickDemo("student_unconnected")}
-                className="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition"
-              >
-                Student (New)
-                <span className="block text-[10px] font-normal text-amber-600">Join via Code/CV</span>
               </button>
             </div>
           </div>

@@ -4,12 +4,90 @@
 
 :root {
   color-scheme: light;
+  --ph-canvas: #f2f6fc;
+  --ph-surface: #ffffff;
+  --ph-border: #e2e8f0;
+  --ph-navy-start: #0c2346;
+  --ph-navy-mid: #122e5a;
+  --ph-navy-end: #173a70;
+  --ph-primary: #1d63ed;
+  --ph-primary-hover: #1751c8;
+  --ph-info-bg: #edf4ff;
+  --ph-info-border: #d6e4ff;
+  --ph-warn-bg: #fff9eb;
+  --ph-warn-border: #fde68a;
 }
 
-body {
-  background-color: #f4f7fb;
-  color: #0f172a;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+@layer base {
+  body {
+    background-color: var(--ph-canvas);
+    color: #0f172a;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select,
+  textarea {
+    border-color: #e2e8f0;
+    color: #0f172a;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"])::placeholder,
+  textarea::placeholder {
+    color: #94a3b8;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #1d63ed;
+    box-shadow: 0 0 0 3px rgba(29, 99, 237, 0.14);
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    background-color: #f8fafc;
+    color: #64748b;
+  }
+}
+
+@layer components {
+  .ph-card {
+    @apply bg-white rounded-2xl border border-[#E2E8F0] shadow-card;
+  }
+
+  .ph-breadcrumb {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-slate-400;
+  }
+
+  .ph-page-title {
+    @apply text-2xl font-bold text-[#0F172A] tracking-tight;
+  }
+
+  .ph-callout-info {
+    @apply rounded-2xl bg-[#EDF4FF] border border-[#D6E4FF] text-slate-700;
+  }
+
+  .ph-callout-note {
+    @apply rounded-xl bg-[#FFF9EB] border border-[#FDE68A] text-slate-700;
+  }
+
+  .ph-btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white font-semibold transition shadow-sm disabled:opacity-50;
+  }
+
+  .ph-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold transition;
+  }
+
+  .ph-input {
+    @apply w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-xs sm:text-sm text-slate-900;
+  }
 }
 
 @media print {

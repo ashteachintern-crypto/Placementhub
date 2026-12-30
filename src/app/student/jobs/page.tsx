@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Briefcase, Search, CheckCircle2, Building2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Modal, StatusBadge, useToast } from "@/components/ui";
+import { CollegeGateCard, Modal, StatusBadge, useToast } from "@/components/ui";
 
 export default function StudentJobsPage() {
   const { toast } = useToast();
+  const [loaded, setLoaded] = useState(false);
   const [connected, setConnected] = useState(true);
+  const [latestJoinRequest, setLatestJoinRequest] = useState<any>(null);
   const [jobs, setJobs] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [detailJob, setDetailJob] = useState<any>(null);
@@ -16,10 +18,13 @@ export default function StudentJobsPage() {
   const load = useCallback(async () => {
     try {
       const res = await apiFetch("/student/jobs");
-      setConnected(res.connected);
+      setConnected(Boolean(res.connected));
+      setLatestJoinRequest(res.latestJoinRequest || null);
       setJobs(res.jobs || []);
     } catch (err: any) {
       toast(err.message || "Failed to load jobs", "error");
+    } finally {
+      setLoaded(true);
     }
   }, [toast]);
 
@@ -38,17 +43,17 @@ export default function StudentJobsPage() {
     }
   };
 
+  if (!loaded) return <div className="p-8 text-sm text-slate-400">Loading opportunities...</div>;
+
   if (!connected) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 max-w-xl mx-auto">
-        <Building2 className="w-10 h-10 text-blue-600 mx-auto" />
-        <h2 className="text-lg font-bold text-slate-900">Connect with Your College First</h2>
-        <p className="text-xs text-slate-500">
-          Once your college approves your join request, all campus placement jobs will appear here.
-        </p>
-        <Link href="/student/college" className="inline-block px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">
-          Go to College / Institute
-        </Link>
+      <div className="space-y-6">
+        <div>
+          <div className="ph-breadcrumb">Student Panel / Available Opportunities</div>
+          <h1 className="ph-page-title mt-1">Available Opportunities</h1>
+          <p className="text-sm text-slate-500 mt-1">Explore approved company drives at your connected college.</p>
+        </div>
+        <CollegeGateCard latestJoinRequest={latestJoinRequest} featureLabel="available placement opportunities" />
       </div>
     );
   }
