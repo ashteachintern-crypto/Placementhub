@@ -37,7 +37,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
-  const [tab, setTab] = useState<string>(role === "college" ? "Companies" : "All");
+  const [tab, setTab] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [showInfo, setShowInfo] = useState(role === "college");
@@ -60,7 +60,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
       const list = res.conversations || [];
       setConversations(list);
       const visible = list.filter((c) => {
-        if (role === "college") return c.peer_role === "company" || c.is_group;
+        if (role === "college") return c.peer_role === "company" || c.peer_role === "student" || c.is_group;
         return true;
       });
       setActiveId((prev) => prev || visible[0]?.id || list[0]?.id || null);
@@ -171,6 +171,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
       });
       toast(`Student join request ${action === "Accept" ? "accepted" : "rejected"}!`);
       if (activeId) await loadMessages(activeId);
+      await loadConversations();
     } catch (err: any) {
       toast(err.message || "Action failed", "error");
     }
@@ -255,13 +256,13 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
         <div className="lg:col-span-4 xl:col-span-3 border-r border-slate-200 flex flex-col">
           <div className="p-3.5 border-b border-slate-100 space-y-3">
             {role === "college" && (
-              <div className="grid grid-cols-2 gap-2">
-                {["Companies", "Students"].map((t) => (
+              <div className="grid grid-cols-3 gap-1.5">
+                {["All", "Companies", "Students"].map((t) => (
                   <button
                     key={t}
                     onClick={() => setTab(t)}
                     className={`py-2 rounded-xl text-xs font-semibold border transition ${
-                      tab === t ? "bg-blue-600 text-white border-blue-600" : "bg-slate-50 text-slate-700 border-slate-200"
+                      tab === t ? "bg-[#1D63ED] text-white border-[#1D63ED]" : "bg-slate-50 text-slate-700 border-slate-200"
                     }`}
                   >
                     {t}
@@ -409,6 +410,11 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                             <div><strong>Hiring Mode:</strong> {pr.hiringMode} • <strong>Min CGPA:</strong> {pr.minCgpa}</div>
                             {Array.isArray(pr.eligibleBranches) && (
                               <div><strong>Branches:</strong> {pr.eligibleBranches.join(", ")}</div>
+                            )}
+                            {pr.jobDescription && (
+                              <div className="mt-1.5 p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-slate-600">
+                                <strong>JD:</strong> {pr.jobDescription}
+                              </div>
                             )}
                           </div>
                           {/* Accept & Reject buttons AT THE BOTTOM per college.pdf Page 2 annotation! */}

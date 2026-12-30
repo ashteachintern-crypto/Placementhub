@@ -25,6 +25,7 @@ import {
   ClipboardList,
   Sparkles,
   Lock,
+  Inbox,
 } from "lucide-react";
 import { useAuth, UserRole } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
@@ -45,6 +46,7 @@ const NAV_CONFIG: Record<UserRole, { title: string; accountType: string; items: 
       { label: "Student Management", href: "/college/students", icon: <Users className="w-4 h-4" /> },
       { label: "Department Management", href: "/college/departments", icon: <Layers className="w-4 h-4" /> },
       { label: "Company Management", href: "/college/companies", icon: <Building2 className="w-4 h-4" /> },
+      { label: "Requests", href: "/college/requests", icon: <Inbox className="w-4 h-4" /> },
       { label: "Meetings", href: "/college/meetings", icon: <Video className="w-4 h-4" /> },
       { label: "Messenger", href: "/college/messenger", icon: <MessageSquare className="w-4 h-4" /> },
       { label: "Feedback", href: "/college/feedback", icon: <Star className="w-4 h-4" /> },

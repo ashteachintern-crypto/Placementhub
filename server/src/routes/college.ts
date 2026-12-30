@@ -553,6 +553,11 @@ router.get("/companies", async (req: AuthedRequest, res: Response) => {
       [collegeId]
     );
 
+    const studentReqCountRes = await pool.query(
+      "SELECT COUNT(*)::int AS cnt FROM college_join_requests WHERE college_id = $1 AND status = 'Pending'",
+      [collegeId]
+    );
+
     const requests = requestsRes.rows;
     const distinctCompanyIds = new Set(requests.map((r) => r.company_id));
     const kpis = {
@@ -560,6 +565,7 @@ router.get("/companies", async (req: AuthedRequest, res: Response) => {
       pendingRequests: requests.filter((r) => r.status === "Pending").length,
       acceptedCompanies: requests.filter((r) => r.status === "Accepted").length,
       rejectedRequests: requests.filter((r) => r.status === "Rejected").length,
+      pendingStudentRequests: studentReqCountRes.rows[0]?.cnt || 0,
     };
 
     return res.json({
@@ -571,6 +577,54 @@ router.get("/companies", async (req: AuthedRequest, res: Response) => {
   } catch (err) {
     console.error("College companies error:", err);
     return res.status(500).json({ error: "Failed to load company management data" });
+  }
+});
+
+// GET /api/college/requests (Unified Incoming Requests: Both Students & Companies)
+router.get("/requests", async (req: AuthedRequest, res: Response) => {
+  try {
+    const collegeId = req.user!.collegeId!;
+
+    const [stuReqRes, compReqRes] = await Promise.all([
+      pool.query(
+        `SELECT cjr.*, s.email AS student_email, s.mobile AS student_mobile, s.cgpa
+         FROM college_join_requests cjr
+         JOIN students s ON s.id = cjr.student_id
+         WHERE cjr.college_id = $1
+         ORDER BY CASE WHEN cjr.status = 'Pending' THEN 0 ELSE 1 END, cjr.created_at DESC`,
+        [collegeId]
+      ),
+      pool.query(
+        `SELECT pr.*, comp.company_name, comp.short_code, comp.industry, comp.city, comp.website,
+                comp.official_email, comp.rep_name, comp.rep_designation
+         FROM placement_requests pr
+         JOIN companies comp ON comp.id = pr.company_id
+         WHERE pr.college_id = $1 AND pr.status != 'Draft'
+         ORDER BY CASE WHEN pr.status = 'Pending' THEN 0 ELSE 1 END, pr.request_date DESC, pr.id DESC`,
+        [collegeId]
+      ),
+    ]);
+
+    const studentRequests = stuReqRes.rows;
+    const companyRequests = compReqRes.rows;
+    const pendingStudents = studentRequests.filter((r) => r.status === "Pending").length;
+    const pendingCompanies = companyRequests.filter((r) => r.status === "Pending").length;
+
+    return res.json({
+      studentRequests,
+      companyRequests,
+      counts: {
+        totalPending: pendingStudents + pendingCompanies,
+        pendingStudents,
+        pendingCompanies,
+        totalAccepted:
+          studentRequests.filter((r) => r.status === "Accepted").length +
+          companyRequests.filter((r) => r.status === "Accepted").length,
+      },
+    });
+  } catch (err) {
+    console.error("College unified requests error:", err);
+    return res.status(500).json({ error: "Failed to load incoming requests" });
   }
 });
 
@@ -593,16 +647,38 @@ router.post("/placement-requests/:id/respond", async (req: AuthedRequest, res: R
 
     const comp = await pool.query("SELECT user_id FROM companies WHERE id = $1", [pr.company_id]);
     const col = await pool.query("SELECT college_name FROM colleges WHERE id = $1", [collegeId]);
+    const colName = col.rows[0]?.college_name || "College";
     if (comp.rows[0]) {
+      const compUserId = comp.rows[0].user_id;
       await pool.query(
         `INSERT INTO notifications (user_id, title, message, category, link_url)
          VALUES ($1, $2, $3, 'request', '/company/colleges')`,
         [
-          comp.rows[0].user_id,
+          compUserId,
           `Placement Request ${status}`,
-          `${col.rows[0]?.college_name || "College"} ${status.toLowerCase()} your placement request for ${pr.job_title}.`,
+          `${colName} ${status.toLowerCase()} your placement request for ${pr.job_title}.`,
         ]
       );
+
+      // Post decision message into direct Company <-> College Messenger thread
+      const convQ = await pool.query(
+        `SELECT c.id FROM conversations c
+         JOIN conversation_participants cp1 ON cp1.conversation_id = c.id AND cp1.user_id = $1
+         JOIN conversation_participants cp2 ON cp2.conversation_id = c.id AND cp2.user_id = $2
+         WHERE c.is_group = false LIMIT 1`,
+        [req.user!.userId, compUserId]
+      );
+      if (convQ.rows[0]) {
+        await pool.query(
+          `INSERT INTO messages (conversation_id, sender_user_id, message_type, content)
+           VALUES ($1, $2, 'text', $3)`,
+          [
+            convQ.rows[0].id,
+            req.user!.userId,
+            `Placement Request for "${pr.job_title}" (${pr.package_ctc}) has been ${status} by ${colName}.`,
+          ]
+        );
+      }
     }
 
     return res.json({ placementRequest: pr });

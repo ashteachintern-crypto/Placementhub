@@ -208,6 +208,7 @@ router.get("/conversations/:id/messages", async (req: AuthedRequest, res: Respon
                 'companyName', pr_comp.company_name,
                 'jobTitle', pr.job_title,
                 'jobType', pr.job_type,
+                'jobDescription', pr.job_description,
                 'numOpenings', pr.num_openings,
                 'hiringMode', pr.hiring_mode,
                 'packageCtc', pr.package_ctc,

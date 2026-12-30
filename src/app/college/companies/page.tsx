@@ -92,13 +92,32 @@ export default function CollegeCompaniesPage() {
             Manage company placement requests, hiring progress, and publish tests &amp; interview schedules to students.
           </p>
         </div>
-        <Link
-          href="/college/messenger"
-          className="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold inline-flex items-center gap-1.5"
-        >
-          <MessageSquare className="w-4 h-4" /> View Requests in Messenger
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/college/requests"
+            className="px-4 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            All Requests ({(kpis.pendingRequests ?? 0) + (kpis.pendingStudentRequests ?? 0)} Pending)
+          </Link>
+          <Link
+            href="/college/messenger"
+            className="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <MessageSquare className="w-4 h-4" /> View Requests in Messenger
+          </Link>
+        </div>
       </div>
+
+      {kpis.pendingStudentRequests > 0 && (
+        <div className="ph-callout-info px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>
+            You also have <strong>{kpis.pendingStudentRequests}</strong> pending student join request(s) alongside company placement requests.
+          </span>
+          <Link href="/college/requests" className="font-bold text-[#1D63ED] hover:underline">
+            Review Student &amp; Company Requests →
+          </Link>
+        </div>
+      )}
 
       {/* KPI Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

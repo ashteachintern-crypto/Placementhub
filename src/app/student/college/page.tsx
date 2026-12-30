@@ -498,46 +498,57 @@ export default function StudentCollegePage() {
         {/* Request Status Full-width card matching screenshot */}
         <div className="ph-card p-5 space-y-3 text-xs">
           <h3 className="text-base font-bold text-[#0F172A]">Request Status</h3>
-          {!req ? (
-            <div className="flex items-center gap-3.5 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-              <div className="w-9 h-9 rounded-full bg-[#EBF3FF] text-[#1D63ED] flex items-center justify-center shrink-0">
-                <Clock className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-semibold text-sm text-[#0F172A]">No request submitted</div>
-                <div className="text-xs text-slate-500 mt-0.5">You have not sent any college request yet.</div>
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-[#0F172A]">{req.college_name}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#E8F1FF] text-[#1D63ED] font-bold text-[10px]">
-                    {req.college_code}
-                  </span>
+          {(() => {
+            const requests: any[] =
+              Array.isArray(dashboard.joinRequests) && dashboard.joinRequests.length > 0
+                ? dashboard.joinRequests
+                : req
+                ? [req]
+                : [];
+            if (requests.length === 0) {
+              return (
+                <div className="flex items-center gap-3.5 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <div className="w-9 h-9 rounded-full bg-[#EBF3FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="font-semibold text-sm text-[#0F172A]">No request submitted</div>
+                    <div className="text-xs text-slate-500 mt-0.5">You have not sent any college request yet.</div>
+                  </div>
                 </div>
-                <StatusBadge status={req.status} />
-              </div>
-              <div className="text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
-                <span>Roll No: <strong>{req.enrollment_no}</strong></span>
-                <span>Department: <strong>{req.department_code}</strong></span>
-                <span>Semester: <strong>{req.semester}</strong></span>
-                <span>CV: <strong>{req.cv_file_name || "Included"}</strong></span>
-              </div>
-              {req.status === "Pending" && (
-                <div className="text-[#1D63ED] bg-[#EDF4FF] px-3 py-2 rounded-lg border border-[#D6E4FF]">
-                  Your request is waiting for approval from <strong>{req.college_name}</strong>. Your connected college
-                  space will unlock as soon as the college accepts it.
+              );
+            }
+            return requests.map((item) => (
+              <div key={item.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm text-[#0F172A]">{item.college_name}</span>
+                    <span className="px-2 py-0.5 rounded-md bg-[#E8F1FF] text-[#1D63ED] font-bold text-[10px]">
+                      {item.college_code}
+                    </span>
+                  </div>
+                  <StatusBadge status={item.status} />
                 </div>
-              )}
-              {req.status === "Rejected" && req.rejection_reason && (
-                <div className="text-rose-700 bg-rose-50 px-3 py-2 rounded-lg border border-rose-200">
-                  <strong>Reason:</strong> {req.rejection_reason} — Correct your details above and resubmit.
+                <div className="text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
+                  <span>Roll No: <strong>{item.enrollment_no}</strong></span>
+                  <span>Department: <strong>{item.department_code}</strong></span>
+                  <span>Semester: <strong>{item.semester}</strong></span>
+                  <span>CV: <strong>{item.cv_file_name || "Included"}</strong></span>
                 </div>
-              )}
-            </div>
-          )}
+                {item.status === "Pending" && (
+                  <div className="text-[#1D63ED] bg-[#EDF4FF] px-3 py-2 rounded-lg border border-[#D6E4FF]">
+                    Your request is waiting for approval from <strong>{item.college_name}</strong>. Your connected college
+                    space will unlock as soon as the college accepts it.
+                  </div>
+                )}
+                {item.status === "Rejected" && item.rejection_reason && (
+                  <div className="text-rose-700 bg-rose-50 px-3 py-2 rounded-lg border border-rose-200">
+                    <strong>Reason:</strong> {item.rejection_reason} — Correct your details above and resubmit.
+                  </div>
+                )}
+              </div>
+            ));
+          })()}
         </div>
 
         {/* Bottom Amber Note Banner matching screenshot */}

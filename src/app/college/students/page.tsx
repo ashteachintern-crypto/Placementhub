@@ -233,6 +233,93 @@ export default function CollegeStudentsPage() {
             <KpiCard icon={<Calendar className="w-5 h-5" />} value={kpis.upcomingInterviews ?? 0} label="Upcoming Interviews" tone="amber" />
           </div>
 
+          {/* Pending Student Requests Shown Prominently First */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2 font-bold text-slate-900">
+                <UserPlus className="w-4 h-4 text-blue-600" />
+                Student Requests (Joined via College Name / Code &amp; CV)
+              </div>
+              <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
+                {(data.joinRequests || []).filter((r: any) => r.status === "Pending").length} Pending
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                    <th className="py-2.5 px-3">#</th>
+                    <th className="py-2.5 px-3">Student</th>
+                    <th className="py-2.5 px-3">Department / Course</th>
+                    <th className="py-2.5 px-3">Code / Query Used</th>
+                    <th className="py-2.5 px-3">CV Attached</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {(data.joinRequests || []).length === 0 ? (
+                    <tr><td colSpan={7} className="py-6 text-center text-slate-400">No student join requests yet.</td></tr>
+                  ) : (
+                    (data.joinRequests || []).map((jr: any, idx: number) => (
+                      <tr key={jr.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
+                        <td className="py-3 px-3">
+                          <div className="font-semibold text-slate-900">{jr.student_name}</div>
+                          <div className="text-[11px] text-slate-400">{jr.enrollment_no}</div>
+                        </td>
+                        <td className="py-3 px-3">
+                          <div>{jr.department_code}</div>
+                          <div className="text-[11px] text-slate-400">{jr.course_name}</div>
+                        </td>
+                        <td className="py-3 px-3 font-medium text-blue-700">{jr.entered_college_query}</td>
+                        <td className="py-3 px-3">
+                          {jr.cv_attached ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                              <FileText className="w-3.5 h-3.5" /> {jr.cv_file_name || "CV Attached"}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">No CV</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          <StatusBadge status={jr.status} />
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {jr.status === "Pending" && (
+                              <>
+                                <button
+                                  onClick={() => handleRespondJoinReq(jr.id, "Accept")}
+                                  className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
+                                >
+                                  <Check className="w-3.5 h-3.5" /> Accept
+                                </button>
+                                <button
+                                  onClick={() => setViewJoinRequest(jr)}
+                                  className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold inline-flex items-center gap-1"
+                                >
+                                  <X className="w-3.5 h-3.5" /> Reject
+                                </button>
+                              </>
+                            )}
+                            <button
+                              onClick={() => setViewJoinRequest(jr)}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold"
+                            >
+                              View Details &amp; CV
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* Students Table Card */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
@@ -341,89 +428,6 @@ export default function CollegeStudentsPage() {
                       </tr>
                     ))
                   )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Student Requests Section (Page 14 + students.pdf Page 3 College Code & CV!) */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <UserPlus className="w-4 h-4 text-blue-600" />
-                Student Requests (Joined via College Name / Code &amp; CV)
-              </div>
-              <span className="text-xs text-slate-500">
-                {(data.joinRequests || []).filter((r: any) => r.status === "Pending").length} Pending
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
-                    <th className="py-2.5 px-3">#</th>
-                    <th className="py-2.5 px-3">Student</th>
-                    <th className="py-2.5 px-3">Department / Course</th>
-                    <th className="py-2.5 px-3">Code / Query Used</th>
-                    <th className="py-2.5 px-3">CV Attached</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {(data.joinRequests || []).map((jr: any, idx: number) => (
-                    <tr key={jr.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                      <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-900">{jr.student_name}</div>
-                        <div className="text-[11px] text-slate-400">{jr.enrollment_no}</div>
-                      </td>
-                      <td className="py-3 px-3">
-                        <div>{jr.department_code}</div>
-                        <div className="text-[11px] text-slate-400">{jr.course_name}</div>
-                      </td>
-                      <td className="py-3 px-3 font-medium text-blue-700">{jr.entered_college_query}</td>
-                      <td className="py-3 px-3">
-                        {jr.cv_attached ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-                            <FileText className="w-3.5 h-3.5" /> {jr.cv_file_name || "CV Attached"}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">No CV</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        <StatusBadge status={jr.status} />
-                      </td>
-                      <td className="py-3 px-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {jr.status === "Pending" && (
-                            <>
-                              <button
-                                onClick={() => handleRespondJoinReq(jr.id, "Accept")}
-                                className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
-                              >
-                                <Check className="w-3.5 h-3.5" /> Accept
-                              </button>
-                              <button
-                                onClick={() => setViewJoinRequest(jr)}
-                                className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold inline-flex items-center gap-1"
-                              >
-                                <X className="w-3.5 h-3.5" /> Reject
-                              </button>
-                            </>
-                          )}
-                          <button
-                            onClick={() => setViewJoinRequest(jr)}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold"
-                          >
-                            View Details &amp; CV
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
                 </tbody>
               </table>
             </div>

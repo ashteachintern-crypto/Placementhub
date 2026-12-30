@@ -339,12 +339,12 @@ router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
       [studentId]
     );
     const student = sRes.rows[0];
-    const latestJoinReq = await pool.query(
+    const joinRequestsRes = await pool.query(
       `SELECT cjr.*, col.college_name, col.college_code
        FROM college_join_requests cjr
        JOIN colleges col ON col.id = cjr.college_id
        WHERE cjr.student_id = $1 AND cjr.status != 'Accepted'
-       ORDER BY cjr.created_at DESC LIMIT 1`,
+       ORDER BY cjr.created_at DESC LIMIT 20`,
       [studentId]
     );
 
@@ -352,7 +352,8 @@ router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
       return res.json({
         connected: false,
         student,
-        latestJoinRequest: latestJoinReq.rows[0] || null,
+        latestJoinRequest: joinRequestsRes.rows[0] || null,
+        joinRequests: joinRequestsRes.rows,
       });
     }
 
@@ -389,7 +390,8 @@ router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
     return res.json({
       connected: true,
       student,
-      latestJoinRequest: latestJoinReq.rows[0] || null,
+      latestJoinRequest: joinRequestsRes.rows[0] || null,
+      joinRequests: joinRequestsRes.rows,
       kpis: {
         activeOffers: oppRes.rows.length,
         applied: appsRes.rows.length,
