@@ -375,6 +375,7 @@ router.post("/direct", async (req: AuthedRequest, res: Response) => {
 router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => {
   try {
     const formId = Number(req.params.id);
+    const { department, batch } = req.query as { department?: string; batch?: string };
     const fRes = await pool.query("SELECT * FROM feedback_forms WHERE id = $1 AND college_id = $2", [
       formId,
       req.user!.collegeId,
@@ -383,8 +384,17 @@ router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => 
     const form = fRes.rows[0];
 
     const assignedRes = await pool.query(
-      "SELECT COUNT(*)::int AS cnt FROM feedback_assignments WHERE form_id = $1",
-      [formId]
+      `SELECT COUNT(*)::int AS cnt
+       FROM feedback_assignments fa
+       LEFT JOIN students s ON s.id = fa.student_id
+       WHERE fa.form_id = $1
+         AND ($2::text = 'All Departments' OR fa.student_id IS NULL OR s.department_code = $2)
+         AND ($3::text = 'All Batches' OR fa.student_id IS NULL OR (COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2)) = $3)`,
+      [
+        formId,
+        department && department !== "All Departments" ? department : "All Departments",
+        batch && batch !== "All Batches" ? batch : "All Batches",
+      ]
     );
     const respRes = await pool.query(
       `SELECT fr.*,
@@ -394,6 +404,10 @@ router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => 
               s.full_name AS student_name,
               s.enrollment_no,
               s.department_code,
+              s.email AS student_email,
+              s.admission_year,
+              s.passing_year,
+              CASE WHEN s.id IS NOT NULL THEN COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2) ELSE 'Partner' END AS batch_label,
               c.company_name
        FROM feedback_responses fr
        LEFT JOIN students s ON s.id = fr.student_id
@@ -403,25 +417,54 @@ router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => 
       [formId]
     );
 
-    const responses = respRes.rows;
+    const allResponses = respRes.rows;
+    const filterOptions = {
+      departments: Array.from(new Set(allResponses.map((r) => r.department_code).filter(Boolean))),
+      batches: Array.from(new Set(allResponses.map((r) => r.batch_label).filter((b) => b && b !== "Partner"))),
+    };
+
+    const responses = allResponses.filter((r) => {
+      if (department && department !== "All Departments" && r.department_code !== department) return false;
+      if (batch && batch !== "All Batches" && r.batch_label !== batch) return false;
+      return true;
+    });
+
     const assigned = assignedRes.rows[0]?.cnt || 0;
     const submitted = responses.length;
 
-    const expCounts: Record<string, number> = { Excellent: 0, Good: 0, Average: 0, Poor: 0 };
+    const formQuestions: any[] = Array.isArray(form.questions) ? form.questions : [];
+    const q1Opts: string[] =
+      Array.isArray(formQuestions[0]?.options) && formQuestions[0].options.length > 0
+        ? formQuestions[0].options
+        : ["Excellent", "Good", "Average", "Poor"];
+    const q2Opts: string[] =
+      Array.isArray(formQuestions[1]?.options) && formQuestions[1].options.length > 0
+        ? formQuestions[1].options
+        : ["Technical", "Aptitude", "HR", "Coding", "Others"];
+
+    const expCounts: Record<string, number> = {};
+    for (const opt of q1Opts) expCounts[opt] = 0;
+
     const areaCounts: Record<string, number> = {};
+    for (const opt of q2Opts) areaCounts[opt] = 0;
+
     const ratingCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let ratingSum = 0;
 
     for (const r of responses) {
-      const exp = r.overall_experience || r.answers?.q1 || "Good";
+      const q1Key = formQuestions[0]?.id || "q1";
+      const exp = r.overall_experience || r.answers?.[q1Key] || r.answers?.q1 || q1Opts[1] || "Good";
       expCounts[exp] = (expCounts[exp] || 0) + 1;
 
-      const areas = Array.isArray(r.answers?.q2) ? r.answers.q2 : [];
+      const q2Key = formQuestions[1]?.id || "q2";
+      const rawAreas = r.answers?.[q2Key] || r.answers?.q2;
+      const areas = Array.isArray(rawAreas) ? rawAreas : [];
       for (const a of areas) {
         areaCounts[a] = (areaCounts[a] || 0) + 1;
       }
 
-      const rating = Number(r.difficulty_rating || r.answers?.q3 || 3);
+      const q3Key = formQuestions[2]?.id || "q3";
+      const rating = Number(r.difficulty_rating || r.answers?.[q3Key] || r.answers?.q3 || 3);
       if (rating >= 1 && rating <= 5) {
         ratingCounts[rating] = (ratingCounts[rating] || 0) + 1;
         ratingSum += rating;
@@ -430,6 +473,7 @@ router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => 
 
     return res.json({
       form,
+      filterOptions,
       stats: {
         assigned,
         submitted,

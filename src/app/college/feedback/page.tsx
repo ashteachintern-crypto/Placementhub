@@ -30,6 +30,10 @@ import {
   Search,
   Power,
   ChevronRight,
+  Layers,
+  Hourglass,
+  PieChart,
+  MoreVertical,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import {
@@ -38,7 +42,6 @@ import {
   PaginationBar,
   StatusBadge,
   SvgDonutChart,
-  SvgLineChart,
   exportRowsToCsv,
   useToast,
 } from "@/components/ui";
@@ -159,6 +162,11 @@ export default function CollegeFeedbackPage() {
 
   // Step 3: Analytics State
   const [analytics, setAnalytics] = useState<any>(null);
+  const [analyticsDept, setAnalyticsDept] = useState("All Departments");
+  const [analyticsBatch, setAnalyticsBatch] = useState("All Batches");
+  const [analyticsSearch, setAnalyticsSearch] = useState("");
+  const [analyticsStatusFilter, setAnalyticsStatusFilter] = useState("All Status");
+  const [analyticsMenuOpen, setAnalyticsMenuOpen] = useState(false);
   const [selectedResponse, setSelectedResponse] = useState<any>(null);
 
   // Direct Feedback Modal (College -> Student / Company)
@@ -342,10 +350,28 @@ export default function CollegeFeedbackPage() {
     }
   };
 
-  const openAnalytics = async (formId: number) => {
+  const openAnalytics = async (
+    formId: number,
+    deptOverride?: string,
+    batchOverride?: string,
+    resetFilters = true
+  ) => {
     setOpenMenuId(null);
+    setAnalyticsMenuOpen(false);
+    const deptVal = resetFilters ? "All Departments" : deptOverride ?? analyticsDept;
+    const batchVal = resetFilters ? "All Batches" : batchOverride ?? analyticsBatch;
+    if (resetFilters) {
+      setAnalyticsDept("All Departments");
+      setAnalyticsBatch("All Batches");
+      setAnalyticsSearch("");
+      setAnalyticsStatusFilter("All Status");
+    }
     try {
-      const res = await apiFetch(`/feedback/forms/${formId}/analytics`);
+      const qs = new URLSearchParams({
+        department: deptVal,
+        batch: batchVal,
+      });
+      const res = await apiFetch(`/feedback/forms/${formId}/analytics?${qs.toString()}`);
       setAnalytics(res);
       setStep("analytics");
       scrollToTop();
@@ -619,7 +645,8 @@ export default function CollegeFeedbackPage() {
                   paginatedForms.map((f) => (
                     <div
                       key={f.id}
-                      className="p-4 rounded-xl border border-[#E2E8F0] hover:border-blue-200 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative"
+                      onClick={() => openAnalytics(f.id)}
+                      className="p-4 rounded-xl border border-[#E2E8F0] hover:border-[#1D63ED] hover:shadow-sm bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative cursor-pointer transition"
                     >
                       <div className="flex items-start gap-3.5 max-w-md">
                         <div className="w-11 h-11 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0">
@@ -690,7 +717,7 @@ export default function CollegeFeedbackPage() {
                       </div>
 
                       {/* Actions Dropdown matching Image 1 */}
-                      <div className="relative">
+                      <div className="relative" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => setOpenMenuId((prev) => (prev === f.id ? null : f.id))}
@@ -1352,141 +1379,502 @@ export default function CollegeFeedbackPage() {
         </div>
       )}
 
-      {step === "analytics" && analytics && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="ph-breadcrumb">
-                Feedback &gt; {analytics.form.title} &gt; Responses &amp; Analytics
+      {step === "analytics" && analytics && (() => {
+        const aForm = analytics.form || {};
+        const aQs: any[] = Array.isArray(aForm.questions) ? aForm.questions : [];
+        const q1Title = aQs[0]?.text || "How was your overall interview experience?";
+        const q2Title = aQs[1]?.text || "What type of questions were asked?";
+        const q3Title = aQs[2]?.text || "Level of difficulty of the questions";
+        const expEntries = Object.entries(analytics.experienceBreakdown || {}) as [string, number][];
+        const donutColors = ["#1E40AF", "#2563EB", "#60A5FA", "#DBEAFE"];
+        const areaEntries = Object.entries(analytics.areaBreakdown || {}) as [string, number][];
+        const submittedTotal = analytics.stats?.submitted || 0;
+        const assignedTotal = analytics.stats?.assigned || 0;
+        const respRate = analytics.stats?.responseRate || 0;
+
+        const filteredResponses = (analytics.responses || []).filter((r: any) => {
+          if (analyticsStatusFilter !== "All Status" && r.overall_experience !== analyticsStatusFilter) return false;
+          if (
+            analyticsSearch &&
+            !`${r.respondent_name} ${r.enrollment_no || r.respondent_meta || ""} ${r.student_email || ""} ${r.department_code || ""}`
+              .toLowerCase()
+              .includes(analyticsSearch.toLowerCase())
+          ) {
+            return false;
+          }
+          return true;
+        });
+
+        const ratingTicks = [
+          { num: 1, label: "(Very Easy)" },
+          { num: 2, label: "(Easy)" },
+          { num: 3, label: "(Moderate)" },
+          { num: 4, label: "(Difficult)" },
+          { num: 5, label: "(Very Difficult)" },
+        ];
+        const ratingPcts = ratingTicks.map((t) => ({
+          ...t,
+          pct:
+            submittedTotal > 0
+              ? Math.round(((analytics.ratingBreakdown?.[t.num] || 0) / submittedTotal) * 100)
+              : 0,
+        }));
+        const maxRatingPct = Math.max(...ratingPcts.map((p) => p.pct), 50);
+
+        return (
+          <div className="space-y-5">
+            {/* Breadcrumb + Top Header Bar matching Image 2 */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-xs text-[#64748B] font-medium">
+                <button type="button" onClick={() => setStep("list")} className="hover:text-[#1D63ED]">
+                  Feedback
+                </button>
+                <span>&gt;</span>
+                <span className="text-[#0F172A] font-semibold">{aForm.title}</span>
+                <span>&gt;</span>
+                <span>Responses &amp; Analytics</span>
               </div>
-              <h1 className="ph-page-title mt-1">Feedback Responses &amp; Analytics</h1>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setStep("list")} className="ph-btn-secondary px-3.5 py-2 text-xs">
-                ← Back to Forms
-              </button>
-              <button
-                onClick={() =>
-                  exportRowsToCsv(
-                    `${analytics.form.title.replace(/\s+/g, "_")}_Responses.csv`,
-                    analytics.responses.map((r: any) => ({
-                      Respondent: r.respondent_name,
-                      Type: r.responder_type,
-                      Group: r.respondent_group,
-                      Experience: r.overall_experience,
-                      Rating: r.difficulty_rating,
-                      SubmittedAt: r.submitted_at,
-                    }))
-                  )
-                }
-                className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1"
-              >
-                <Download className="w-3.5 h-3.5" /> Export Excel/CSV
-              </button>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <KpiCard icon={<Users className="w-5 h-5" />} value={analytics.stats.assigned} label="Assigned" tone="blue" />
-            <KpiCard icon={<CheckCircle2 className="w-5 h-5" />} value={analytics.stats.submitted} label="Submitted" tone="green" />
-            <KpiCard icon={<FileText className="w-5 h-5" />} value={analytics.stats.pending} label="Pending" tone="amber" />
-            <KpiCard icon={<BarChart3 className="w-5 h-5" />} value={`${analytics.stats.responseRate}%`} label="Response Rate" tone="indigo" />
-          </div>
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <BarChart3 className="w-6 h-6 text-[#1D63ED]" />
+                    <h1 className="text-[24px] sm:text-[26px] font-bold text-[#0F172A] tracking-tight">
+                      Feedback Responses &amp; Analytics
+                    </h1>
+                  </div>
+                  <p className="text-[13px] text-[#64748B] mt-0.5">
+                    View responses, analytics, and insights for the selected feedback form.
+                  </p>
+                </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <div className="ph-card p-5">
-              <div className="font-bold text-xs text-[#0F172A] mb-3">Q1. Overall Experience</div>
-              <SvgDonutChart
-                centerValue={analytics.stats.submitted}
-                centerLabel="Responses"
-                segments={[
-                  { label: "Excellent", value: analytics.experienceBreakdown.Excellent || 0, color: "#1D4ED8" },
-                  { label: "Good", value: analytics.experienceBreakdown.Good || 0, color: "#3B82F6" },
-                  { label: "Average", value: analytics.experienceBreakdown.Average || 0, color: "#93C5FD" },
-                  { label: "Poor", value: analytics.experienceBreakdown.Poor || 0, color: "#E2E8F0" },
-                ]}
-              />
+                <div className="no-print flex flex-wrap items-center gap-2.5">
+                  <div className="relative">
+                    <Layers className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+                    <select
+                      value={analyticsDept}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAnalyticsDept(val);
+                        openAnalytics(aForm.id, val, analyticsBatch, false);
+                      }}
+                      className="pl-8 pr-7 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
+                    >
+                      <option>All Departments</option>
+                      {Array.from(new Set(["CSE", "IT", "ECE", "ME", "CE", "Finance", ...(analytics.filterOptions?.departments || [])])).map(
+                        (d: string) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+
+                  <div className="relative">
+                    <Calendar className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+                    <select
+                      value={analyticsBatch}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAnalyticsBatch(val);
+                        openAnalytics(aForm.id, analyticsDept, val, false);
+                      }}
+                      className="pl-8 pr-7 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
+                    >
+                      <option>All Batches</option>
+                      {Array.from(new Set(["2022 – 26", "2023 – 27", "2024 – 28", ...(analytics.filterOptions?.batches || [])])).map(
+                        (b: string) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportRowsToCsv(
+                        `${aForm.title.replace(/\s+/g, "_")}_Responses.csv`,
+                        filteredResponses.map((r: any) => ({
+                          Respondent: r.respondent_name,
+                          RollNo: r.enrollment_no || r.respondent_meta || "-",
+                          Department: r.department_code || r.respondent_group || "-",
+                          Batch: r.batch_label || "-",
+                          SubmittedOn: r.submitted_at,
+                          OverallExperience: r.overall_experience,
+                          DifficultyRating: r.difficulty_rating,
+                        }))
+                      );
+                      toast("Responses exported to CSV!");
+                    }}
+                    className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export Excel
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export PDF
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="ph-card p-5 space-y-2.5">
-              <div className="font-bold text-xs text-[#0F172A] mb-2">Q2. Selected Areas</div>
-              {Object.entries(analytics.areaBreakdown || {}).map(([area, count]: [string, any]) => {
-                const pct = analytics.stats.submitted > 0 ? Math.round((count / analytics.stats.submitted) * 100) : 0;
-                return (
-                  <div key={area} className="text-xs">
-                    <div className="flex justify-between mb-1">
-                      <span className="text-slate-700">{area}</span>
-                      <span className="font-semibold text-[#0F172A]">{count} ({pct}%)</span>
+            {/* Selected Form Overview Card matching Image 2 */}
+            <div className="ph-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+                  <ClipboardCheck className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">{aForm.title}</h2>
+                    <StatusBadge status={aForm.status} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1">
+                      <FileText className="w-3.5 h-3.5 text-slate-400" />
+                      {aForm.form_type || "Interview Feedback"}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      {new Date(aForm.published_at || aForm.created_at).toLocaleDateString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-slate-400" />
+                      {assignedTotal} {aForm.target_audience === "companies" ? "Companies" : "Students"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="no-print flex items-center gap-2.5 relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewFormSnapshot({
+                      title: aForm.title,
+                      description: aForm.description || "",
+                      audience: aForm.target_audience || "students",
+                      questions: aQs,
+                    });
+                    setPreviewOpen(true);
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Eye className="w-3.5 h-3.5" /> Preview Form
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditForm(aForm)}
+                  className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Edit3 className="w-3.5 h-3.5" /> Edit Form
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnalyticsMenuOpen((v) => !v)}
+                  className="p-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600"
+                  aria-label="More Actions"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </button>
+                {analyticsMenuOpen && (
+                  <div className="absolute right-0 top-11 w-44 bg-white rounded-xl border border-[#E2E8F0] shadow-xl py-1.5 z-30 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAnalyticsMenuOpen(false);
+                        setStep("list");
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#1D63ED] flex items-center gap-2 font-medium"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" /> Back to All Forms
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setAnalyticsMenuOpen(false);
+                        await toggleFormStatus(aForm);
+                        openAnalytics(aForm.id, analyticsDept, analyticsBatch, false);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-rose-50 hover:text-rose-600 flex items-center gap-2 font-medium"
+                    >
+                      <Power className="w-3.5 h-3.5" /> {aForm.status === "Closed" ? "Reopen Form" : "Close Form"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 4 KPI Cards Row matching Image 2 (Assigned, Submitted, Pending, wide Response Rate) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-2 ph-card p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-600">Assigned</div>
+                  <div className="text-xl font-bold text-[#0F172A]">{assignedTotal}</div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 ph-card p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-600">Submitted</div>
+                  <div className="text-xl font-bold text-[#0F172A]">{submittedTotal}</div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 ph-card p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <Hourglass className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-600">Pending</div>
+                  <div className="text-xl font-bold text-[#0F172A]">{analytics.stats?.pending ?? 0}</div>
+                </div>
+              </div>
+
+              <div className="sm:col-span-2 lg:col-span-6 ph-card p-4 flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <PieChart className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium text-slate-600">Response Rate</div>
+                  <div className="flex items-center gap-3 mt-1">
+                    <span className="text-xl font-bold text-[#0F172A] shrink-0">{respRate}%</span>
+                    <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all"
+                        style={{ width: `${Math.min(100, respRate)}%` }}
+                      />
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-[#1D63ED]" style={{ width: `${pct}%` }} />
+                    <span className="text-xs text-slate-500 font-medium shrink-0">
+                      {submittedTotal} of {assignedTotal} responses
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Question Breakdown Cards matching Image 2 */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* Q1 Donut */}
+              <div className="ph-card p-5 space-y-3">
+                <div className="font-bold text-xs sm:text-[13px] text-[#0F172A]">Q1. {q1Title}</div>
+                <SvgDonutChart
+                  centerValue={submittedTotal}
+                  centerLabel="Responses"
+                  segments={expEntries.map(([label, val], idx) => ({
+                    label: `${label} –`,
+                    value: val || 0,
+                    color: donutColors[idx % donutColors.length],
+                  }))}
+                />
+              </div>
+
+              {/* Q2 Horizontal Bars matching Image 2 */}
+              <div className="ph-card p-5 space-y-3">
+                <div>
+                  <div className="font-bold text-xs sm:text-[13px] text-[#0F172A]">Q2. {q2Title}</div>
+                  <div className="text-[11px] text-slate-500">(Select all that apply)</div>
+                </div>
+                <div className="space-y-2.5 pt-1">
+                  {areaEntries.map(([area, count]) => {
+                    const pct = submittedTotal > 0 ? Math.round((count / submittedTotal) * 100) : 0;
+                    return (
+                      <div key={area} className="grid grid-cols-12 items-center gap-2 text-xs">
+                        <span className="col-span-3 font-medium text-slate-700 truncate">{area}</span>
+                        <div className="col-span-6 h-3 rounded-full bg-[#EEF4FF] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#1D63ED]"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="col-span-3 text-right font-semibold text-[#0F172A] tabular-nums">
+                          {count} ({pct}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Q3 Difficulty Area Chart + Avg Rating Badge matching Image 2 */}
+              <div className="ph-card p-5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-xs sm:text-[13px] text-[#0F172A]">Q3. {q3Title}</div>
+                    <div className="text-[11px] text-slate-500">(1 = Very Easy, 5 = Very Difficult)</div>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] shrink-0 text-right">
+                    <div className="text-[10px] font-semibold text-slate-500">Avg. Rating</div>
+                    <div className="text-xs font-bold text-[#0F172A] flex items-center gap-1">
+                      <span className="text-amber-400">★</span> {analytics.stats?.avgRating ?? 0} / 5
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
 
-            <div className="ph-card p-5">
-              <div className="flex items-center justify-between mb-2">
-                <div className="font-bold text-xs text-[#0F172A]">Q3. Rating Breakdown</div>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">
-                  ★ {analytics.stats.avgRating} / 5
-                </span>
+                <svg viewBox="0 0 340 165" className="w-full h-40">
+                  <defs>
+                    <linearGradient id="fbDiffFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+                  {[0, 10, 20, 30, 40, 50].map((tick) => {
+                    const y = 122 - (tick / maxRatingPct) * 96;
+                    return (
+                      <g key={tick}>
+                        <line x1="34" y1={y} x2="325" y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />
+                        <text x="27" y={y + 3} textAnchor="end" fontSize="9" fill="#64748B">
+                          {tick}%
+                        </text>
+                      </g>
+                    );
+                  })}
+                  {(() => {
+                    const coords = ratingPcts.map((p, i) => {
+                      const x = 52 + (i / (ratingPcts.length - 1)) * 255;
+                      const y = 122 - (p.pct / maxRatingPct) * 96;
+                      return { ...p, x, y };
+                    });
+                    const linePts = coords.map((c) => `${c.x},${c.y}`).join(" ");
+                    const areaPts = `${coords[0].x},122 ${linePts} ${coords[coords.length - 1].x},122`;
+                    return (
+                      <>
+                        <polygon fill="url(#fbDiffFill)" points={areaPts} />
+                        <polyline fill="none" stroke="#1D63ED" strokeWidth="2.5" points={linePts} />
+                        {coords.map((c) => (
+                          <g key={c.num}>
+                            <circle cx={c.x} cy={c.y} r="3.8" fill="#FFFFFF" stroke="#1D63ED" strokeWidth="2.2" />
+                            <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0F172A">
+                              {c.pct}%
+                            </text>
+                            <text x={c.x} y="139" textAnchor="middle" fontSize="9" fontWeight="600" fill="#334155">
+                              {c.num}
+                            </text>
+                            <text x={c.x} y="151" textAnchor="middle" fontSize="7.8" fill="#64748B">
+                              {c.label}
+                            </text>
+                          </g>
+                        ))}
+                      </>
+                    );
+                  })()}
+                </svg>
               </div>
-              <SvgLineChart
-                points={[1, 2, 3, 4, 5].map((r) => ({
-                  label: String(r),
-                  value:
-                    analytics.stats.submitted > 0
-                      ? Math.round(((analytics.ratingBreakdown[r] || 0) / analytics.stats.submitted) * 100)
-                      : 0,
-                }))}
-              />
             </div>
-          </div>
 
-          <div className="ph-card p-5">
-            <div className="font-bold text-sm text-[#0F172A] mb-3">
-              Individual Responses ({analytics.responses.length})
+            {/* Individual Responses Table Card matching Image 2 */}
+            <div className="ph-card p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 font-bold text-base text-[#0F172A]">
+                  <Users className="w-5 h-5 text-[#1D63ED]" />
+                  <span>Individual Responses ({filteredResponses.length})</span>
+                </div>
+
+                <div className="no-print flex flex-wrap items-center gap-2.5">
+                  <div className="relative sm:w-72">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      value={analyticsSearch}
+                      onChange={(e) => setAnalyticsSearch(e.target.value)}
+                      placeholder="Search by student name, roll no. or email..."
+                      className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs"
+                    />
+                  </div>
+                  <select
+                    value={analyticsStatusFilter}
+                    onChange={(e) => setAnalyticsStatusFilter(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
+                  >
+                    <option>All Status</option>
+                    <option>Excellent</option>
+                    <option>Good</option>
+                    <option>Average</option>
+                    <option>Poor</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                      <th className="py-2.5 px-3">#</th>
+                      <th className="py-2.5 px-3">Student Name</th>
+                      <th className="py-2.5 px-3">Roll No.</th>
+                      <th className="py-2.5 px-3">Department</th>
+                      <th className="py-2.5 px-3">Batch</th>
+                      <th className="py-2.5 px-3">Submitted On</th>
+                      <th className="py-2.5 px-3">Overall Experience</th>
+                      <th className="py-2.5 px-3">Difficulty Rating</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredResponses.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="py-8 text-center text-slate-400">
+                          No feedback responses recorded yet for this form.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredResponses.map((r: any, idx: number) => (
+                        <tr key={r.id} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
+                          <td className="py-3 px-3 font-semibold text-[#0F172A]">{r.respondent_name}</td>
+                          <td className="py-3 px-3 text-slate-600">{r.enrollment_no || r.respondent_meta || "–"}</td>
+                          <td className="py-3 px-3 text-slate-600">{r.department_code || r.respondent_group || "–"}</td>
+                          <td className="py-3 px-3 text-slate-600">{r.batch_label || "–"}</td>
+                          <td className="py-3 px-3 text-slate-500">
+                            {new Date(r.submitted_at).toLocaleString("en-GB", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </td>
+                          <td className="py-3 px-3"><StatusBadge status={r.overall_experience} /></td>
+                          <td className="py-3 px-3 font-semibold text-[#0F172A]">
+                            {r.difficulty_rating} <span className="text-amber-400">★</span>
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedResponse(r)}
+                              className="px-3 py-1.5 rounded-lg border border-[#D6E4FF] hover:bg-[#EDF4FF] text-[#1D63ED] font-semibold inline-flex items-center gap-1"
+                            >
+                              <Eye className="w-3.5 h-3.5" /> View Response
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#E2E8F0] text-[11px] text-slate-500 uppercase">
-                  <th className="py-2.5 px-3">#</th>
-                  <th className="py-2.5 px-3">Respondent</th>
-                  <th className="py-2.5 px-3">Role</th>
-                  <th className="py-2.5 px-3">Department / City</th>
-                  <th className="py-2.5 px-3">Overall Experience</th>
-                  <th className="py-2.5 px-3">Rating</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {analytics.responses.map((r: any, idx: number) => (
-                  <tr key={r.id}>
-                    <td className="py-3 px-3">{idx + 1}</td>
-                    <td className="py-3 px-3 font-semibold text-[#0F172A]">{r.respondent_name}</td>
-                    <td className="py-3 px-3 capitalize">
-                      <span className="px-2 py-0.5 rounded bg-[#E8F1FF] text-[#1D63ED] font-semibold">{r.responder_type}</span>
-                    </td>
-                    <td className="py-3 px-3">{r.respondent_group || "–"}</td>
-                    <td className="py-3 px-3"><StatusBadge status={r.overall_experience} /></td>
-                    <td className="py-3 px-3 font-semibold">{r.difficulty_rating} ★</td>
-                    <td className="py-3 px-3 text-right">
-                      <button
-                        onClick={() => setSelectedResponse(r)}
-                        className="px-3 py-1 rounded-lg border border-[#E2E8F0] hover:bg-slate-50 text-[#1D63ED] font-semibold"
-                      >
-                        View Response
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Live Preview Modal */}
       <Modal
@@ -1536,15 +1924,88 @@ export default function CollegeFeedbackPage() {
         open={Boolean(selectedResponse)}
         onClose={() => setSelectedResponse(null)}
         title={selectedResponse ? `${selectedResponse.respondent_name} (${selectedResponse.responder_type})` : ""}
+        subtitle={
+          selectedResponse
+            ? [
+                selectedResponse.enrollment_no || selectedResponse.respondent_meta,
+                selectedResponse.department_code || selectedResponse.respondent_group,
+                selectedResponse.batch_label,
+              ]
+                .filter(Boolean)
+                .join(" • ") || undefined
+            : undefined
+        }
       >
-        {selectedResponse && (
-          <div className="space-y-2 text-xs text-slate-700">
-            <div><strong>Overall Experience:</strong> {selectedResponse.overall_experience}</div>
-            <div><strong>Areas Covered:</strong> {(selectedResponse.answers?.q2 || []).join(", ")}</div>
-            <div><strong>Rating:</strong> {selectedResponse.difficulty_rating} / 5</div>
-            <div><strong>Detailed Feedback:</strong> {selectedResponse.answers?.q4 || "–"}</div>
-          </div>
-        )}
+        {selectedResponse && (() => {
+          const qs = (Array.isArray(analytics?.form?.questions) ? analytics.form.questions : []) as Array<{
+            id?: string;
+            text: string;
+            type?: string;
+            options?: string[];
+          }>;
+          const ans: Record<string, any> = selectedResponse.answers || {};
+          return (
+            <div className="space-y-3 text-xs text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2E8F0]">
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500">Submitted:</span>
+                  <span className="font-medium text-[#0F172A]">
+                    {selectedResponse.submitted_at
+                      ? new Date(selectedResponse.submitted_at).toLocaleString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
+                        })
+                      : "–"}
+                  </span>
+                </div>
+                {selectedResponse.overall_experience && (
+                  <StatusBadge status={selectedResponse.overall_experience} />
+                )}
+              </div>
+
+              {qs.length > 0 ? (
+                <div className="space-y-2.5">
+                  {qs.map((q, idx) => {
+                    let val = (q.id ? ans[q.id] : undefined) ?? ans[`q${idx + 1}`];
+                    if (val === undefined || val === null || val === "") {
+                      if (idx === 0) val = selectedResponse.overall_experience;
+                      else if (q.type === "rating") val = selectedResponse.difficulty_rating;
+                    }
+                    const display = Array.isArray(val)
+                      ? val.length > 0
+                        ? val.join(", ")
+                        : "–"
+                      : q.type === "rating" && val !== undefined && val !== null && val !== ""
+                        ? `${val} / 5 ★`
+                        : String(val ?? "–");
+                    return (
+                      <div key={q.id || idx} className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
+                        <div className="font-semibold text-[#0F172A]">
+                          Q{idx + 1}. {q.text}
+                        </div>
+                        <div className="text-slate-700">{display}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div><strong>Overall Experience:</strong> {selectedResponse.overall_experience || "–"}</div>
+                  <div><strong>Rating:</strong> {selectedResponse.difficulty_rating ? `${selectedResponse.difficulty_rating} / 5 ★` : "–"}</div>
+                  {Object.entries(ans).map(([k, v]) => (
+                    <div key={k}>
+                      <strong>{k}:</strong> {Array.isArray(v) ? v.join(", ") : String(v ?? "–")}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* Direct Feedback Modal */}
