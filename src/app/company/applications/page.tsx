@@ -9,8 +9,6 @@ import {
   XCircle,
   Search,
   Eye,
-  Check,
-  X,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { KpiCard, Modal, PaginationBar, StatusBadge, useToast } from "@/components/ui";
@@ -189,20 +187,6 @@ export default function CompanyApplicationsPage() {
                         className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-blue-600"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => updateStatus(a.id, "Shortlisted")}
-                        title="Shortlist"
-                        className="p-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-50 text-emerald-600"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => updateStatus(a.id, "Rejected")}
-                        title="Reject"
-                        className="p-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600"
-                      >
-                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </td>
