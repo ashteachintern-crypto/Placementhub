@@ -378,10 +378,33 @@ CREATE TABLE IF NOT EXISTS shortlists (
   id SERIAL PRIMARY KEY,
   company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
   student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  status VARCHAR(40) NOT NULL DEFAULT 'Shortlisted',
+  next_round_name VARCHAR(150),
+  round_mode VARCHAR(40),
+  scheduled_date VARCHAR(40),
+  scheduled_time VARCHAR(40),
+  duration VARCHAR(40),
+  venue_location TEXT,
+  instructions TEXT,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  published_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (company_id, student_id)
 );
+
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS status VARCHAR(40) NOT NULL DEFAULT 'Shortlisted';
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS next_round_name VARCHAR(150);
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS round_mode VARCHAR(40);
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS scheduled_date VARCHAR(40);
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS scheduled_time VARCHAR(40);
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS duration VARCHAR(40);
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS venue_location TEXT;
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS instructions TEXT;
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS is_published BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE TABLE IF NOT EXISTS saved_filters (
   id SERIAL PRIMARY KEY,

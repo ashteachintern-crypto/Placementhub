@@ -5,6 +5,29 @@ import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
 const router = Router();
 router.use(requireAuth, requireRole("company"));
 
+let talentSchemaPromise: Promise<void> | null = null;
+async function ensureTalentDecisionSchema() {
+  if (!talentSchemaPromise) {
+    talentSchemaPromise = (async () => {
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS status VARCHAR(40) NOT NULL DEFAULT 'Shortlisted'`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS next_round_name VARCHAR(150)`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS round_mode VARCHAR(40)`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS scheduled_date VARCHAR(40)`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS scheduled_time VARCHAR(40)`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS duration VARCHAR(40)`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS venue_location TEXT`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS instructions TEXT`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS is_published BOOLEAN NOT NULL DEFAULT FALSE`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ`);
+      await pool.query(`ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`);
+    })().catch((err) => {
+      talentSchemaPromise = null;
+      throw err;
+    });
+  }
+  return talentSchemaPromise;
+}
+
 // GET /api/company/profile
 router.get("/profile", async (req: AuthedRequest, res: Response) => {
   try {
@@ -325,12 +348,41 @@ router.patch("/applications/:id", async (req: AuthedRequest, res: Response) => {
 // GET /api/company/talent-pool
 router.get("/talent-pool", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureTalentDecisionSchema();
     const companyId = req.user!.companyId!;
     const q = await pool.query(
       `SELECT s.*, col.college_name,
-              EXISTS(SELECT 1 FROM shortlists sh WHERE sh.company_id = $1 AND sh.student_id = s.id) AS is_shortlisted
+              (sh.id IS NOT NULL AND sh.status != 'Applied') AS is_shortlisted,
+              sh.status AS shortlist_status,
+              sh.next_round_name,
+              sh.round_mode,
+              sh.scheduled_date,
+              sh.scheduled_time,
+              sh.duration,
+              sh.venue_location,
+              sh.instructions,
+              sh.is_published,
+              app_info.status AS application_status,
+              COALESCE(
+                sh.status,
+                CASE
+                  WHEN app_info.status = 'Shortlisted' THEN 'Shortlisted'
+                  WHEN app_info.status = 'Interview Scheduled' THEN 'Interview'
+                  WHEN app_info.status = 'Hired' THEN 'Selected'
+                  WHEN app_info.status = 'Rejected' THEN 'Rejected'
+                  ELSE 'Applied'
+                END
+              ) AS decision_status
        FROM students s
        JOIN colleges col ON col.id = s.college_id
+       LEFT JOIN shortlists sh ON sh.company_id = $1 AND sh.student_id = s.id
+       LEFT JOIN LATERAL (
+         SELECT a.status
+         FROM applications a
+         WHERE a.company_id = $1 AND a.student_id = s.id
+         ORDER BY a.updated_at DESC, a.id DESC
+         LIMIT 1
+       ) app_info ON true
        WHERE s.college_id IS NOT NULL
        ORDER BY s.cgpa DESC, s.id ASC`,
       [companyId]
@@ -339,15 +391,23 @@ router.get("/talent-pool", async (req: AuthedRequest, res: Response) => {
       `SELECT * FROM saved_filters WHERE company_id = $1 ORDER BY created_at DESC`,
       [companyId]
     );
-    const collegesCount = new Set(q.rows.map((r) => r.college_id)).size;
+    const rows = q.rows;
+    const collegesCount = new Set(rows.map((r) => r.college_id)).size;
+    const decisionCounts = {
+      shortlisted: rows.filter((r) => r.decision_status === "Shortlisted").length,
+      selected: rows.filter((r) => r.decision_status === "Selected").length,
+      rejected: rows.filter((r) => r.decision_status === "Rejected").length,
+      interview: rows.filter((r) => r.decision_status === "Interview").length,
+    };
     return res.json({
-      candidates: q.rows,
+      candidates: rows,
       savedFilters: savedFilters.rows,
+      decisionCounts,
       kpis: {
-        totalResumes: q.rows.length,
-        eligibleCandidates: q.rows.filter((r) => Number(r.cgpa) >= 7.0).length,
+        totalResumes: rows.length,
+        eligibleCandidates: rows.filter((r) => Number(r.cgpa) >= 7.0).length,
         partnerColleges: collegesCount,
-        programsCount: new Set(q.rows.map((r) => r.department_code)).size,
+        programsCount: new Set(rows.map((r) => r.department_code)).size,
       },
     });
   } catch (err) {
@@ -359,11 +419,15 @@ router.get("/talent-pool", async (req: AuthedRequest, res: Response) => {
 // POST /api/company/shortlist
 router.post("/shortlist", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureTalentDecisionSchema();
     const companyId = req.user!.companyId!;
     const { studentIds } = req.body as { studentIds: number[] };
     for (const sid of studentIds || []) {
       await pool.query(
-        `INSERT INTO shortlists (company_id, student_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        `INSERT INTO shortlists (company_id, student_id, status, updated_at)
+         VALUES ($1, $2, 'Shortlisted', NOW())
+         ON CONFLICT (company_id, student_id)
+         DO UPDATE SET status = 'Shortlisted', updated_at = NOW()`,
         [companyId, sid]
       );
     }
@@ -371,6 +435,252 @@ router.post("/shortlist", async (req: AuthedRequest, res: Response) => {
   } catch (err) {
     console.error("Shortlist error:", err);
     return res.status(500).json({ error: "Failed to shortlist candidates" });
+  }
+});
+
+// POST /api/company/talent-pool/decision (Shortlist + Schedule Next Round, Select, Reject, Edit Status, Revert)
+router.post("/talent-pool/decision", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await ensureTalentDecisionSchema();
+    const companyId = req.user!.companyId!;
+    const {
+      studentIds,
+      status,
+      nextRoundName,
+      mode,
+      scheduledDate,
+      scheduledTime,
+      duration,
+      venueLocation,
+      instructions,
+    } = req.body as {
+      studentIds: number[];
+      status: "Shortlisted" | "Interview" | "Selected" | "Rejected" | "Applied";
+      nextRoundName?: string;
+      mode?: string;
+      scheduledDate?: string;
+      scheduledTime?: string;
+      duration?: string;
+      venueLocation?: string;
+      instructions?: string;
+    };
+
+    if (!Array.isArray(studentIds) || studentIds.length === 0) {
+      return res.status(400).json({ error: "Select at least one candidate" });
+    }
+    const allowed = new Set(["Shortlisted", "Interview", "Selected", "Rejected", "Applied"]);
+    if (!allowed.has(status)) {
+      return res.status(400).json({ error: "Invalid candidate status" });
+    }
+
+    await client.query("BEGIN");
+    const compRes = await client.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
+    const compName = compRes.rows[0]?.company_name || "Company";
+
+    for (const sid of studentIds) {
+      const roundClean = status === "Shortlisted" || status === "Interview" ? nextRoundName || null : null;
+      await client.query(
+        `INSERT INTO shortlists (
+           company_id, student_id, status, next_round_name, round_mode,
+           scheduled_date, scheduled_time, duration, venue_location, instructions,
+           is_published, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,NOW())
+         ON CONFLICT (company_id, student_id)
+         DO UPDATE SET
+           status = EXCLUDED.status,
+           next_round_name = COALESCE(EXCLUDED.next_round_name, CASE WHEN EXCLUDED.status IN ('Shortlisted','Interview') THEN shortlists.next_round_name ELSE NULL END),
+           round_mode = COALESCE(EXCLUDED.round_mode, shortlists.round_mode),
+           scheduled_date = COALESCE(EXCLUDED.scheduled_date, shortlists.scheduled_date),
+           scheduled_time = COALESCE(EXCLUDED.scheduled_time, shortlists.scheduled_time),
+           duration = COALESCE(EXCLUDED.duration, shortlists.duration),
+           venue_location = COALESCE(EXCLUDED.venue_location, shortlists.venue_location),
+           instructions = COALESCE(EXCLUDED.instructions, shortlists.instructions),
+           is_published = false,
+           updated_at = NOW()`,
+        [
+          companyId,
+          sid,
+          status,
+          roundClean,
+          mode || null,
+          scheduledDate || null,
+          scheduledTime || null,
+          duration || null,
+          mode === "Offline" ? venueLocation || null : null,
+          instructions || null,
+        ]
+      );
+
+      // When scheduling a Shortlisted / Next Round with date & time, also add to Interview Management
+      if ((status === "Shortlisted" || status === "Interview") && scheduledDate && scheduledTime) {
+        const stuRes = await client.query(
+          `SELECT s.college_id, s.job_preference, col.college_name
+           FROM students s
+           LEFT JOIN colleges col ON col.id = s.college_id
+           WHERE s.id = $1`,
+          [sid]
+        );
+        const stu = stuRes.rows[0];
+        if (stu?.college_id) {
+          const isOffline = String(mode || "").toLowerCase() === "offline";
+          let meetingId: number | null = null;
+          if (!isOffline) {
+            const mRes = await client.query(
+              `INSERT INTO meetings (
+                 title, description, organizer_role, organizer_company_id, organizer_name,
+                 meeting_type, meeting_date, start_time, end_time, target_colleges,
+                 target_departments, participant_count, audience_label, college_status, company_status,
+                 published_to_students, room_code
+               ) VALUES ($1,$2,'company',$3,$4,'Interview',$5,$6,$7,$8::jsonb,'{"All Departments"}',10,'Shortlisted Candidate','Scheduled','Upcoming',true,$9)
+               RETURNING id`,
+              [
+                `${nextRoundName || "Aptitude Test"} – ${compName}`,
+                instructions || "Shortlisted round conducted online via Placement Hub Meet.",
+                companyId,
+                compName,
+                scheduledDate,
+                scheduledTime,
+                "12:00 PM",
+                JSON.stringify([{ collegeId: Number(stu.college_id), collegeName: stu.college_name || "College" }]),
+                `tp-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+              ]
+            );
+            meetingId = mRes.rows[0].id;
+          }
+
+          await client.query(
+            `INSERT INTO interviews (
+               company_id, college_id, student_id, round_title, interview_type, role_title,
+               scheduled_date, start_time, mode, location_or_venue, meeting_id, status, published_to_students
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Scheduled',true)`,
+            [
+              companyId,
+              stu.college_id,
+              sid,
+              nextRoundName || "Aptitude Test",
+              "Selection Round",
+              stu.job_preference || "Software Engineer",
+              scheduledDate,
+              scheduledTime,
+              isOffline ? "Offline" : "Online",
+              isOffline ? venueLocation || "Campus Venue" : "Built-in Online Meet",
+              meetingId,
+            ]
+          );
+        }
+      }
+    }
+
+    await client.query("COMMIT");
+    return res.json({ updated: true, count: studentIds.length, status });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Talent pool decision error:", err);
+    return res.status(500).json({ error: "Failed to save candidate decision" });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/company/talent-pool/draft
+router.post("/talent-pool/draft", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureTalentDecisionSchema();
+    const companyId = req.user!.companyId!;
+    await pool.query(
+      `UPDATE shortlists SET is_published = false, updated_at = NOW() WHERE company_id = $1`,
+      [companyId]
+    );
+    return res.json({ savedDraft: true });
+  } catch (err) {
+    console.error("Save talent pool draft error:", err);
+    return res.status(500).json({ error: "Failed to save draft" });
+  }
+});
+
+// POST /api/company/talent-pool/publish (Confirm & publish decisions to colleges & students)
+router.post("/talent-pool/publish", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await ensureTalentDecisionSchema();
+    const companyId = req.user!.companyId!;
+
+    await client.query("BEGIN");
+    const compRes = await client.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
+    const compName = compRes.rows[0]?.company_name || "Company";
+
+    const decRes = await client.query(
+      `SELECT sh.*, s.user_id AS student_user_id, s.full_name, s.college_id, col.user_id AS college_user_id
+       FROM shortlists sh
+       JOIN students s ON s.id = sh.student_id
+       LEFT JOIN colleges col ON col.id = s.college_id
+       WHERE sh.company_id = $1`,
+      [companyId]
+    );
+
+    const publishedAt = new Date();
+    await client.query(
+      `UPDATE shortlists SET is_published = true, published_at = $2 WHERE company_id = $1`,
+      [companyId, publishedAt]
+    );
+
+    const notifiedColleges = new Set<number>();
+    let publishedCount = 0;
+
+    for (const row of decRes.rows) {
+      if (!["Shortlisted", "Interview", "Selected", "Rejected"].includes(row.status)) continue;
+      publishedCount++;
+
+      // Sync existing applications row if student has applied to this company
+      const mappedAppStatus =
+        row.status === "Selected"
+          ? "Hired"
+          : row.status === "Interview"
+          ? "Interview Scheduled"
+          : row.status;
+      await client.query(
+        `UPDATE applications SET status = $3, updated_at = NOW()
+         WHERE company_id = $1 AND student_id = $2`,
+        [companyId, row.student_id, mappedAppStatus]
+      );
+
+      if (row.student_user_id) {
+        const roundNote = row.next_round_name ? ` (${row.next_round_name})` : "";
+        const venueNote = row.venue_location ? ` • Venue: ${row.venue_location}` : "";
+        await client.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, $2, $3, 'application', '/student/applications')`,
+          [
+            row.student_user_id,
+            `${compName} Hiring Decision Published`,
+            `Your status is now ${row.status}${roundNote}${venueNote}.`,
+          ]
+        );
+      }
+
+      if (row.college_user_id && !notifiedColleges.has(row.college_user_id)) {
+        notifiedColleges.add(row.college_user_id);
+        await client.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, $2, $3, 'application', '/college/companies')`,
+          [
+            row.college_user_id,
+            `${compName} Published Hiring Results`,
+            `${compName} published shortlist, interview, selection & rejection results for your students.`,
+          ]
+        );
+      }
+    }
+
+    await client.query("COMMIT");
+    return res.json({ published: true, publishedCount });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Publish talent pool error:", err);
+    return res.status(500).json({ error: "Failed to publish results" });
+  } finally {
+    client.release();
   }
 });
 
