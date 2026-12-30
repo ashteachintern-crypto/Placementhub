@@ -270,8 +270,12 @@ export default function CollegeStudentsPage() {
                           <div className="text-[11px] text-slate-400">{jr.enrollment_no}</div>
                         </td>
                         <td className="py-3 px-3">
-                          <div>{jr.department_code}</div>
-                          <div className="text-[11px] text-slate-400">{jr.course_name}</div>
+                          <div>{jr.department_code} • {jr.course_name}</div>
+                          {(jr.semester || jr.admission_year) && (
+                            <div className="text-[11px] text-slate-400">
+                              {[jr.semester, jr.admission_year ? `Batch ${jr.admission_year}` : ""].filter(Boolean).join(" • ")}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-3 font-medium text-blue-700">{jr.entered_college_query}</td>
                         <td className="py-3 px-3">

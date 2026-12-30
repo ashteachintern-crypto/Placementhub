@@ -25,6 +25,7 @@ export default function CollegeCompaniesPage() {
   const [data, setData] = useState<any>({ kpis: {}, placementRequests: [], hiringOverview: [], schedules: [] });
   const [loading, setLoading] = useState(true);
   const [detailRequest, setDetailRequest] = useState<any>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [publishScheduleModal, setPublishScheduleModal] = useState<any>(null);
   const [publishAudience, setPublishAudience] = useState("All Eligible Students");
 
@@ -48,10 +49,11 @@ export default function CollegeCompaniesPage() {
     try {
       await apiFetch(`/college/placement-requests/${id}/respond`, {
         method: "POST",
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, rejectionReason: rejectReason || undefined }),
       });
       toast(`Placement request ${action === "Accept" ? "accepted" : "rejected"}!`);
       setDetailRequest(null);
+      setRejectReason("");
       loadData();
     } catch (err: any) {
       toast(err.message || "Action failed", "error");
@@ -94,12 +96,6 @@ export default function CollegeCompaniesPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/college/requests"
-            className="px-4 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            All Requests ({(kpis.pendingRequests ?? 0) + (kpis.pendingStudentRequests ?? 0)} Pending)
-          </Link>
-          <Link
             href="/college/messenger"
             className="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold inline-flex items-center gap-1.5"
           >
@@ -107,17 +103,6 @@ export default function CollegeCompaniesPage() {
           </Link>
         </div>
       </div>
-
-      {kpis.pendingStudentRequests > 0 && (
-        <div className="ph-callout-info px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span>
-            You also have <strong>{kpis.pendingStudentRequests}</strong> pending student join request(s) alongside company placement requests.
-          </span>
-          <Link href="/college/requests" className="font-bold text-[#1D63ED] hover:underline">
-            Review Student &amp; Company Requests →
-          </Link>
-        </div>
-      )}
 
       {/* KPI Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -129,10 +114,13 @@ export default function CollegeCompaniesPage() {
 
       {/* Section 1: Company Placement Requests */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2 font-bold text-slate-900">
             <Briefcase className="w-4 h-4 text-blue-600" />
             Company Placement Requests
+            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
+              {kpis.pendingRequests ?? 0} Pending
+            </span>
           </div>
           <span className="text-xs text-slate-500">Also visible in Messenger with Accept / Reject actions</span>
         </div>
@@ -344,13 +332,26 @@ export default function CollegeCompaniesPage() {
       {/* Placement Request Details Modal (with Accept & Reject at bottom!) */}
       <Modal
         open={Boolean(detailRequest)}
-        onClose={() => setDetailRequest(null)}
+        onClose={() => {
+          setDetailRequest(null);
+          setRejectReason("");
+        }}
         title={detailRequest ? `${detailRequest.company_name} – Placement Request` : ""}
         subtitle={detailRequest ? `Role(s): ${detailRequest.job_title}` : ""}
         footer={
           detailRequest && (
-            <div className="w-full flex items-center justify-between gap-3">
-              <StatusBadge status={detailRequest.status} />
+            <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 flex-1">
+                <StatusBadge status={detailRequest.status} />
+                {detailRequest.status === "Pending" && (
+                  <input
+                    value={rejectReason}
+                    onChange={(e) => setRejectReason(e.target.value)}
+                    placeholder="Optional rejection reason..."
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  />
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 {detailRequest.status === "Pending" && (
                   <>
@@ -369,7 +370,10 @@ export default function CollegeCompaniesPage() {
                   </>
                 )}
                 <button
-                  onClick={() => setDetailRequest(null)}
+                  onClick={() => {
+                    setDetailRequest(null);
+                    setRejectReason("");
+                  }}
                   className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600"
                 >
                   Close
@@ -390,8 +394,10 @@ export default function CollegeCompaniesPage() {
               <div><strong>Branches:</strong> {(detailRequest.eligible_branches || []).join(", ")}</div>
             </div>
             <div>
-              <strong>Description:</strong>
-              <p className="mt-1 text-slate-600">{detailRequest.job_description}</p>
+              <strong>Job Description (JD):</strong>
+              <p className="mt-1 p-3 rounded-xl bg-blue-50/50 border border-blue-100 text-slate-700 whitespace-pre-line">
+                {detailRequest.job_description || "—"}
+              </p>
             </div>
             <div>
               <strong>Selection Rounds:</strong> {(detailRequest.selection_rounds || []).join(" → ")}
