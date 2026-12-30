@@ -66,6 +66,9 @@ export default function CollegeStudentsPage() {
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState("Text");
   const [newSectionTitle, setNewSectionTitle] = useState("");
+  const [manageTab, setManageTab] = useState<"required" | "cv" | "settings">("required");
+  const [removeModalOpen, setRemoveModalOpen] = useState(false);
+  const [removeSearch, setRemoveSearch] = useState("");
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -185,45 +188,37 @@ export default function CollegeStudentsPage() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">College Panel / Student Management</div>
+          <div className="text-xs font-medium text-slate-500">
+            {viewMode === "directory"
+              ? "College Panel / Student Management"
+              : "College Panel / Student Management / Manage Students & CVs"}
+          </div>
           <h1 className="text-2xl font-bold text-slate-900 mt-1">
             {viewMode === "directory" ? "Student Management" : "Manage Students & CVs"}
           </h1>
           <p className="text-sm text-slate-500">
             {viewMode === "directory"
               ? "Manage student records, review join requests (by College Code & CV), and track placement activity."
-              : "Configure required student details and design your college's institutional CV format."}
+              : "Add or remove students, configure required student details, and create a custom institutional CV format."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {data.collegeCode && (
+          {viewMode === "directory" ? (
             <button
-              onClick={() => {
-                navigator.clipboard.writeText(data.collegeCode);
-                toast(`Copied College Code: ${data.collegeCode}`);
-              }}
-              className="px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold inline-flex items-center gap-1.5"
+              onClick={() => setViewMode("cvBuilder")}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm"
             >
-              Code: <span className="font-bold">{data.collegeCode}</span> <Copy className="w-3.5 h-3.5" />
+              <Sliders className="w-4 h-4" /> Manage Students &amp; CVs
+            </button>
+          ) : (
+            <button
+              onClick={() => setViewMode("directory")}
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
+            >
+              ← Back to Student Management
             </button>
           )}
-          <button
-            onClick={() => setViewMode(viewMode === "directory" ? "cvBuilder" : "directory")}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
-          >
-            <Sliders className="w-4 h-4 text-blue-600" />
-            {viewMode === "directory" ? "Manage Required Fields & CV" : "Back to Student Directory"}
-          </button>
-          <button
-            onClick={() => {
-              setBulkMode(false);
-              setAddModalOpen(true);
-            }}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
-          >
-            <UserPlus className="w-4 h-4" /> Add Student
-          </button>
         </div>
       </div>
 
@@ -440,37 +435,101 @@ export default function CollegeStudentsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button
               onClick={() => {
-                setBulkMode(true);
+                setBulkMode(false);
                 setAddModalOpen(true);
               }}
               className="p-4 rounded-2xl bg-white border border-slate-200 shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
             >
               <span className="p-3 rounded-xl bg-blue-50 text-blue-600"><UserPlus className="w-5 h-5" /></span>
               <div>
-                <div className="font-bold text-sm text-slate-900">Add Students (Manual / Bulk)</div>
-                <div className="text-xs text-slate-500">Add new students to your college</div>
+                <div className="font-bold text-sm text-slate-900">Add Students</div>
+                <div className="text-xs text-slate-500">Add new students to the system (manual or bulk upload)</div>
               </div>
             </button>
             <button
-              onClick={() => setViewMode("directory")}
+              onClick={() => setRemoveModalOpen(true)}
               className="p-4 rounded-2xl bg-white border border-slate-200 shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
             >
               <span className="p-3 rounded-xl bg-rose-50 text-rose-600"><UserMinus className="w-5 h-5" /></span>
               <div>
                 <div className="font-bold text-sm text-slate-900">Remove Students</div>
-                <div className="text-xs text-slate-500">Manage {studentsList.length} enrolled students</div>
+                <div className="text-xs text-slate-500">Remove existing students from the college ({studentsList.length})</div>
               </div>
             </button>
-            <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-center gap-3.5">
+            <button
+              onClick={() => setManageTab("cv")}
+              className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 hover:border-blue-400 text-left flex items-center gap-3.5"
+            >
               <span className="p-3 rounded-xl bg-blue-600 text-white"><FileText className="w-5 h-5" /></span>
               <div>
-                <div className="font-bold text-sm text-slate-900">Institutional CV Format</div>
-                <div className="text-xs text-slate-600">Synced live to student My CV builder</div>
+                <div className="font-bold text-sm text-slate-900">Create Institutional CV</div>
+                <div className="text-xs text-slate-600">Design and manage your college&apos;s CV format for students</div>
               </div>
-            </div>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* 3 Sub-Tabs matching college.pdf Page 16 */}
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { key: "required", label: "Required Details" },
+                { key: "cv", label: "Institutional CV Builder" },
+                { key: "settings", label: "Settings & College Code" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setManageTab(t.key)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
+                  manageTab === t.key
+                    ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {manageTab === "settings" ? (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4 max-w-2xl">
+              <h3 className="font-bold text-slate-900">Student Registration &amp; College Code Settings</h3>
+              <p className="text-xs text-slate-500">
+                Share this unique generated College Code with your students so they can connect to your college via{" "}
+                <strong>College / Institute</strong>.
+              </p>
+              <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Generated College Code</div>
+                  <div className="text-2xl font-extrabold tracking-widest text-slate-900 mt-1">{data.collegeCode}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(data.collegeCode);
+                      toast(`Copied College Code: ${data.collegeCode}`);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-blue-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="w-4 h-4" /> Copy Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", { method: "POST" });
+                      setData((prev: any) => ({ ...prev, collegeCode: res.college.college_code }));
+                      toast(`Regenerated College Code: ${res.college.college_code}`);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                  >
+                    Regenerate Code
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Required Student Details */}
             <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
               <div className="flex items-center justify-between">
@@ -623,8 +682,44 @@ export default function CollegeStudentsPage() {
               </div>
             </div>
           </div>
+          )}
         </div>
       )}
+
+      {/* Remove Students Modal */}
+      <Modal
+        open={removeModalOpen}
+        onClose={() => setRemoveModalOpen(false)}
+        title="Remove Students from College"
+        subtitle="Select enrolled students to remove from your college roster."
+      >
+        <div className="space-y-3 text-xs">
+          <input
+            value={removeSearch}
+            onChange={(e) => setRemoveSearch(e.target.value)}
+            placeholder="Search by student name or roll number..."
+            className="w-full px-3 py-2 rounded-lg border border-slate-200"
+          />
+          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+            {studentsList
+              .filter((s: any) => `${s.full_name} ${s.enrollment_no}`.toLowerCase().includes(removeSearch.toLowerCase()))
+              .map((s: any) => (
+                <div key={s.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-slate-900">{s.full_name}</div>
+                    <div className="text-[11px] text-slate-500">{s.enrollment_no} • {s.department_code}</div>
+                  </div>
+                  <button
+                    onClick={() => handleRemoveStudent(s.id)}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold inline-flex items-center gap-1"
+                  >
+                    <UserMinus className="w-3.5 h-3.5" /> Remove
+                  </button>
+                </div>
+              ))}
+          </div>
+        </div>
+      </Modal>
 
       {/* Add Student Modal (Manual or Bulk) */}
       <Modal
