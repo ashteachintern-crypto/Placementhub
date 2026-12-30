@@ -5,6 +5,41 @@ import { AuthedRequest, requireAuth } from "../middleware/auth";
 const router = Router();
 router.use(requireAuth);
 
+let callSchemaPromise: Promise<void> | null = null;
+async function ensureCallSchema() {
+  if (!callSchemaPromise) {
+    callSchemaPromise = (async () => {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS call_sessions (
+          id SERIAL PRIMARY KEY,
+          conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+          caller_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          call_type VARCHAR(20) NOT NULL CHECK (call_type IN ('video', 'voice')),
+          status VARCHAR(20) NOT NULL DEFAULT 'ringing' CHECK (status IN ('ringing', 'active', 'ended', 'declined')),
+          offer_sdp JSONB,
+          answer_sdp JSONB,
+          caller_candidates JSONB NOT NULL DEFAULT '[]'::jsonb,
+          callee_candidates JSONB NOT NULL DEFAULT '[]'::jsonb,
+          started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          answered_at TIMESTAMPTZ,
+          ended_at TIMESTAMPTZ
+        )
+      `);
+      await pool.query(
+        `ALTER TABLE messages ADD COLUMN IF NOT EXISTS related_call_id INTEGER REFERENCES call_sessions(id) ON DELETE SET NULL`
+      );
+      await pool.query(`ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_message_type_check`);
+      await pool.query(
+        `ALTER TABLE messages ADD CONSTRAINT messages_message_type_check CHECK (message_type IN ('text', 'attachment', 'placement_request', 'college_join_request', 'meeting_invite', 'call'))`
+      );
+    })().catch((err) => {
+      callSchemaPromise = null;
+      throw err;
+    });
+  }
+  return callSchemaPromise;
+}
+
 // GET /api/messenger/conversations
 router.get("/conversations", async (req: AuthedRequest, res: Response) => {
   try {
@@ -182,6 +217,7 @@ router.post("/conversations", async (req: AuthedRequest, res: Response) => {
 // GET /api/messenger/conversations/:id/messages
 router.get("/conversations/:id/messages", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureCallSchema();
     const convId = Number(req.params.id);
     const userId = req.user!.userId;
 
@@ -230,7 +266,16 @@ router.get("/conversations/:id/messages", async (req: AuthedRequest, res: Respon
                 'cvAttached', cjr.cv_attached,
                 'cvFileName', cjr.cv_file_name,
                 'status', cjr.status
-              ) ELSE NULL END AS join_request
+              ) ELSE NULL END AS join_request,
+              CASE WHEN cs.id IS NOT NULL THEN jsonb_build_object(
+                'id', cs.id,
+                'callType', cs.call_type,
+                'status', cs.status,
+                'callerUserId', cs.caller_user_id,
+                'startedAt', cs.started_at,
+                'answeredAt', cs.answered_at,
+                'endedAt', cs.ended_at
+              ) ELSE NULL END AS call_session
        FROM messages m
        JOIN users u ON u.id = m.sender_user_id
        LEFT JOIN colleges col ON col.user_id = u.id
@@ -238,6 +283,7 @@ router.get("/conversations/:id/messages", async (req: AuthedRequest, res: Respon
        LEFT JOIN placement_requests pr ON pr.id = m.related_placement_request_id
        LEFT JOIN companies pr_comp ON pr_comp.id = pr.company_id
        LEFT JOIN college_join_requests cjr ON cjr.id = m.related_join_request_id
+       LEFT JOIN call_sessions cs ON cs.id = m.related_call_id
        WHERE m.conversation_id = $1
          AND ($2::timestamptz IS NULL OR m.created_at > $2::timestamptz)
        ORDER BY m.created_at ASC, m.id ASC`,
@@ -345,6 +391,247 @@ router.post("/requests/:requestId/respond", async (req: AuthedRequest, res: Resp
   } catch (err) {
     console.error("Messenger placement request respond error:", err);
     return res.status(500).json({ error: "Failed to respond to request" });
+  }
+});
+
+// GET /api/messenger/calls/incoming
+router.get("/calls/incoming", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureCallSchema();
+    const userId = req.user!.userId;
+    const q = await pool.query(
+      `SELECT cs.*,
+              u.role AS caller_role,
+              COALESCE(col.college_name, comp.company_name, u.full_name) AS caller_name
+       FROM call_sessions cs
+       JOIN conversation_participants cp ON cp.conversation_id = cs.conversation_id AND cp.user_id = $1
+       JOIN users u ON u.id = cs.caller_user_id
+       LEFT JOIN colleges col ON col.user_id = u.id
+       LEFT JOIN companies comp ON comp.user_id = u.id
+       WHERE cs.caller_user_id != $1
+         AND cs.status = 'ringing'
+         AND cs.started_at > NOW() - INTERVAL '2 minutes'
+         AND COALESCE(cp.is_blocked, false) = false
+       ORDER BY cs.started_at DESC
+       LIMIT 1`,
+      [userId]
+    );
+    return res.json({ incomingCall: q.rows[0] || null });
+  } catch (err) {
+    console.error("Incoming call check error:", err);
+    return res.status(500).json({ error: "Failed to check incoming calls" });
+  }
+});
+
+// POST /api/messenger/conversations/:id/calls (Start Video or Voice call inside Messenger)
+router.post("/conversations/:id/calls", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureCallSchema();
+    const convId = Number(req.params.id);
+    const userId = req.user!.userId;
+    const { callType, offerSdp } = req.body as { callType: "video" | "voice"; offerSdp?: any };
+    const safeType = callType === "voice" ? "voice" : "video";
+
+    const cpRes = await pool.query(
+      "SELECT * FROM conversation_participants WHERE conversation_id = $1 AND user_id = $2",
+      [convId, userId]
+    );
+    if (cpRes.rows.length === 0) return res.status(403).json({ error: "Not a participant" });
+    if (cpRes.rows[0].is_blocked) return res.status(403).json({ error: "Conversation is blocked" });
+
+    // Close any stale ringing calls on this thread
+    await pool.query(
+      `UPDATE call_sessions SET status = 'ended', ended_at = NOW()
+       WHERE conversation_id = $1 AND status = 'ringing' AND started_at < NOW() - INTERVAL '2 minutes'`,
+      [convId]
+    );
+
+    const insCall = await pool.query(
+      `INSERT INTO call_sessions (conversation_id, caller_user_id, call_type, status, offer_sdp)
+       VALUES ($1, $2, $3, 'ringing', $4::jsonb) RETURNING *`,
+      [convId, userId, safeType, offerSdp ? JSON.stringify(offerSdp) : null]
+    );
+    const call = insCall.rows[0];
+
+    const label = safeType === "video" ? "Video Call" : "Voice Call";
+    await pool.query(
+      `INSERT INTO messages (conversation_id, sender_user_id, message_type, content, related_call_id)
+       VALUES ($1, $2, 'call', $3, $4)`,
+      [convId, userId, `Started a ${label}`, call.id]
+    );
+
+    // Notify other participants so they can jump straight into this thread/call
+    const others = await pool.query(
+      `SELECT cp.user_id, u.role
+       FROM conversation_participants cp
+       JOIN users u ON u.id = cp.user_id
+       WHERE cp.conversation_id = $1 AND cp.user_id != $2`,
+      [convId, userId]
+    );
+    const callerDisplay = req.user!.fullName || "Participant";
+    for (const o of others.rows) {
+      const linkUrl =
+        o.role === "college"
+          ? `/college/messenger?conversationId=${convId}`
+          : o.role === "company"
+          ? `/company/messenger?conversationId=${convId}`
+          : `/student/messages?conversationId=${convId}`;
+      await pool.query(
+        `INSERT INTO notifications (user_id, title, message, category, link_url)
+         VALUES ($1, $2, $3, 'messenger', $4)`,
+        [o.user_id, `Incoming ${label}`, `${callerDisplay} started a ${label} in Messenger.`, linkUrl]
+      );
+    }
+
+    return res.status(201).json({ call });
+  } catch (err) {
+    console.error("Start call error:", err);
+    return res.status(500).json({ error: "Failed to start call" });
+  }
+});
+
+// GET /api/messenger/calls/:callId
+router.get("/calls/:callId", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureCallSchema();
+    const callId = Number(req.params.callId);
+    const userId = req.user!.userId;
+
+    const q = await pool.query(
+      `SELECT cs.*,
+              u.role AS caller_role,
+              COALESCE(col.college_name, comp.company_name, u.full_name) AS caller_name
+       FROM call_sessions cs
+       JOIN conversation_participants cp ON cp.conversation_id = cs.conversation_id AND cp.user_id = $2
+       JOIN users u ON u.id = cs.caller_user_id
+       LEFT JOIN colleges col ON col.user_id = u.id
+       LEFT JOIN companies comp ON comp.user_id = u.id
+       WHERE cs.id = $1`,
+      [callId, userId]
+    );
+    if (q.rows.length === 0) return res.status(404).json({ error: "Call not found" });
+    return res.json({ call: q.rows[0] });
+  } catch (err) {
+    console.error("Get call error:", err);
+    return res.status(500).json({ error: "Failed to load call session" });
+  }
+});
+
+// POST /api/messenger/calls/:callId/signal
+router.post("/calls/:callId/signal", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureCallSchema();
+    const callId = Number(req.params.callId);
+    const userId = req.user!.userId;
+    const { offerSdp, answerSdp, candidate, role, action } = req.body as {
+      offerSdp?: any;
+      answerSdp?: any;
+      candidate?: any;
+      role?: "caller" | "callee";
+      action?: "answer";
+    };
+
+    const access = await pool.query(
+      `SELECT cs.id, cs.conversation_id FROM call_sessions cs
+       JOIN conversation_participants cp ON cp.conversation_id = cs.conversation_id AND cp.user_id = $2
+       WHERE cs.id = $1`,
+      [callId, userId]
+    );
+    if (access.rows.length === 0) return res.status(403).json({ error: "Access denied" });
+
+    if (offerSdp) {
+      await pool.query(`UPDATE call_sessions SET offer_sdp = $2::jsonb WHERE id = $1`, [
+        callId,
+        JSON.stringify(offerSdp),
+      ]);
+    }
+    if (answerSdp) {
+      await pool.query(
+        `UPDATE call_sessions
+         SET answer_sdp = $2::jsonb,
+             status = 'active',
+             answered_at = COALESCE(answered_at, NOW())
+         WHERE id = $1`,
+        [callId, JSON.stringify(answerSdp)]
+      );
+    } else if (action === "answer") {
+      await pool.query(
+        `UPDATE call_sessions
+         SET status = 'active',
+             answered_at = COALESCE(answered_at, NOW())
+         WHERE id = $1 AND status = 'ringing'`,
+        [callId]
+      );
+    }
+    if (candidate) {
+      const colName = role === "callee" ? "callee_candidates" : "caller_candidates";
+      await pool.query(
+        `UPDATE call_sessions
+         SET ${colName} = COALESCE(${colName}, '[]'::jsonb) || jsonb_build_array($2::jsonb)
+         WHERE id = $1`,
+        [callId, JSON.stringify(candidate)]
+      );
+    }
+
+    const updated = await pool.query(`SELECT * FROM call_sessions WHERE id = $1`, [callId]);
+    return res.json({ call: updated.rows[0] });
+  } catch (err) {
+    console.error("Call signal error:", err);
+    return res.status(500).json({ error: "Failed to exchange call signal" });
+  }
+});
+
+// POST /api/messenger/calls/:callId/end
+router.post("/calls/:callId/end", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureCallSchema();
+    const callId = Number(req.params.callId);
+    const userId = req.user!.userId;
+    const { status, durationSeconds } = req.body as {
+      status?: "ended" | "declined";
+      durationSeconds?: number;
+    };
+    const nextStatus = status === "declined" ? "declined" : "ended";
+
+    const access = await pool.query(
+      `SELECT cs.* FROM call_sessions cs
+       JOIN conversation_participants cp ON cp.conversation_id = cs.conversation_id AND cp.user_id = $2
+       WHERE cs.id = $1`,
+      [callId, userId]
+    );
+    if (access.rows.length === 0) return res.status(404).json({ error: "Call not found" });
+    const prev = access.rows[0];
+
+    const upd = await pool.query(
+      `UPDATE call_sessions
+       SET status = $2,
+           ended_at = COALESCE(ended_at, NOW())
+       WHERE id = $1 RETURNING *`,
+      [callId, nextStatus]
+    );
+
+    if (prev.status === "ringing" || prev.status === "active") {
+      const secs = Math.max(0, Number(durationSeconds) || 0);
+      const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+      const ss = String(secs % 60).padStart(2, "0");
+      const label = prev.call_type === "video" ? "Video Call" : "Voice Call";
+      const summary =
+        nextStatus === "declined"
+          ? `${label} declined`
+          : secs > 0
+          ? `${label} ended • ${mm}:${ss}`
+          : `${label} ended`;
+      await pool.query(
+        `INSERT INTO messages (conversation_id, sender_user_id, message_type, content, related_call_id)
+         VALUES ($1, $2, 'call', $3, $4)`,
+        [prev.conversation_id, userId, summary, callId]
+      );
+    }
+
+    return res.json({ call: upd.rows[0] });
+  } catch (err) {
+    console.error("End call error:", err);
+    return res.status(500).json({ error: "Failed to end call" });
   }
 });
 

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   MessageSquare,
   Search,
@@ -9,6 +8,9 @@ import {
   Users,
   Video,
   Phone,
+  PhoneIncoming,
+  PhoneOff,
+  PhoneCall,
   Info,
   Send,
   Paperclip,
@@ -26,6 +28,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useAuth, UserRole } from "@/lib/auth-context";
 import { Modal, StatusBadge, CollegeGateCard, useToast } from "@/components/ui";
+import { ActiveMessengerCall, CallOverlay } from "./CallOverlay";
 
 export function MessengerWorkspace({ role }: { role: UserRole }) {
   const { user } = useAuth();
@@ -47,6 +50,11 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
   const [contacts, setContacts] = useState<any[]>([]);
   const [selectedContactIds, setSelectedContactIds] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
+
+  const [activeCall, setActiveCall] = useState<ActiveMessengerCall | null>(null);
+  const [callMinimized, setCallMinimized] = useState(false);
+  const [incomingCall, setIncomingCall] = useState<any>(null);
+  const [startingCall, setStartingCall] = useState(false);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -97,6 +105,30 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
   useEffect(() => {
     if (activeId) loadMessages(activeId);
   }, [activeId, loadMessages]);
+
+  // Poll for incoming Voice / Video calls
+  useEffect(() => {
+    if (!user || !connected) return;
+    let alive = true;
+    const checkIncoming = async () => {
+      try {
+        const res = await apiFetch<{ incomingCall: any }>("/messenger/calls/incoming");
+        if (!alive) return;
+        const inc = res.incomingCall;
+        if (inc && inc.id !== activeCall?.id) {
+          setIncomingCall(inc);
+        } else if (!inc) {
+          setIncomingCall(null);
+        }
+      } catch {}
+    };
+    checkIncoming();
+    const timer = window.setInterval(checkIncoming, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [user, connected, activeCall?.id]);
 
   const filteredConversations = useMemo(() => {
     return conversations.filter((c) => {
@@ -228,6 +260,85 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
     }
   };
 
+  const startCall = async (callType: "video" | "voice") => {
+    if (!activeId || !activeConv) return;
+    if (activeConv.is_blocked) {
+      toast("Unblock this conversation to start a call.", "error");
+      return;
+    }
+    if (activeCall) {
+      setCallMinimized(false);
+      toast("You already have an active call open.", "info");
+      return;
+    }
+    setStartingCall(true);
+    try {
+      const res = await apiFetch<{ call: any }>(`/messenger/conversations/${activeId}/calls`, {
+        method: "POST",
+        body: JSON.stringify({ callType }),
+      });
+      setActiveCall({
+        id: res.call.id,
+        conversationId: activeId,
+        callType,
+        status: res.call.status,
+        peerName: activeConv.display_name || activeConv.title || "Contact",
+        peerRole: activeConv.peer_role || "participant",
+        isCaller: true,
+      });
+      setCallMinimized(false);
+      await loadMessages(activeId);
+      await loadConversations();
+    } catch (err: any) {
+      toast(err.message || `Failed to start ${callType} call`, "error");
+    } finally {
+      setStartingCall(false);
+    }
+  };
+
+  const acceptIncomingCall = (inc: any) => {
+    setIncomingCall(null);
+    setActiveId(inc.conversation_id);
+    setActiveCall({
+      id: inc.id,
+      conversationId: inc.conversation_id,
+      callType: inc.call_type === "voice" ? "voice" : "video",
+      status: inc.status,
+      peerName: inc.caller_name || "Incoming Caller",
+      peerRole: inc.caller_role || "participant",
+      isCaller: false,
+    });
+    setCallMinimized(false);
+  };
+
+  const declineIncomingCall = async (inc: any) => {
+    setIncomingCall(null);
+    try {
+      await apiFetch(`/messenger/calls/${inc.id}/end`, {
+        method: "POST",
+        body: JSON.stringify({ status: "declined" }),
+      });
+      if (activeId === inc.conversation_id) {
+        await loadMessages(inc.conversation_id);
+      }
+      await loadConversations();
+    } catch {}
+  };
+
+  const joinCallFromMessage = (cs: any) => {
+    if (!activeConv || activeCall) return;
+    setActiveCall({
+      id: cs.id,
+      conversationId: activeConv.id,
+      callType: cs.callType === "voice" ? "voice" : "video",
+      status: cs.status,
+      peerName: activeConv.display_name || activeConv.title || "Contact",
+      peerRole: activeConv.peer_role || "participant",
+      isCaller: cs.callerUserId === user?.id,
+    });
+    setCallMinimized(false);
+  };
+
   const panelTitle = role === "student" ? "Messages" : "Messenger";
   const breadcrumb =
     role === "college"
@@ -257,6 +368,46 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
         <CollegeGateCard latestJoinRequest={latestJoinRequest} featureLabel="direct messaging with your college admin" />
       ) : (
         <>
+          {/* Incoming Ringing Call Alert */}
+          {incomingCall && (!activeCall || activeCall.id !== incomingCall.id) && (
+            <div className="rounded-2xl bg-gradient-to-r from-[#0C2346] to-[#1D63ED] text-white p-4 shadow-md flex flex-wrap items-center justify-between gap-4 border border-blue-400/30">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 flex items-center justify-center animate-pulse">
+                  {incomingCall.call_type === "video" ? (
+                    <Video className="w-5 h-5" />
+                  ) : (
+                    <PhoneIncoming className="w-5 h-5" />
+                  )}
+                </span>
+                <div>
+                  <div className="text-sm font-bold">
+                    Incoming {incomingCall.call_type === "video" ? "Video Call" : "Voice Call"} — {incomingCall.caller_name}
+                  </div>
+                  <div className="text-xs text-blue-100 capitalize">
+                    {incomingCall.caller_role || "Participant"} is calling you in Messenger
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => acceptIncomingCall(incomingCall)}
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  {incomingCall.call_type === "video" ? <Video className="w-4 h-4" /> : <PhoneIncoming className="w-4 h-4" />}
+                  Accept Call
+                </button>
+                <button
+                  type="button"
+                  onClick={() => declineIncomingCall(incomingCall)}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <PhoneOff className="w-4 h-4" /> Decline
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* 3-Pane Chat Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
         {/* Left Conversation List */}
@@ -376,24 +527,58 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-500">
-                  <Link
-                    href={role === "college" ? "/college/meetings" : role === "company" ? "/company/meetings" : "/student/meetings"}
-                    title="Start or Join Meeting"
-                    className="p-2 rounded-lg hover:bg-slate-100 hover:text-blue-600"
+                  <button
+                    type="button"
+                    disabled={startingCall}
+                    onClick={() => startCall("video")}
+                    title="Start Video Call"
+                    className={`p-2 rounded-lg transition ${
+                      activeCall?.callType === "video" && activeCall.conversationId === activeConv.id
+                        ? "bg-blue-600 text-white"
+                        : "hover:bg-blue-50 hover:text-blue-600"
+                    }`}
                   >
                     <Video className="w-4 h-4" />
-                  </Link>
-                  <button className="p-2 rounded-lg hover:bg-slate-100">
+                  </button>
+                  <button
+                    type="button"
+                    disabled={startingCall}
+                    onClick={() => startCall("voice")}
+                    title="Start Voice Call"
+                    className={`p-2 rounded-lg transition ${
+                      activeCall?.callType === "voice" && activeCall.conversationId === activeConv.id
+                        ? "bg-emerald-600 text-white"
+                        : "hover:bg-emerald-50 hover:text-emerald-600"
+                    }`}
+                  >
                     <Phone className="w-4 h-4" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setShowInfo((v) => !v)}
+                    title="Conversation Info"
                     className={`p-2 rounded-lg ${showInfo ? "bg-blue-50 text-blue-600" : "hover:bg-slate-100"}`}
                   >
                     <Info className="w-4 h-4" />
                   </button>
                 </div>
               </div>
+
+              {/* Active Video / Voice Call Stage inside Messenger */}
+              {activeCall && (
+                <CallOverlay
+                  call={activeCall}
+                  minimized={callMinimized}
+                  onToggleMinimize={() => setCallMinimized((v) => !v)}
+                  onClose={() => {
+                    const closedConv = activeCall.conversationId;
+                    setActiveCall(null);
+                    setCallMinimized(false);
+                    if (activeId === closedConv) loadMessages(closedConv);
+                    loadConversations();
+                  }}
+                />
+              )}
 
               {/* Messages Feed */}
               <div className="flex-1 p-5 space-y-4 overflow-y-auto max-h-[460px]">
@@ -403,7 +588,49 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                   /* Special Placement Request Card inside Messenger (college.pdf Page 2!) */
                   if (m.message_type === "placement_request" && m.placement_request) {
                     const pr = m.placement_request;
+                    /* Call Session Card inside Messenger */
+                  if (m.message_type === "call") {
+                    const cs = m.call_session;
+                    const isJoinable = cs && (cs.status === "ringing" || cs.status === "active") && !activeCall;
+                    const isVideo = cs?.callType === "video" || String(m.content || "").toLowerCase().includes("video");
                     return (
+                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                        <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D6E4FF] shadow-sm p-3.5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                isVideo ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600"
+                              }`}
+                            >
+                              {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">{m.content}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {m.sender_display_name} •{" "}
+                                {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              </div>
+                            </div>
+                          </div>
+                          {isJoinable ? (
+                            <button
+                              type="button"
+                              onClick={() => joinCallFromMessage(cs)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
+                            >
+                              Join
+                            </button>
+                          ) : cs?.status ? (
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
+                              {cs.status}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
                       <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
                         <div className="max-w-md w-full bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
                           <div className="px-4 py-2.5 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between">
@@ -449,7 +676,49 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                   /* Special Student Join Request Card inside Messenger */
                   if (m.message_type === "college_join_request" && m.join_request) {
                     const jr = m.join_request;
+                    /* Call Session Card inside Messenger */
+                  if (m.message_type === "call") {
+                    const cs = m.call_session;
+                    const isJoinable = cs && (cs.status === "ringing" || cs.status === "active") && !activeCall;
+                    const isVideo = cs?.callType === "video" || String(m.content || "").toLowerCase().includes("video");
                     return (
+                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                        <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D6E4FF] shadow-sm p-3.5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                isVideo ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600"
+                              }`}
+                            >
+                              {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">{m.content}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {m.sender_display_name} •{" "}
+                                {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              </div>
+                            </div>
+                          </div>
+                          {isJoinable ? (
+                            <button
+                              type="button"
+                              onClick={() => joinCallFromMessage(cs)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
+                            >
+                              Join
+                            </button>
+                          ) : cs?.status ? (
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
+                              {cs.status}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
                       <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
                         <div className="max-w-md w-full bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
                           <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
@@ -483,6 +752,48 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                               </button>
                             </div>
                           )}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  /* Call Session Card inside Messenger */
+                  if (m.message_type === "call") {
+                    const cs = m.call_session;
+                    const isJoinable = cs && (cs.status === "ringing" || cs.status === "active") && !activeCall;
+                    const isVideo = cs?.callType === "video" || String(m.content || "").toLowerCase().includes("video");
+                    return (
+                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                        <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D6E4FF] shadow-sm p-3.5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                isVideo ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600"
+                              }`}
+                            >
+                              {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">{m.content}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {m.sender_display_name} •{" "}
+                                {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              </div>
+                            </div>
+                          </div>
+                          {isJoinable ? (
+                            <button
+                              type="button"
+                              onClick={() => joinCallFromMessage(cs)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
+                            >
+                              Join
+                            </button>
+                          ) : cs?.status ? (
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
+                              {cs.status}
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                     );

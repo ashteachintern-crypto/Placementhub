@@ -284,13 +284,14 @@ CREATE TABLE IF NOT EXISTS messages (
   id SERIAL PRIMARY KEY,
   conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   sender_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  message_type VARCHAR(40) NOT NULL DEFAULT 'text' CHECK (message_type IN ('text', 'attachment', 'placement_request', 'college_join_request', 'meeting_invite')),
+  message_type VARCHAR(40) NOT NULL DEFAULT 'text' CHECK (message_type IN ('text', 'attachment', 'placement_request', 'college_join_request', 'meeting_invite', 'call')),
   content TEXT NOT NULL,
   attachment_name VARCHAR(255),
   attachment_size VARCHAR(60),
   attachment_url TEXT,
   related_placement_request_id INTEGER REFERENCES placement_requests(id) ON DELETE SET NULL,
   related_join_request_id INTEGER REFERENCES college_join_requests(id) ON DELETE SET NULL,
+  related_call_id INTEGER,
   is_starred BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -400,6 +401,25 @@ CREATE TABLE IF NOT EXISTS notifications (
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS call_sessions (
+  id SERIAL PRIMARY KEY,
+  conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  caller_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  call_type VARCHAR(20) NOT NULL CHECK (call_type IN ('video', 'voice')),
+  status VARCHAR(20) NOT NULL DEFAULT 'ringing' CHECK (status IN ('ringing', 'active', 'ended', 'declined')),
+  offer_sdp JSONB,
+  answer_sdp JSONB,
+  caller_candidates JSONB NOT NULL DEFAULT '[]'::jsonb,
+  callee_candidates JSONB NOT NULL DEFAULT '[]'::jsonb,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  answered_at TIMESTAMPTZ,
+  ended_at TIMESTAMPTZ
+);
+
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS related_call_id INTEGER REFERENCES call_sessions(id) ON DELETE SET NULL;
+ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_message_type_check;
+ALTER TABLE messages ADD CONSTRAINT messages_message_type_check CHECK (message_type IN ('text', 'attachment', 'placement_request', 'college_join_request', 'meeting_invite', 'call'));
 
 CREATE INDEX IF NOT EXISTS idx_students_college ON students(college_id);
 CREATE INDEX IF NOT EXISTS idx_applications_company ON applications(company_id);
