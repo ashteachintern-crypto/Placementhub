@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   Send,
@@ -17,13 +18,16 @@ import {
   X,
   AlertCircle,
   CheckSquare,
+  MessageSquare,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { KpiCard, Modal, PaginationBar, StatusBadge, useToast } from "@/components/ui";
 
 export default function CompanyCollegesPage() {
+  const router = useRouter();
   const { toast } = useToast();
   const [data, setData] = useState<any>({ colleges: [], counts: {}, requests: [] });
+  const [openingChatId, setOpeningChatId] = useState<number | null>(null);
   const [tab, setTab] = useState("All");
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState("All");
@@ -120,6 +124,25 @@ export default function CompanyCollegesPage() {
     setPackageCtc((prev) => prev || "₹6.0 LPA");
     setJobDescription("");
     setRequestMode(true);
+  };
+
+  const openMessengerWithCollege = async (college: any) => {
+    if (!college?.user_id) {
+      router.push("/company/messenger");
+      return;
+    }
+    setOpeningChatId(college.id);
+    try {
+      const res = await apiFetch<{ conversationId: number }>("/messenger/conversations", {
+        method: "POST",
+        body: JSON.stringify({ participantUserIds: [college.user_id], isGroup: false }),
+      });
+      router.push(`/company/messenger?conversationId=${res.conversationId}`);
+    } catch {
+      router.push("/company/messenger");
+    } finally {
+      setOpeningChatId(null);
+    }
   };
 
   const toggleCollegeSelection = (id: number) => {
@@ -824,36 +847,20 @@ export default function CompanyCollegesPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {c.request_status ? (
-                    <>
-                      <StatusBadge
-                        status={
-                          c.request_status === "Accepted"
-                            ? "Request Accepted"
-                            : c.request_status === "Pending"
-                            ? "Request Sent"
-                            : "Request Rejected"
-                        }
-                      />
-                      <button
-                        onClick={() => openSendRequest([c.id])}
-                        className="px-3 py-1.5 rounded-lg border border-[#D6E4FF] text-[#1D63ED] hover:bg-[#EDF4FF] text-xs font-semibold"
-                      >
-                        Send Another
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => openSendRequest([c.id])}
-                      className="ph-btn-primary px-3.5 py-2 text-xs"
-                    >
-                      <Send className="w-3.5 h-3.5" /> Send Placement Request
-                    </button>
-                  )}
+                <div className="flex flex-row lg:flex-col items-stretch gap-2 lg:w-44 shrink-0">
                   <button
+                    type="button"
+                    disabled={openingChatId === c.id}
+                    onClick={() => openMessengerWithCollege(c)}
+                    className="ph-btn-primary px-4 py-2 text-xs justify-center"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    {openingChatId === c.id ? "Opening..." : "Messenger"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setDetailCollege(c)}
-                    className="ph-btn-secondary px-3 py-2 text-xs"
+                    className="ph-btn-secondary px-4 py-2 text-xs justify-center"
                   >
                     <Eye className="w-3.5 h-3.5" /> View Details
                   </button>
@@ -906,6 +913,28 @@ export default function CompanyCollegesPage() {
         onClose={() => setDetailCollege(null)}
         title={detailCollege?.college_name || "College Details"}
         subtitle={detailCollege ? `${detailCollege.college_code} • ${detailCollege.city}, ${detailCollege.state}` : ""}
+        footer={
+          detailCollege && (
+            <div className="w-full flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={openingChatId === detailCollege.id}
+                onClick={() => openMessengerWithCollege(detailCollege)}
+                className="ph-btn-primary px-4 py-2 text-xs"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                {openingChatId === detailCollege.id ? "Opening..." : "Open in Messenger"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDetailCollege(null)}
+                className="ph-btn-secondary px-4 py-2 text-xs"
+              >
+                Close
+              </button>
+            </div>
+          )
+        }
       >
         {detailCollege && (
           <div className="space-y-3 text-xs text-slate-700">

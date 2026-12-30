@@ -59,11 +59,18 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
       setLatestJoinRequest(res.latestJoinRequest || null);
       const list = res.conversations || [];
       setConversations(list);
+      const paramConvId =
+        typeof window !== "undefined"
+          ? Number(new URLSearchParams(window.location.search).get("conversationId"))
+          : 0;
       const visible = list.filter((c) => {
         if (role === "college") return c.peer_role === "company" || c.peer_role === "student" || c.is_group;
         return true;
       });
-      setActiveId((prev) => prev || visible[0]?.id || list[0]?.id || null);
+      setActiveId((prev) => {
+        if (paramConvId && list.some((c) => c.id === paramConvId)) return paramConvId;
+        return prev || visible[0]?.id || list[0]?.id || null;
+      });
     } catch (err: any) {
       toast(err.message || "Failed to load conversations", "error");
     } finally {
