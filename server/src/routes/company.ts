@@ -121,7 +121,7 @@ router.get("/colleges", async (req: AuthedRequest, res: Response) => {
   }
 });
 
-// POST /api/company/placement-requests (Send or Save as Draft; posts to Messenger automatically when Pending!)
+// POST /api/company/placement-requests (Send to one, many, or all colleges; posts to Messenger automatically when Pending!)
 router.post("/placement-requests", async (req: AuthedRequest, res: Response) => {
   const client = await pool.connect();
   try {
@@ -129,6 +129,8 @@ router.post("/placement-requests", async (req: AuthedRequest, res: Response) => 
     const senderUserId = req.user!.userId;
     const {
       collegeId,
+      collegeIds,
+      sendToAll,
       jobTitle,
       jobType,
       numOpenings,
@@ -148,93 +150,118 @@ router.post("/placement-requests", async (req: AuthedRequest, res: Response) => 
       isDraft,
     } = req.body;
 
-    if (!collegeId || !jobTitle || !packageCtc) {
-      return res.status(400).json({ error: "College, Job Title, and Package (CTC) are required" });
+    let targetIds: number[] = [];
+    if (sendToAll) {
+      const allCols = await client.query("SELECT id FROM colleges ORDER BY id ASC");
+      targetIds = allCols.rows.map((r) => Number(r.id));
+    } else {
+      const rawIds = [
+        ...(Array.isArray(collegeIds) ? collegeIds : []),
+        ...(collegeId ? [collegeId] : []),
+      ];
+      targetIds = Array.from(new Set(rawIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)));
+    }
+
+    if (targetIds.length === 0 || !String(jobTitle || "").trim() || !String(packageCtc || "").trim()) {
+      return res.status(400).json({ error: "Select at least one college and fill Job Title and Package (CTC)" });
+    }
+
+    if (!isDraft && !String(jobDescription || "").trim()) {
+      return res.status(400).json({ error: "Job Description (JD) is required before sending the placement request" });
     }
 
     const numericMatch = String(packageCtc).match(/(\d+(?:\.\d+)?)/);
     const numericLpa = numericMatch ? Number(numericMatch[1]) : 6.0;
     const status = isDraft ? "Draft" : "Pending";
 
+    const compRes = await client.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
+    const compName = compRes.rows[0]?.company_name || "Company";
+
     await client.query("BEGIN");
-    const prRes = await client.query(
-      `INSERT INTO placement_requests (
-        company_id, college_id, job_title, job_type, num_openings, hiring_mode,
-        job_description, package_ctc, package_numeric_lpa, employment_type,
-        eligible_branches, min_qualifications, passing_years, min_cgpa, required_skills,
-        application_start_date, application_end_date, tentative_hiring_dates, selection_rounds, status
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
-      [
-        companyId,
-        Number(collegeId),
-        jobTitle,
-        jobType || "Full-Time",
-        Number(numOpenings) || 10,
-        hiringMode || "On-Campus & Online",
-        jobDescription || "",
-        packageCtc,
-        numericLpa,
-        employmentType || "Permanent",
-        eligibleBranches || ["CSE", "IT", "ECE"],
-        minQualifications || "B.Tech, B.E., MCA",
-        passingYears || [2026],
-        Number(minCgpa) || 6.0,
-        requiredSkills || [],
-        applicationStartDate || null,
-        applicationEndDate || null,
-        tentativeHiringDates || "",
-        selectionRounds || ["Online Test", "Technical", "HR"],
-        status,
-      ]
-    );
-    const pr = prRes.rows[0];
+    const createdRequests: any[] = [];
 
-    // If submitted (not Draft), post Placement Request card to Messenger & notify College!
-    if (status === "Pending") {
-      const colUser = await client.query("SELECT user_id, college_name FROM colleges WHERE id = $1", [collegeId]);
-      const compRes = await client.query("SELECT company_name FROM companies WHERE id = $1", [companyId]);
-      const colUserId = colUser.rows[0]?.user_id;
-      const compName = compRes.rows[0]?.company_name || "Company";
+    for (const targetCollegeId of targetIds) {
+      const prRes = await client.query(
+        `INSERT INTO placement_requests (
+          company_id, college_id, job_title, job_type, num_openings, hiring_mode,
+          job_description, package_ctc, package_numeric_lpa, employment_type,
+          eligible_branches, min_qualifications, passing_years, min_cgpa, required_skills,
+          application_start_date, application_end_date, tentative_hiring_dates, selection_rounds, status
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+        [
+          companyId,
+          targetCollegeId,
+          jobTitle,
+          jobType || "Full-Time",
+          Number(numOpenings) || 10,
+          hiringMode || "On-Campus & Online",
+          String(jobDescription || "").trim(),
+          packageCtc,
+          numericLpa,
+          employmentType || "Permanent",
+          eligibleBranches || ["CSE", "IT", "ECE"],
+          minQualifications || "B.Tech, B.E., MCA",
+          passingYears || [2026],
+          Number(minCgpa) || 6.0,
+          requiredSkills || [],
+          applicationStartDate || null,
+          applicationEndDate || null,
+          tentativeHiringDates || "",
+          selectionRounds || ["Online Test", "Technical", "HR"],
+          status,
+        ]
+      );
+      const pr = prRes.rows[0];
+      createdRequests.push(pr);
 
-      if (colUserId) {
-        // Find or create direct conversation between company user and college user
-        const convQ = await client.query(
-          `SELECT c.id FROM conversations c
-           JOIN conversation_participants cp1 ON cp1.conversation_id = c.id AND cp1.user_id = $1
-           JOIN conversation_participants cp2 ON cp2.conversation_id = c.id AND cp2.user_id = $2
-           WHERE c.is_group = false LIMIT 1`,
-          [senderUserId, colUserId]
-        );
-        let convId: number;
-        if (convQ.rows.length > 0) {
-          convId = convQ.rows[0].id;
-        } else {
-          const newConv = await client.query(
-            `INSERT INTO conversations (is_group, group_type) VALUES (false, 'direct') RETURNING id`
+      // If submitted (not Draft), post Placement Request card to Messenger & notify each College!
+      if (status === "Pending") {
+        const colUser = await client.query("SELECT user_id, college_name FROM colleges WHERE id = $1", [targetCollegeId]);
+        const colUserId = colUser.rows[0]?.user_id;
+
+        if (colUserId) {
+          const convQ = await client.query(
+            `SELECT c.id FROM conversations c
+             JOIN conversation_participants cp1 ON cp1.conversation_id = c.id AND cp1.user_id = $1
+             JOIN conversation_participants cp2 ON cp2.conversation_id = c.id AND cp2.user_id = $2
+             WHERE c.is_group = false LIMIT 1`,
+            [senderUserId, colUserId]
           );
-          convId = newConv.rows[0].id;
+          let convId: number;
+          if (convQ.rows.length > 0) {
+            convId = convQ.rows[0].id;
+          } else {
+            const newConv = await client.query(
+              `INSERT INTO conversations (is_group, group_type) VALUES (false, 'direct') RETURNING id`
+            );
+            convId = newConv.rows[0].id;
+            await client.query(
+              `INSERT INTO conversation_participants (conversation_id, user_id) VALUES ($1, $2), ($1, $3)`,
+              [convId, senderUserId, colUserId]
+            );
+          }
+
           await client.query(
-            `INSERT INTO conversation_participants (conversation_id, user_id) VALUES ($1, $2), ($1, $3)`,
-            [convId, senderUserId, colUserId]
+            `INSERT INTO messages (conversation_id, sender_user_id, message_type, content, related_placement_request_id)
+             VALUES ($1, $2, 'placement_request', $3, $4)`,
+            [convId, senderUserId, `Sent a Placement Request for ${jobTitle} (${packageCtc})`, pr.id]
+          );
+
+          await client.query(
+            `INSERT INTO notifications (user_id, title, message, category, link_url)
+             VALUES ($1, 'New Placement Request', $2, 'request', '/college/companies')`,
+            [colUserId, `${compName} sent a placement request for ${jobTitle} (${packageCtc}).`]
           );
         }
-
-        await client.query(
-          `INSERT INTO messages (conversation_id, sender_user_id, message_type, content, related_placement_request_id)
-           VALUES ($1, $2, 'placement_request', $3, $4)`,
-          [convId, senderUserId, `Sent a Placement Request for ${jobTitle} (${packageCtc})`, pr.id]
-        );
-
-        await client.query(
-          `INSERT INTO notifications (user_id, title, message, category, link_url)
-           VALUES ($1, 'New Placement Request', $2, 'request', '/college/companies')`,
-          [colUserId, `${compName} sent a placement request for ${jobTitle} (${packageCtc}).`]
-        );
       }
     }
 
     await client.query("COMMIT");
-    return res.status(201).json({ placementRequest: pr });
+    return res.status(201).json({
+      count: createdRequests.length,
+      placementRequests: createdRequests,
+      placementRequest: createdRequests[0],
+    });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("Create placement request error:", err);
