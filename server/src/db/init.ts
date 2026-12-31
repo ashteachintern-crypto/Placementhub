@@ -31,9 +31,15 @@ const DEMO_USER_EMAILS = [
 ];
 
 export async function runSchema() {
-  const localSchema = path.join(__dirname, "schema.sql");
-  const fallbackSchema = path.join(process.cwd(), "src", "db", "schema.sql");
-  const schemaPath = fs.existsSync(localSchema) ? localSchema : fallbackSchema;
+  const candidates = [
+    path.join(__dirname, "schema.sql"),
+    path.join(process.cwd(), "server", "src", "db", "schema.sql"),
+    path.join(process.cwd(), "src", "db", "schema.sql"),
+  ];
+  const schemaPath = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!schemaPath) {
+    throw new Error(`Unable to locate schema.sql. Checked: ${candidates.join(", ")}`);
+  }
   const sql = fs.readFileSync(schemaPath, "utf8");
   await pool.query(sql);
 }

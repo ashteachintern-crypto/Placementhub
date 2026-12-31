@@ -1,29 +1,26 @@
-# Free Zero-Card Deployment Guide (Vercel + Render + Neon)
+# Free Zero-Card Deployment Guide (All-in-One Vercel + Neon Postgres)
 
-Deploy **Placement Hub** with **\$0** and **no credit card required** using **Neon** (PostgreSQL), **Render** (Node.js + Express API), and **Vercel** (Next.js + custom `domain.com` + SSL).
+Deploy **Placement Hub** with **\$0** and **no credit card required** using **Vercel (Fluid Compute)** for both the Next.js frontend and `/api/*` Express backend, connected to **Neon Postgres**.
+
+## Architecture
+- **Frontend & Backend (`/api/*`)**: Single Next.js deployment on Vercel (`src/app/api/[[...slug]]/route.ts` wrapping the Express API in `server/src/app.ts`) running on Node.js with Vercel Fluid Compute.
+- **Database**: Neon Serverless PostgreSQL (`DATABASE_URL` / `DATABASE_URL_POOLED`). On first API request, `ensureDbInitialized()` automatically creates all tables from `server/src/db/schema.sql`.
 
 ## Step 1: PostgreSQL Database on Neon (Free, No Card)
-1. Sign up/in at https://console.neon.tech (use GitHub sign-in).
-2. Create a new project named `placementhub`.
-3. Copy the **Connection String** (`postgresql://...?sslmode=require`).
+- **Option A (Recommended — Vercel Marketplace):** In your Vercel project dashboard, open **Integrations → Neon** (or run `vercel install neon`) and connect it to all environments (`production`, `preview`, `development`). Vercel automatically injects `DATABASE_URL`.
+- **Option B (Direct Neon Console):** Sign up/in at https://console.neon.tech, create a project named `placementhub`, and copy the pooled **Connection String** (`postgresql://...?sslmode=require`).
 
-## Step 2: Express Backend (`server/`) on Render (Free, No Card)
-1. Sign in at https://dashboard.render.com with GitHub.
-2. Click **New +** → **Blueprint** (or **Web Service**) and select **`ashteachintern-crypto/Placementhub`**.
-   - Render detects `render.yaml` automatically (`rootDir: server`, `plan: free`, `healthCheckPath: /api/health`).
-3. Paste your Neon **Connection String** into `DATABASE_URL` when prompted.
-4. Deploy and copy the **public HTTPS URL** under the service name in the Render dashboard. Use the URL assigned to your service, including any suffix.
-   - On first startup, `AUTO_SEED_DB=true` automatically creates all 20 PostgreSQL tables and seeds demo data.
-   - Open `/api/health` on that URL. Check that the JSON includes `"status":"ok"` and `"service":"placement-hub-api"` before connecting the frontend.
+## Step 2: Configure Environment Variables on Vercel
+In **Vercel Project Settings → Environment Variables** (or via CLI / `vercel env add`):
+- `DATABASE_URL` = your Neon PostgreSQL connection string (already set automatically if connected via Vercel Marketplace Neon).
+- `JWT_SECRET` = a long random secret string used to sign login JWT tokens.
 
-## Step 3: Next.js Frontend + Custom Domain on Vercel (Hobby Free, No Card)
-The existing production site `placementhub-peach.vercel.app` defaults to `https://placementhub-api-95rv.onrender.com` in `next.config.ts`. Set `BACKEND_URL` to override this default or to configure another deployment. Preview builds need their own API address.
+## Step 3: Deploy & Verify
+1. Connect **`ashteachintern-crypto/Placementhub`** in Vercel and push to `main` (or run `vercel --prod`).
+2. Open `/api/health` on your Vercel URL (e.g. `https://placementhub-peach.vercel.app/api/health`).
+   - Confirm `"status": "ok"`, `"service": "placement-hub-api"`, and `"databaseConfigured": true`.
+3. Register a college, company, or student account cleanly through the UI to verify live PostgreSQL persistence.
 
-1. Sign in at https://vercel.com with GitHub and import **`ashteachintern-crypto/Placementhub`** (or deploy via `vercel --prod`).
-2. Set the **Production** environment variables in the Vercel project.
-   - `BACKEND_URL` = the verified public Render URL from Step 2, without `/api/health`. Keep database credentials on Render.
-   - `NEXT_PUBLIC_API_URL` = `/api`
-3. Deploy or redeploy after any URL change. Next.js builds the API rewrites at deployment time. Open `/api/health` on the Vercel domain and confirm it returns the same service name. Test a demo login to check the database connection.
-4. Connect your custom **`domain.com`**:
-   - Go to **Project Settings → Domains** → Add `domain.com` (and `www.domain.com`).
-   - Add the **A** (`76.76.21.21` or value shown by Vercel) and **CNAME** (`cname.vercel-dns.com`) records in your domain registrar's DNS settings. Vercel provisions free HTTPS/SSL automatically.
+## Step 4: Connect a Custom Domain (Optional)
+1. Go to **Project Settings → Domains** and add your domain (`domain.com` and `www.domain.com`).
+2. Configure the DNS **A** and **CNAME** records shown in Vercel. HTTPS/SSL is provisioned automatically.
