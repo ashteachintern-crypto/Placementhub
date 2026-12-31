@@ -447,69 +447,69 @@ export default function CompanyTalentPoolPage() {
         <>
           {/* Header */}
           <div>
-            <div className="text-xs font-medium text-slate-500">
+            <div className="ph-breadcrumb">
               Company Panel / Resume Bank / Talent Pool
             </div>
             <div className="flex items-center gap-2.5 mt-1">
-              <FileText className="w-6 h-6 text-[#1D63ED]" />
-              <h1 className="text-2xl font-bold text-[#0F172A]">Resume Bank / Talent Pool</h1>
+              <FileText className="w-6 h-6 text-[#0756D9]" />
+              <h1 className="ph-page-title">Resume Bank / Talent Pool</h1>
             </div>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="text-[14px] font-normal text-[#64748B] mt-1">
               Search, filter and manage candidate resumes from partner colleges.
             </p>
           </div>
 
-          {/* 4 Tinted KPI Cards */}
+          {/* 4 Uniform Statistic Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-[#D6E4FF] bg-[#F4F8FF] px-4 py-3.5 shadow-card flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#E8F1FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+            <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-4 py-4 min-h-[84px] shadow-card flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-[10px] bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xl font-bold text-[#0F172A] leading-tight">
+                <div className="text-[22px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">
                   {kpis.totalResumes ?? 0}
                 </div>
-                <div className="text-xs font-medium text-slate-600 truncate">Total Resumes</div>
+                <div className="text-[12px] sm:text-[13px] font-medium text-[#64748B] leading-snug mt-0.5">Total Resumes</div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#CBEFD8] bg-[#F2FBF5] px-4 py-3.5 shadow-card flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0">
+            <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-4 py-4 min-h-[84px] shadow-card flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-[10px] bg-emerald-50 text-[#16A34A] flex items-center justify-center shrink-0">
                 <UserCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xl font-bold text-[#0F172A] leading-tight">
+                <div className="text-[22px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">
                   {kpis.eligibleCandidates ?? 0}
                 </div>
-                <div className="text-xs font-medium text-slate-600 truncate">
+                <div className="text-[12px] sm:text-[13px] font-medium text-[#64748B] leading-snug mt-0.5">
                   Eligible Candidates
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#CFE3FF] bg-[#F0F7FF] px-4 py-3.5 shadow-card flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#DBEAFE] text-[#1D63ED] flex items-center justify-center shrink-0">
+            <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-4 py-4 min-h-[84px] shadow-card flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-[10px] bg-[#E8F0FE] text-[#2563EB] flex items-center justify-center shrink-0">
                 <Briefcase className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xl font-bold text-[#0F172A] leading-tight">
+                <div className="text-[22px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">
                   {kpis.partnerColleges ?? 0}
                 </div>
-                <div className="text-xs font-medium text-slate-600 truncate">
+                <div className="text-[12px] sm:text-[13px] font-medium text-[#64748B] leading-snug mt-0.5">
                   Partner Colleges
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E5D7FE] bg-[#F7F3FF] px-4 py-3.5 shadow-card flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shrink-0">
+            <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-4 py-4 min-h-[84px] shadow-card flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-[10px] bg-violet-50 text-[#7C3AED] flex items-center justify-center shrink-0">
                 <Layers className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xl font-bold text-[#0F172A] leading-tight">
+                <div className="text-[22px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">
                   {kpis.programsCount ?? 0}
                 </div>
-                <div className="text-xs font-medium text-slate-600 truncate">
+                <div className="text-[12px] sm:text-[13px] font-medium text-[#64748B] leading-snug mt-0.5">
                   Programs / Branches
                 </div>
               </div>
@@ -517,41 +517,41 @@ export default function CompanyTalentPoolPage() {
           </div>
 
           {/* Filter Candidates Card */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-5 space-y-4">
+          <div className="ph-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A]">
-                <Filter className="w-4 h-4 text-[#1D63ED]" /> Filter Candidates
+              <div className="flex items-center gap-2 ph-card-title">
+                <Filter className="w-4 h-4 text-[#0756D9]" /> Filter Candidates
               </div>
 
               <div className="flex items-center gap-2 relative" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
                   onClick={() => setSavedMenuOpen((v) => !v)}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5"
+                  className="ph-btn-secondary px-3.5 py-1.5 text-[13px]"
                 >
-                  <Bookmark className="w-3.5 h-3.5 text-[#1D63ED]" />
+                  <Bookmark className="w-3.5 h-3.5 text-[#0756D9]" />
                   Save Filter ({savedFilters.length})
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#0756D9]" />
                 </button>
 
                 {savedMenuOpen && (
-                  <div className="absolute right-28 top-9 z-30 w-64 rounded-xl bg-white border border-[#E2E8F0] shadow-lg p-2 space-y-1 text-xs">
+                  <div className="absolute right-28 top-9 z-30 w-64 rounded-[12px] bg-white border border-[#D8E3F0] shadow-lg p-2 space-y-1 text-[13px]">
                     <button
                       type="button"
                       onClick={handleSaveFilter}
-                      className="w-full px-3 py-2 rounded-lg bg-[#EDF4FF] hover:bg-blue-100 text-[#1D63ED] font-semibold flex items-center gap-1.5"
+                      className="w-full px-3 py-2 rounded-[8px] bg-[#DCEBFC] hover:bg-[#BFD7F8] text-[#0756D9] font-semibold flex items-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" /> Save Current Filter
                     </button>
                     {savedFilters.length === 0 ? (
-                      <div className="px-3 py-2 text-slate-400">No saved presets yet.</div>
+                      <div className="px-3 py-2 text-[#64748B]">No saved presets yet.</div>
                     ) : (
                       savedFilters.map((sf) => (
                         <button
                           key={sf.id}
                           type="button"
                           onClick={() => applySavedFilter(sf)}
-                          className="w-full px-3 py-2 rounded-lg hover:bg-slate-50 text-left font-medium text-[#0F172A] truncate"
+                          className="w-full px-3 py-2 rounded-[8px] hover:bg-[#EAF3FF] text-left font-medium text-[#14233B] truncate"
                         >
                           {sf.filter_name}
                         </button>
@@ -563,19 +563,20 @@ export default function CompanyTalentPoolPage() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5"
+                  className="ph-btn-secondary px-3.5 py-1.5 text-[13px]"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#1D63ED]" /> Reset Filters
+                  <RotateCcw className="w-3.5 h-3.5 text-[#0756D9]" /> Reset Filters
                 </button>
               </div>
             </div>
 
+            <div className="rounded-[12px] bg-[#EDF4FD]/75 border border-[#D8E3F0] p-4 space-y-3">
             {/* Row 1 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[13px]">
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Search by name</label>
+                <label className="ph-label">Search by name</label>
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5" />
                   <input
                     value={keyword}
                     onChange={(e) => {
@@ -583,22 +584,22 @@ export default function CompanyTalentPoolPage() {
                       setPage(1);
                     }}
                     placeholder="Search by name, skill, keyword..."
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-xs"
+                    className="w-full pl-8 pr-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B] placeholder:text-[#64748B]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">College</label>
+                <label className="ph-label">College</label>
                 <div className="relative">
-                  <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Building2 className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                   <select
                     value={collegeFilter}
                     onChange={(e) => {
                       setCollegeFilter(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                    className="w-full pl-8 pr-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                   >
                     <option value="All">All Colleges</option>
                     {uniqueColleges.map((c) => (
@@ -609,16 +610,16 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Branch / Program</label>
+                <label className="ph-label">Branch / Program</label>
                 <div className="relative">
-                  <Layers className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Layers className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                   <select
                     value={branchFilter}
                     onChange={(e) => {
                       setBranchFilter(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                    className="w-full pl-8 pr-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                   >
                     <option value="All">All Branches</option>
                     {uniqueBranches.map((b) => (
@@ -629,16 +630,16 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Passing Year</label>
+                <label className="ph-label">Passing Year</label>
                 <div className="relative">
-                  <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Briefcase className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                   <select
                     value={yearFilter}
                     onChange={(e) => {
                       setYearFilter(e.target.value);
                       setPage(1);
                     }}
-                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                    className="w-full pl-8 pr-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                   >
                     <option value="All">All Years</option>
                     {uniqueYears.map((y) => (
@@ -650,16 +651,16 @@ export default function CompanyTalentPoolPage() {
             </div>
 
             {/* Row 2 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-[13px]">
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">10th Percentage</label>
+                <label className="ph-label">10th Percentage</label>
                 <select
                   value={min10th}
                   onChange={(e) => {
                     setMin10th(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="0">Any</option>
                   <option value="75">≥ 75%</option>
@@ -670,14 +671,14 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">12th Percentage</label>
+                <label className="ph-label">12th Percentage</label>
                 <select
                   value={min12th}
                   onChange={(e) => {
                     setMin12th(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="0">Any</option>
                   <option value="75">≥ 75%</option>
@@ -688,14 +689,14 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Graduation (CGPA / %)</label>
+                <label className="ph-label">Graduation (CGPA / %)</label>
                 <select
                   value={minCgpa}
                   onChange={(e) => {
                     setMinCgpa(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="0">Any</option>
                   <option value="7.0">≥ 7.0 CGPA</option>
@@ -707,14 +708,14 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Experience</label>
+                <label className="ph-label">Experience</label>
                 <select
                   value={minExp}
                   onChange={(e) => {
                     setMinExp(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="0">Any</option>
                   <option value="0.5">≥ 0.5 Years</option>
@@ -725,12 +726,12 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Skills</label>
-                <div className="min-h-[34px] px-2 py-1 rounded-xl border border-[#E2E8F0] bg-white flex flex-wrap items-center gap-1">
+                <label className="ph-label">Skills</label>
+                <div className="min-h-[38px] px-2 py-1 rounded-[8px] border border-[#D8E3F0] bg-white flex flex-wrap items-center gap-1">
                   {selectedSkills.map((sk) => (
                     <span
                       key={sk}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1D63ED] text-white text-[11px] font-medium"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCEBFC] text-[#0756D9] text-[12px] font-medium"
                     >
                       {sk}
                       <button
@@ -740,7 +741,7 @@ export default function CompanyTalentPoolPage() {
                           setPage(1);
                         }}
                         aria-label={`Remove ${sk}`}
-                        className="hover:text-blue-200"
+                        className="hover:text-[#082F63]"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -755,7 +756,7 @@ export default function CompanyTalentPoolPage() {
                         setPage(1);
                       }
                     }}
-                    className="flex-1 min-w-[85px] bg-transparent text-xs text-slate-500 border-none focus:ring-0 py-0.5"
+                    className="flex-1 min-w-[85px] bg-transparent text-[13px] text-[#64748B] border-none focus:shadow-none py-0.5"
                   >
                     <option value="">Add skills...</option>
                     {availableSkills
@@ -769,16 +770,16 @@ export default function CompanyTalentPoolPage() {
             </div>
 
             {/* Row 3 with Apply Filters */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end text-[13px]">
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Package Expectation</label>
+                <label className="ph-label">Package Expectation</label>
                 <select
                   value={pkgFilter}
                   onChange={(e) => {
                     setPkgFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="Any">Any</option>
                   <option value="6 – 10">₹6 – 10 LPA</option>
@@ -789,14 +790,14 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Job Preference</label>
+                <label className="ph-label">Job Preference</label>
                 <select
                   value={jobPrefFilter}
                   onChange={(e) => {
                     setJobPrefFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="Any">Any</option>
                   <option value="Software">Software Engineer</option>
@@ -807,14 +808,14 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Location Preference</label>
+                <label className="ph-label">Location Preference</label>
                 <select
                   value={locPrefFilter}
                   onChange={(e) => {
                     setLocPrefFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="Any">Any</option>
                   <option value="Bengaluru">Bengaluru</option>
@@ -826,14 +827,14 @@ export default function CompanyTalentPoolPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F172A] mb-1">Availability</label>
+                <label className="ph-label">Availability</label>
                 <select
                   value={availFilter}
                   onChange={(e) => {
                     setAvailFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] text-[#14233B]"
                 >
                   <option value="Any">Any</option>
                   <option value="Immediate">Immediate</option>
@@ -850,27 +851,28 @@ export default function CompanyTalentPoolPage() {
                     tableCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
                     toast(`Showing ${filtered.length} matching candidate(s)`);
                   }}
-                  className="w-full ph-btn-primary py-2.5 px-4 text-xs"
+                  className="w-full ph-btn-primary py-2.5 px-4"
                 >
-                  <Filter className="w-3.5 h-3.5" /> Apply Filters
+                  <Filter className="w-4 h-4" /> Apply Filters
                 </button>
               </div>
+            </div>
             </div>
           </div>
 
           {/* Candidates Table Card matching Screen 1 */}
-          <div ref={tableCardRef} className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-5 space-y-4">
+          <div ref={tableCardRef} className="ph-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 font-bold text-base text-[#0F172A]">
-                <Users className="w-5 h-5 text-[#1D63ED]" />
+              <div className="flex items-center gap-2 ph-section-title">
+                <Users className="w-5 h-5 text-[#0756D9]" />
                 <span>Candidates ({filtered.length})</span>
               </div>
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-medium">Sort By:</span>
+              <div className="flex items-center gap-2 text-[13px]">
+                <span className="text-[#64748B] font-medium">Sort By:</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white font-medium text-[#0F172A]"
+                  className="px-3 py-1.5 rounded-[8px] border border-[#D8E3F0] bg-white font-medium text-[#14233B]"
                 >
                   <option value="relevance">Relevance</option>
                   <option value="cgpa">Highest CGPA</option>
@@ -880,39 +882,32 @@ export default function CompanyTalentPoolPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="ph-table-container">
+              <table className="ph-table">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
-                    <th className="py-2.5 px-3 w-8">
+                  <tr>
+                    <th className="py-3 px-3 w-8">
                       <input
                         type="checkbox"
                         checked={paginated.length > 0 && paginated.every((c) => selectedIds.includes(c.id))}
                         onChange={(e) =>
                           setSelectedIds(e.target.checked ? paginated.map((c) => c.id) : [])
                         }
-                        className="rounded border-slate-300 text-[#1D63ED]"
                         aria-label="Select candidates on page"
                       />
                     </th>
-                    <th className="py-2.5 px-2.5">#</th>
-                    <th className="py-2.5 px-3">Candidate Name</th>
-                    <th className="py-2.5 px-3">College</th>
-                    <th className="py-2.5 px-3">Branch</th>
-                    <th className="py-2.5 px-3">CGPA</th>
-                    <th className="py-2.5 px-3">Experience</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3 text-right">Actions</th>
+                    <th>#</th>
+                    <th>Candidate Name</th>
+                    <th>College</th>
+                    <th>Branch</th>
+                    <th>CGPA</th>
+                    <th>Experience</th>
+                    <th>Status</th>
+                    <th className="text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {paginated.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400">
-                        No candidates match your filter criteria. Try clicking Reset Filters.
-                      </td>
-                    </tr>
-                  ) : (
+                <tbody>
+                  {paginated.length > 0 &&
                     paginated.map((c, idx) => {
                       const initials = String(c.full_name || "ST")
                         .split(/\s+/)
@@ -922,7 +917,7 @@ export default function CompanyTalentPoolPage() {
                         .toUpperCase();
 
                       return (
-                        <tr key={c.id} className="hover:bg-slate-50/70">
+                        <tr key={c.id}>
                           <td className="py-3 px-3">
                             <input
                               type="checkbox"
@@ -934,45 +929,44 @@ export default function CompanyTalentPoolPage() {
                                     : [...prev, c.id]
                                 )
                               }
-                              className="rounded border-slate-300 text-[#1D63ED]"
                               aria-label={`Select ${c.full_name}`}
                             />
                           </td>
-                          <td className="py-3 px-2.5 text-slate-500">
+                          <td className="text-[#64748B]">
                             {(page - 1) * pageSize + idx + 1}
                           </td>
-                          <td className="py-3 px-3">
+                          <td>
                             <div className="flex items-center gap-2.5">
-                              <span className="w-7 h-7 rounded-full bg-[#E8F1FF] text-[#1D63ED] text-[10px] font-bold flex items-center justify-center shrink-0">
+                              <span className="w-7 h-7 rounded-full bg-[#DCEBFC] text-[#0756D9] text-[11px] font-bold flex items-center justify-center shrink-0">
                                 {initials}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setReviewCandidateId(c.id)}
-                                className="font-semibold text-[#0F172A] hover:text-[#1D63ED] text-left"
+                                className="font-semibold text-[#14233B] hover:text-[#0756D9] text-left"
                               >
                                 {c.full_name}
                               </button>
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-slate-700">{c.college_name}</td>
-                          <td className="py-3 px-3 text-slate-700">{c.department_code}</td>
-                          <td className="py-3 px-3">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#DCFCE7] text-[#15803D] font-bold">
+                          <td className="text-[#14233B]">{c.college_name}</td>
+                          <td className="text-[#14233B]">{c.department_code}</td>
+                          <td>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#16A34A] text-[12px] font-semibold">
                               {Number(c.cgpa).toFixed(1)}
                             </span>
                           </td>
-                          <td className="py-3 px-3 text-slate-700 whitespace-nowrap">
+                          <td className="text-[#14233B] whitespace-nowrap">
                             {c.experience_years} Years
                           </td>
-                          <td className="py-3 px-3">
+                          <td>
                             <DecisionStatusBadge
                               status={c.decision_status}
                               roundName={c.next_round_name}
                             />
                           </td>
                           <td
-                            className="py-3 px-3 text-right relative"
+                            className="text-right relative"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="inline-flex items-center justify-end gap-1.5">
@@ -981,7 +975,7 @@ export default function CompanyTalentPoolPage() {
                                 type="button"
                                 onClick={() => setReviewCandidateId(c.id)}
                                 title="Review Candidate & Resume"
-                                className="p-1.5 rounded-lg hover:bg-blue-50 text-[#1D63ED]"
+                                className="p-1.5 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#DCEBFC]/50 text-[#0756D9] transition"
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
@@ -991,7 +985,7 @@ export default function CompanyTalentPoolPage() {
                                 type="button"
                                 onClick={() => setEditDecisionCandidate(c)}
                                 title="Edit Decision"
-                                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0F172A]"
+                                className="p-1.5 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#DCEBFC]/50 text-[#0756D9] transition"
                               >
                                 <Pencil className="w-4 h-4" />
                               </button>
@@ -1003,23 +997,23 @@ export default function CompanyTalentPoolPage() {
                                   setOpenRowMenuId(openRowMenuId === c.id ? null : c.id)
                                 }
                                 title="More Options"
-                                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+                                className="p-1.5 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF] text-[#64748B] hover:text-[#0756D9] transition"
                               >
                                 <MoreHorizontal className="w-4 h-4" />
                               </button>
                             </div>
 
                             {openRowMenuId === c.id && (
-                              <div className="absolute right-3 top-10 z-30 w-52 rounded-xl bg-white border border-[#E2E8F0] shadow-lg py-1.5 text-left text-xs">
+                              <div className="absolute right-3 top-10 z-30 w-52 rounded-[12px] bg-white border border-[#D8E3F0] shadow-lg py-1.5 text-left text-[13px]">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setReviewCandidateId(c.id);
                                     setOpenRowMenuId(null);
                                   }}
-                                  className="w-full px-3.5 py-2 hover:bg-slate-50 font-medium text-[#0F172A] flex items-center gap-2"
+                                  className="w-full px-3.5 py-2 hover:bg-[#EAF3FF] font-medium text-[#14233B] flex items-center gap-2"
                                 >
-                                  <Eye className="w-3.5 h-3.5 text-[#1D63ED]" /> Candidate Review
+                                  <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> Candidate Review
                                 </button>
                                 <button
                                   type="button"
@@ -1027,21 +1021,21 @@ export default function CompanyTalentPoolPage() {
                                     setShortlistTargets([c]);
                                     setOpenRowMenuId(null);
                                   }}
-                                  className="w-full px-3.5 py-2 hover:bg-blue-50 font-medium text-[#1D63ED] flex items-center gap-2"
+                                  className="w-full px-3.5 py-2 hover:bg-[#DCEBFC]/50 font-medium text-[#0756D9] flex items-center gap-2"
                                 >
                                   <Calendar className="w-3.5 h-3.5" /> Shortlist – Next Round
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => applyDecision([c.id], "Selected")}
-                                  className="w-full px-3.5 py-2 hover:bg-emerald-50 font-medium text-emerald-700 flex items-center gap-2"
+                                  className="w-full px-3.5 py-2 hover:bg-emerald-50 font-medium text-[#16A34A] flex items-center gap-2"
                                 >
                                   <Check className="w-3.5 h-3.5" /> Mark Selected
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => applyDecision([c.id], "Rejected")}
-                                  className="w-full px-3.5 py-2 hover:bg-rose-50 font-medium text-rose-600 flex items-center gap-2"
+                                  className="w-full px-3.5 py-2 hover:bg-red-50 font-medium text-[#DC2626] flex items-center gap-2"
                                 >
                                   <XCircle className="w-3.5 h-3.5" /> Mark Rejected
                                 </button>
@@ -1051,37 +1045,41 @@ export default function CompanyTalentPoolPage() {
                                     setEditDecisionCandidate(c);
                                     setOpenRowMenuId(null);
                                   }}
-                                  className="w-full px-3.5 py-2 hover:bg-slate-50 font-medium text-slate-700 flex items-center gap-2"
+                                  className="w-full px-3.5 py-2 hover:bg-[#EAF3FF] font-medium text-[#14233B] flex items-center gap-2"
                                 >
-                                  <Pencil className="w-3.5 h-3.5" /> Edit Decision
+                                  <Pencil className="w-3.5 h-3.5 text-[#0756D9]" /> Edit Decision
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleContactCandidate(c)}
-                                  className="w-full px-3.5 py-2 hover:bg-slate-50 font-medium text-slate-700 flex items-center gap-2"
+                                  className="w-full px-3.5 py-2 hover:bg-[#EAF3FF] font-medium text-[#14233B] flex items-center gap-2"
                                 >
-                                  <Mail className="w-3.5 h-3.5 text-[#1D63ED]" /> Contact in Messenger
+                                  <Mail className="w-3.5 h-3.5 text-[#0756D9]" /> Contact in Messenger
                                 </button>
                               </div>
                             )}
                           </td>
                         </tr>
                       );
-                    })
-                  )}
+                    })}
                 </tbody>
               </table>
             </div>
 
+            {paginated.length === 0 && (
+              <div className="py-10 px-4 text-center text-sm text-[#64748B] border-t border-[#D8E3F0] bg-white">
+                No candidates match your filter criteria. Try clicking Reset Filters.
+              </div>
+            )}
+
             {/* Bottom Sticky Bulk & Publish Action Bar matching Screen 1 */}
-            <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="pt-3 border-t border-[#D8E3F0] flex flex-wrap items-center justify-between gap-3 text-[13px]">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex items-center gap-2 px-2 py-1.5 cursor-pointer font-semibold text-[#0F172A]">
+                <label className="inline-flex items-center gap-2 px-2 py-1.5 cursor-pointer font-medium text-[#14233B]">
                   <input
                     type="checkbox"
                     checked={allFilteredSelected}
                     onChange={toggleSelectAllFiltered}
-                    className="rounded border-slate-300 text-[#1D63ED]"
                   />
                   <span>Select All ({filtered.length})</span>
                 </label>
@@ -1097,27 +1095,27 @@ export default function CompanyTalentPoolPage() {
                     }
                     setShortlistTargets(targets);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#EDF4FF] hover:border-[#D6E4FF] text-[#0F172A] hover:text-[#1D63ED] font-semibold inline-flex items-center gap-1.5 transition"
+                  className="ph-btn-secondary px-3.5 py-1.5 text-[13px]"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#1D63ED]" /> Shortlist
+                  <FileText className="w-3.5 h-3.5 text-[#0756D9]" /> Shortlist
                 </button>
 
                 <button
                   type="button"
                   disabled={actionBusy}
                   onClick={() => applyDecision(selectedIds, "Selected")}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-emerald-50 hover:border-emerald-200 text-[#0F172A] hover:text-emerald-700 font-semibold inline-flex items-center gap-1.5 transition"
+                  className="px-3.5 py-1.5 rounded-[10px] border border-[#D8E3F0] bg-white hover:bg-emerald-50 hover:border-emerald-200 text-[#14233B] hover:text-[#16A34A] text-[13px] font-semibold inline-flex items-center gap-1.5 transition"
                 >
-                  <Check className="w-3.5 h-3.5 text-emerald-600" /> Select
+                  <Check className="w-3.5 h-3.5 text-[#16A34A]" /> Select
                 </button>
 
                 <button
                   type="button"
                   disabled={actionBusy}
                   onClick={() => applyDecision(selectedIds, "Rejected")}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-rose-50 hover:border-rose-200 text-[#0F172A] hover:text-rose-600 font-semibold inline-flex items-center gap-1.5 transition"
+                  className="px-3.5 py-1.5 rounded-[10px] border border-[#D8E3F0] bg-white hover:bg-red-50 hover:border-red-200 text-[#14233B] hover:text-[#DC2626] text-[13px] font-semibold inline-flex items-center gap-1.5 transition"
                 >
-                  <XCircle className="w-3.5 h-3.5 text-rose-500" /> Reject
+                  <XCircle className="w-3.5 h-3.5 text-[#DC2626]" /> Reject
                 </button>
 
                 <button
@@ -1131,9 +1129,9 @@ export default function CompanyTalentPoolPage() {
                     }
                     setEditDecisionCandidate(firstTarget);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] font-semibold inline-flex items-center gap-1.5 transition"
+                  className="ph-btn-neutral px-3.5 py-1.5 text-[13px]"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-slate-600" /> Edit Status
+                  <Pencil className="w-3.5 h-3.5 text-[#0756D9]" /> Edit Status
                 </button>
               </div>
 
@@ -1142,16 +1140,16 @@ export default function CompanyTalentPoolPage() {
                   type="button"
                   disabled={actionBusy}
                   onClick={handleSaveDraft}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] font-semibold inline-flex items-center gap-1.5 transition"
+                  className="ph-btn-secondary px-3.5 py-1.5 text-[13px]"
                 >
-                  <Bookmark className="w-3.5 h-3.5" /> Save as Draft
+                  <Bookmark className="w-3.5 h-3.5 text-[#0756D9]" /> Save as Draft
                 </button>
 
                 <button
                   type="button"
                   disabled={actionBusy}
                   onClick={() => setPublishModalOpen(true)}
-                  className="ph-btn-primary px-4 py-2 text-xs"
+                  className="ph-btn-primary px-4 py-2 text-[13px]"
                 >
                   <Send className="w-3.5 h-3.5" /> Publish Results
                 </button>

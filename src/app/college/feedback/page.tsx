@@ -66,7 +66,7 @@ function ToggleSwitch({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-        checked ? "bg-[#1D63ED]" : "bg-slate-300"
+        checked ? "bg-[#0756D9]" : "bg-slate-300"
       }`}
     >
       <span
@@ -433,12 +433,12 @@ export default function CollegeFeedbackPage() {
             <div>
               <div className="ph-breadcrumb">College Panel / Feedback</div>
               <div className="flex items-center gap-2.5 mt-1">
-                <span className="p-2 rounded-xl bg-[#EDF4FF] text-[#1D63ED]">
+                <span className="p-2 rounded-xl bg-[#EDF4FD] text-[#0756D9]">
                   <ClipboardCheck className="w-5 h-5" />
                 </span>
                 <h1 className="ph-page-title">Feedback Forms</h1>
               </div>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-[#64748B] mt-1">
                 Create feedback forms, assign them to selected students or companies, and view responses with analytics.
               </p>
             </div>
@@ -447,7 +447,7 @@ export default function CollegeFeedbackPage() {
                 onClick={openDirectFeedbackModal}
                 className="ph-btn-secondary px-3.5 py-2.5 text-xs"
               >
-                <MessageSquarePlus className="w-4 h-4 text-[#1D63ED]" /> Give Direct Feedback
+                <MessageSquarePlus className="w-4 h-4 text-[#0756D9]" /> Give Direct Feedback
               </button>
               <button
                 onClick={startNewForm}
@@ -477,8 +477,8 @@ export default function CollegeFeedbackPage() {
               onClick={() => setListTab("forms")}
               className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
                 listTab === "forms"
-                  ? "bg-[#1D63ED] text-white border-[#1D63ED]"
-                  : "bg-white text-slate-700 border-[#E2E8F0] hover:bg-slate-50"
+                  ? "bg-[#0756D9] text-white border-[#0756D9]"
+                  : "bg-white text-slate-700 border-[#D8E3F0] hover:bg-slate-50"
               }`}
             >
               Feedback Forms ({forms.length})
@@ -487,8 +487,8 @@ export default function CollegeFeedbackPage() {
               onClick={() => setListTab("direct")}
               className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
                 listTab === "direct"
-                  ? "bg-[#1D63ED] text-white border-[#1D63ED]"
-                  : "bg-white text-slate-700 border-[#E2E8F0] hover:bg-slate-50"
+                  ? "bg-[#0756D9] text-white border-[#0756D9]"
+                  : "bg-white text-slate-700 border-[#D8E3F0] hover:bg-slate-50"
               }`}
             >
               Direct Feedback from Companies &amp; College ({directFeedbacks.length})
@@ -508,7 +508,7 @@ export default function CollegeFeedbackPage() {
                       setPage(1);
                     }}
                     placeholder="Search feedback forms..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
                   />
                 </div>
                 <select
@@ -517,7 +517,7 @@ export default function CollegeFeedbackPage() {
                     setTimeFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white"
+                  className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
                 >
                   <option>All Time</option>
                   <option>Last 7 Days</option>
@@ -529,7 +529,7 @@ export default function CollegeFeedbackPage() {
                     setAudienceFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white"
+                  className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
                 >
                   <option value="All">All Audiences</option>
                   <option value="students">Students</option>
@@ -542,7 +542,7 @@ export default function CollegeFeedbackPage() {
                     setCompanyFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white"
+                  className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
                 >
                   <option value="All">All Drives / Companies</option>
                   {companyOptions.map((c) => (
@@ -560,7 +560,7 @@ export default function CollegeFeedbackPage() {
                     setCompanyFilter("All");
                     setPage(1);
                   }}
-                  className="sm:col-span-1 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 inline-flex items-center justify-center gap-1"
+                  className="sm:col-span-1 px-3 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 inline-flex items-center justify-center gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Reset
                 </button>
@@ -569,7 +569,7 @@ export default function CollegeFeedbackPage() {
               {/* Form List Rows matching Image 1 */}
               <div className="space-y-3">
                 {paginatedForms.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-[#E2E8F0] rounded-xl">
+                  <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-[#D8E3F0] rounded-xl">
                     No matching feedback forms found.
                   </div>
                 ) : (
@@ -577,10 +577,10 @@ export default function CollegeFeedbackPage() {
                     <div
                       key={f.id}
                       onClick={() => openAnalytics(f.id)}
-                      className="p-4 rounded-xl border border-[#E2E8F0] hover:border-[#1D63ED] hover:shadow-sm bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative cursor-pointer transition"
+                      className="p-4 rounded-xl border border-[#D8E3F0] hover:border-[#0756D9] hover:shadow-sm bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative cursor-pointer transition"
                     >
                       <div className="flex items-start gap-3.5 max-w-md">
-                        <div className="w-11 h-11 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+                        <div className="w-11 h-11 rounded-xl bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0">
                           {f.target_audience === "companies" ? (
                             <Building2 className="w-5 h-5" />
                           ) : (
@@ -589,12 +589,12 @@ export default function CollegeFeedbackPage() {
                         </div>
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-sm text-[#0F172A]">{f.title}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E8F1FF] text-[#1D63ED] capitalize">
+                            <span className="font-bold text-sm text-[#14233B]">{f.title}</span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DCEBFC] text-[#0756D9] capitalize">
                               {f.target_audience || "students"}
                             </span>
                           </div>
-                          <div className="text-xs text-slate-500 line-clamp-1">{f.description}</div>
+                          <div className="text-xs text-[#64748B] line-clamp-1">{f.description}</div>
                           <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-2">
                             <span>Created: {new Date(f.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
                             <span>|</span>
@@ -612,8 +612,8 @@ export default function CollegeFeedbackPage() {
                       <div className="flex flex-wrap items-center gap-6 text-xs">
                         <div>
                           <div className="text-slate-400 text-[11px]">Assigned</div>
-                          <div className="font-bold text-[#0F172A] inline-flex items-center gap-1 mt-0.5">
-                            <Users className="w-3.5 h-3.5 text-[#1D63ED]" /> {f.assigned_count}
+                          <div className="font-bold text-[#14233B] inline-flex items-center gap-1 mt-0.5">
+                            <Users className="w-3.5 h-3.5 text-[#0756D9]" /> {f.assigned_count}
                           </div>
                         </div>
                         <div>
@@ -625,11 +625,11 @@ export default function CollegeFeedbackPage() {
                         <div className="w-32">
                           <div className="flex justify-between text-[11px] mb-1">
                             <span className="text-slate-400">Response Rate</span>
-                            <span className="font-bold text-[#0F172A]">{f.responseRate}%</span>
+                            <span className="font-bold text-[#14233B]">{f.responseRate}%</span>
                           </div>
                           <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${f.responseRate >= 70 ? "bg-emerald-500" : "bg-[#1D63ED]"}`}
+                              className={`h-full rounded-full ${f.responseRate >= 70 ? "bg-emerald-500" : "bg-[#0756D9]"}`}
                               style={{ width: `${Math.min(100, f.responseRate)}%` }}
                             />
                           </div>
@@ -652,17 +652,17 @@ export default function CollegeFeedbackPage() {
                         <button
                           type="button"
                           onClick={() => setOpenMenuId((prev) => (prev === f.id ? null : f.id))}
-                          className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                          className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-[#EDF4FD] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
                         >
                           Actions <ChevronDown className="w-3.5 h-3.5" />
                         </button>
 
                         {openMenuId === f.id && (
-                          <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-xl border border-[#E2E8F0] shadow-xl py-1.5 z-30 text-xs">
+                          <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-xl border border-[#D8E3F0] shadow-xl py-1.5 z-30 text-xs">
                             <button
                               type="button"
                               onClick={() => openEditForm(f)}
-                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#1D63ED] flex items-center gap-2 font-medium"
+                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0756D9] flex items-center gap-2 font-medium"
                             >
                               <Edit3 className="w-3.5 h-3.5" /> Edit Form
                             </button>
@@ -678,14 +678,14 @@ export default function CollegeFeedbackPage() {
                                 });
                                 setPreviewOpen(true);
                               }}
-                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#1D63ED] flex items-center gap-2 font-medium"
+                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0756D9] flex items-center gap-2 font-medium"
                             >
                               <Eye className="w-3.5 h-3.5" /> Preview Form
                             </button>
                             <button
                               type="button"
                               onClick={() => openAnalytics(f.id)}
-                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#1D63ED] flex items-center gap-2 font-medium"
+                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0756D9] flex items-center gap-2 font-medium"
                             >
                               <BarChart3 className="w-3.5 h-3.5" /> View Analytics
                             </button>
@@ -697,7 +697,7 @@ export default function CollegeFeedbackPage() {
                                 toast("Form duplicated!");
                                 loadForms();
                               }}
-                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#1D63ED] flex items-center gap-2 font-medium"
+                              className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0756D9] flex items-center gap-2 font-medium"
                             >
                               <Copy className="w-3.5 h-3.5" /> Duplicate Form
                             </button>
@@ -731,15 +731,15 @@ export default function CollegeFeedbackPage() {
                 <p className="text-xs text-slate-400 py-8 text-center">No direct feedback entries yet.</p>
               ) : (
                 directFeedbacks.map((df) => (
-                  <div key={df.id} className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-2 text-xs">
+                  <div key={df.id} className="p-4 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] space-y-2 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="font-bold text-[#0F172A]">
+                      <div className="font-bold text-[#14233B]">
                         {df.sender_role === "company"
                           ? `From Company: ${df.sender_company_name}`
                           : `From College → ${df.target_student_name || df.target_company_name || "Audience"}`}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-[#E8F1FF] text-[#1D63ED] font-semibold capitalize">
+                        <span className="px-2 py-0.5 rounded bg-[#DCEBFC] text-[#0756D9] font-semibold capitalize">
                           Target: {df.target_scope}
                           {df.target_student_name ? ` (${df.target_student_name})` : ""}
                         </span>
@@ -749,7 +749,7 @@ export default function CollegeFeedbackPage() {
                         </span>
                       </div>
                     </div>
-                    <p className="text-slate-700 bg-white p-3 rounded-lg border border-[#E2E8F0]">{df.comments}</p>
+                    <p className="text-slate-700 bg-white p-3 rounded-lg border border-[#D8E3F0]">{df.comments}</p>
                     {Array.isArray(df.areas) && df.areas.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {df.areas.map((a: string) => (
@@ -774,10 +774,10 @@ export default function CollegeFeedbackPage() {
             <div>
               <div className="ph-breadcrumb">Feedback / Create Feedback Form</div>
               <div className="flex items-center gap-2 mt-1">
-                <Star className="w-6 h-6 text-[#1D63ED]" />
+                <Star className="w-6 h-6 text-[#0756D9]" />
                 <h1 className="ph-page-title">Feedback Form Builder</h1>
               </div>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-[#64748B] mt-1">
                 Create a custom feedback form for selected audience (Students or Companies).
               </p>
             </div>
@@ -790,7 +790,7 @@ export default function CollegeFeedbackPage() {
                   setPreviewFormSnapshot(null);
                   setPreviewOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl border border-[#D6E4FF] text-[#1D63ED] bg-white hover:bg-[#EDF4FF] text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+                className="px-4 py-2 rounded-xl border border-[#D8E3F0] text-[#0756D9] bg-white hover:bg-[#EDF4FD] text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
               >
                 <Eye className="w-4 h-4" /> Live Preview
               </button>
@@ -803,7 +803,7 @@ export default function CollegeFeedbackPage() {
             <div className="lg:col-span-8 ph-card p-5 space-y-4">
               {/* Top Form Title + Description with Blue Document Icon */}
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-11 h-11 rounded-xl bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0 mt-0.5">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="flex-1 space-y-2">
@@ -811,30 +811,30 @@ export default function CollegeFeedbackPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Feedback form title"
-                    className="w-full text-base sm:text-lg font-bold text-[#0F172A] px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white"
+                    className="w-full text-base sm:text-lg font-bold text-[#14233B] px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] focus:bg-white"
                   />
                   <textarea
                     rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Form description..."
-                    className="w-full text-xs text-slate-600 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white"
+                    className="w-full text-xs text-slate-600 px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] focus:bg-white"
                   />
                 </div>
               </div>
 
               {/* Who will fill this feedback form? * */}
-              <div className="px-4 py-3 rounded-xl bg-[#EDF4FF] border border-[#D6E4FF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
-                  <Users className="w-4 h-4 text-[#1D63ED]" />
+              <div className="px-4 py-3 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#14233B]">
+                  <Users className="w-4 h-4 text-[#0756D9]" />
                   Who will fill this feedback form? <span className="text-rose-500">*</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { key: "students", label: "Students", icon: <GraduationCap className="w-4 h-4 text-[#1D63ED]" /> },
-                      { key: "companies", label: "Companies", icon: <Building2 className="w-4 h-4 text-[#1D63ED]" /> },
-                      { key: "both", label: "Both", icon: <Users className="w-4 h-4 text-[#1D63ED]" /> },
+                      { key: "students", label: "Students", icon: <GraduationCap className="w-4 h-4 text-[#0756D9]" /> },
+                      { key: "companies", label: "Companies", icon: <Building2 className="w-4 h-4 text-[#0756D9]" /> },
+                      { key: "both", label: "Both", icon: <Users className="w-4 h-4 text-[#0756D9]" /> },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -843,18 +843,18 @@ export default function CollegeFeedbackPage() {
                       onClick={() => setTargetAudience(opt.key)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-2 transition ${
                         targetAudience === opt.key
-                          ? "bg-white border-[#1D63ED] text-[#1D63ED] shadow-sm ring-1 ring-[#1D63ED]"
-                          : "bg-white/80 border-[#E2E8F0] text-slate-600 hover:bg-white"
+                          ? "bg-white border-[#0756D9] text-[#0756D9] shadow-sm ring-1 ring-[#0756D9]"
+                          : "bg-white/80 border-[#D8E3F0] text-slate-600 hover:bg-white"
                       }`}
                     >
                       {opt.icon}
                       {opt.label}
                       <span
                         className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
-                          targetAudience === opt.key ? "border-[#1D63ED]" : "border-slate-300"
+                          targetAudience === opt.key ? "border-[#0756D9]" : "border-slate-300"
                         }`}
                       >
-                        {targetAudience === opt.key && <span className="w-2 h-2 rounded-full bg-[#1D63ED]" />}
+                        {targetAudience === opt.key && <span className="w-2 h-2 rounded-full bg-[#0756D9]" />}
                       </span>
                     </button>
                   ))}
@@ -868,12 +868,12 @@ export default function CollegeFeedbackPage() {
                   return (
                     <div
                       key={q.id}
-                      className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-2.5 hover:border-blue-200 transition"
+                      className="rounded-xl border border-[#D8E3F0] bg-white p-4 space-y-2.5 hover:border-[#BFD7F8] transition"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
                           <GripVertical className="w-4 h-4 text-slate-300 shrink-0" />
-                          <span className="w-6 h-6 rounded-md bg-[#1D63ED] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-6 h-6 rounded-md bg-[#0756D9] text-white text-xs font-bold flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
                           <input
@@ -883,7 +883,7 @@ export default function CollegeFeedbackPage() {
                                 questions.map((item, i) => (i === idx ? { ...item, text: e.target.value } : item))
                               )
                             }
-                            className="flex-1 min-w-0 text-xs sm:text-sm font-semibold text-[#0F172A] px-2.5 py-1.5 rounded-lg border border-transparent hover:border-[#E2E8F0] focus:border-[#1D63ED]"
+                            className="flex-1 min-w-0 text-xs sm:text-sm font-semibold text-[#14233B] px-2.5 py-1.5 rounded-lg border border-transparent hover:border-[#D8E3F0] focus:border-[#0756D9]"
                           />
                         </div>
 
@@ -907,7 +907,7 @@ export default function CollegeFeedbackPage() {
                                 )
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-xs bg-white font-medium text-slate-700"
+                            className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] text-xs bg-white font-medium text-slate-700"
                           >
                             <option value="multiple_choice">Multiple Choice</option>
                             <option value="checkboxes">Checkboxes</option>
@@ -919,7 +919,7 @@ export default function CollegeFeedbackPage() {
                             type="button"
                             onClick={() => duplicateQuestion(q)}
                             title="Duplicate question"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D63ED] hover:bg-[#EDF4FF]"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#0756D9] hover:bg-[#EDF4FD]"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -930,8 +930,8 @@ export default function CollegeFeedbackPage() {
                               title="Edit options"
                               className={`p-1.5 rounded-lg transition ${
                                 isEditingOpts
-                                  ? "bg-[#EDF4FF] text-[#1D63ED]"
-                                  : "text-slate-400 hover:text-[#1D63ED] hover:bg-[#EDF4FF]"
+                                  ? "bg-[#EDF4FD] text-[#0756D9]"
+                                  : "text-slate-400 hover:text-[#0756D9] hover:bg-[#EDF4FD]"
                               }`}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -964,7 +964,7 @@ export default function CollegeFeedbackPage() {
                                       questions.map((item, i) => (i === idx ? { ...item, options: nextOpts } : item))
                                     );
                                   }}
-                                  className="px-2.5 py-1 rounded-lg border border-[#D6E4FF] text-xs w-32 bg-white"
+                                  className="px-2.5 py-1 rounded-lg border border-[#D8E3F0] text-xs w-32 bg-white"
                                 />
                               ))}
                               <button
@@ -975,7 +975,7 @@ export default function CollegeFeedbackPage() {
                                     questions.map((item, i) => (i === idx ? { ...item, options: nextOpts } : item))
                                   );
                                 }}
-                                className="px-2.5 py-1 rounded-lg border border-dashed border-[#1D63ED]/40 text-[#1D63ED] text-xs font-semibold"
+                                className="px-2.5 py-1 rounded-lg border border-dashed border-[#0756D9]/40 text-[#0756D9] text-xs font-semibold"
                               >
                                 + Option
                               </button>
@@ -998,7 +998,7 @@ export default function CollegeFeedbackPage() {
                       )}
 
                       {q.type === "rating" && (
-                        <div className="pl-12 flex items-center gap-2 text-xs text-slate-500">
+                        <div className="pl-12 flex items-center gap-2 text-xs text-[#64748B]">
                           <span className="text-base tracking-wider">
                             <span className="text-amber-400">★★★★</span>
                             <span className="text-slate-300">★</span>
@@ -1009,7 +1009,7 @@ export default function CollegeFeedbackPage() {
 
                       {q.type === "long_answer" && (
                         <div className="pl-12">
-                          <div className="px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-slate-400">
+                          <div className="px-3.5 py-2.5 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] text-xs text-slate-400">
                             Enter a detailed response...
                           </div>
                         </div>
@@ -1020,20 +1020,20 @@ export default function CollegeFeedbackPage() {
               </div>
 
               {/* Bottom Bar inside Left Sheet matching Image 2 */}
-              <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-3 border-t border-[#D8E3F0] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={addQuestion}
-                    className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-[#EDF4FD] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-4 h-4" /> Add Question
                   </button>
-                  <span className="text-xs text-slate-500 font-medium">Question Type:</span>
+                  <span className="text-xs text-[#64748B] font-medium">Question Type:</span>
                   <select
                     value={newQuestionType}
                     onChange={(e) => setNewQuestionType(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white font-medium text-slate-700"
+                    className="px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white font-medium text-slate-700"
                   >
                     <option value="multiple_choice">Multiple Choice</option>
                     <option value="checkboxes">Checkboxes</option>
@@ -1046,7 +1046,7 @@ export default function CollegeFeedbackPage() {
                   <button
                     type="button"
                     onClick={() => saveOrPublishForm("Draft")}
-                    className="px-4 py-2 rounded-xl bg-[#EDF4FF] hover:bg-[#D6E4FF] border border-[#D6E4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-[#EDF4FD] hover:bg-[#D8E3F0] border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <Save className="w-4 h-4" /> Save Draft
                   </button>
@@ -1063,18 +1063,18 @@ export default function CollegeFeedbackPage() {
 
             {/* RIGHT SIDE: Form Settings Card matching Image 2 */}
             <div className="lg:col-span-4 ph-card p-5 space-y-5 h-fit">
-              <div className="flex items-center gap-2 font-bold text-base text-[#0F172A]">
-                <Settings className="w-4 h-4 text-[#1D63ED]" />
+              <div className="flex items-center gap-2 font-bold text-base text-[#14233B]">
+                <Settings className="w-4 h-4 text-[#0756D9]" />
                 Form Settings
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]">
-                  <Users className="w-4 h-4 text-[#1D63ED]" /> Target Audience
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#14233B]">
+                  <Users className="w-4 h-4 text-[#0756D9]" /> Target Audience
                 </div>
-                <p className="text-xs text-slate-500">Select who will receive and fill this form.</p>
+                <p className="text-xs text-[#64748B]">Select who will receive and fill this form.</p>
 
-                <div className="px-3.5 py-2.5 rounded-xl bg-[#EDF4FF] border border-[#D6E4FF] text-xs font-semibold text-[#1D63ED] flex items-center gap-2">
+                <div className="px-3.5 py-2.5 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] text-xs font-semibold text-[#0756D9] flex items-center gap-2">
                   {targetAudience === "companies" ? (
                     <Building2 className="w-4 h-4" />
                   ) : (
@@ -1086,7 +1086,7 @@ export default function CollegeFeedbackPage() {
                 <button
                   type="button"
                   onClick={() => openSelectAudience(editingFormId)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D6E4FF] text-[#1D63ED] text-xs font-semibold flex items-center justify-between hover:bg-[#EDF4FF] transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold flex items-center justify-between hover:bg-[#EDF4FD] transition"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Users className="w-4 h-4" />
@@ -1100,13 +1100,13 @@ export default function CollegeFeedbackPage() {
                 </button>
               </div>
 
-              <div className="space-y-3.5 text-xs pt-4 border-t border-[#E2E8F0]">
-                <div className="font-bold text-sm text-[#0F172A]">Form Options</div>
+              <div className="space-y-3.5 text-xs pt-4 border-t border-[#D8E3F0]">
+                <div className="font-bold text-sm text-[#14233B]">Form Options</div>
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 text-slate-700 font-medium">
-                      <Calendar className="w-4 h-4 text-slate-500" /> Deadline (Optional)
+                      <Calendar className="w-4 h-4 text-[#64748B]" /> Deadline (Optional)
                     </span>
                     <ToggleSwitch checked={hasDeadline} onChange={setHasDeadline} label="Deadline Optional" />
                   </div>
@@ -1122,14 +1122,14 @@ export default function CollegeFeedbackPage() {
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-slate-700 font-medium">
-                    <ArrowLeftRight className="w-4 h-4 text-slate-500" /> One response per user
+                    <ArrowLeftRight className="w-4 h-4 text-[#64748B]" /> One response per user
                   </span>
                   <ToggleSwitch checked={oneResponse} onChange={setOneResponse} label="One response per user" />
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-slate-700 font-medium">
-                    <BarChart3 className="w-4 h-4 text-slate-500" /> Show response summary to audience
+                    <BarChart3 className="w-4 h-4 text-[#64748B]" /> Show response summary to audience
                   </span>
                   <ToggleSwitch
                     checked={showSummary}
@@ -1140,7 +1140,7 @@ export default function CollegeFeedbackPage() {
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 text-slate-700 font-medium">
-                    <Mail className="w-4 h-4 text-slate-500" /> Send notification to selected audience
+                    <Mail className="w-4 h-4 text-[#64748B]" /> Send notification to selected audience
                   </span>
                   <ToggleSwitch
                     checked={sendNotif}
@@ -1160,13 +1160,13 @@ export default function CollegeFeedbackPage() {
             <div>
               <div className="ph-breadcrumb">Feedback / {title} / Select Audience &amp; Publish</div>
               <h1 className="ph-page-title mt-1">{title}</h1>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[#64748B]">
                 Target Audience: <strong>{audienceLabel}</strong>
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold">
               <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">1 Create Form ✓</span>
-              <span className="px-3 py-1 rounded-full bg-[#1D63ED] text-white">2 Select Audience</span>
+              <span className="px-3 py-1 rounded-full bg-[#0756D9] text-white">2 Select Audience</span>
               <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600">3 Publish</span>
             </div>
           </div>
@@ -1201,7 +1201,7 @@ export default function CollegeFeedbackPage() {
                     setSelectedCompanyIds(filteredEligibleCompanies.map((c) => c.id));
                   }
                 }}
-                className="px-3 py-2 rounded-xl bg-[#EDF4FF] border border-[#D6E4FF] text-[#1D63ED] text-xs font-semibold"
+                className="px-3 py-2 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold"
               >
                 Select All Filtered Audience
               </button>
@@ -1209,13 +1209,13 @@ export default function CollegeFeedbackPage() {
 
             {(targetAudience === "companies" || targetAudience === "both") && (
               <div className="space-y-2">
-                <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-[#1D63ED]" /> Select Companies ({selectedCompanyIds.length})
+                <h3 className="text-sm font-bold text-[#14233B] flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[#0756D9]" /> Select Companies ({selectedCompanyIds.length})
                 </h3>
-                <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
+                <div className="overflow-x-auto border border-[#D8E3F0] rounded-xl">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] text-slate-500 uppercase">
+                      <tr className="border-b border-[#D8E3F0] bg-[#F8FAFC] text-[11px] text-[#64748B] uppercase">
                         <th className="py-2.5 px-3">Pick</th>
                         <th className="py-2.5 px-3">Company Name</th>
                         <th className="py-2.5 px-3">Industry</th>
@@ -1237,7 +1237,7 @@ export default function CollegeFeedbackPage() {
                               }
                             />
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{c.company_name}</td>
+                          <td className="py-2.5 px-3 font-semibold text-[#14233B]">{c.company_name}</td>
                           <td className="py-2.5 px-3">{c.industry}</td>
                           <td className="py-2.5 px-3">{c.rep_name || "HR Team"}</td>
                           <td className="py-2.5 px-3"><StatusBadge status={c.request_status} /></td>
@@ -1251,13 +1251,13 @@ export default function CollegeFeedbackPage() {
 
             {(targetAudience === "students" || targetAudience === "both") && (
               <div className="space-y-2">
-                <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-[#1D63ED]" /> Select Students ({selectedStudentIds.length})
+                <h3 className="text-sm font-bold text-[#14233B] flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4 text-[#0756D9]" /> Select Students ({selectedStudentIds.length})
                 </h3>
-                <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
+                <div className="overflow-x-auto border border-[#D8E3F0] rounded-xl">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] text-slate-500 uppercase">
+                      <tr className="border-b border-[#D8E3F0] bg-[#F8FAFC] text-[11px] text-[#64748B] uppercase">
                         <th className="py-2.5 px-3">Pick</th>
                         <th className="py-2.5 px-3">Student Name</th>
                         <th className="py-2.5 px-3">Roll No.</th>
@@ -1280,7 +1280,7 @@ export default function CollegeFeedbackPage() {
                               }
                             />
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{s.full_name}</td>
+                          <td className="py-2.5 px-3 font-semibold text-[#14233B]">{s.full_name}</td>
                           <td className="py-2.5 px-3">{s.enrollment_no}</td>
                           <td className="py-2.5 px-3">{s.department_code}</td>
                           <td className="py-2.5 px-3">{s.company_name}</td>
@@ -1293,7 +1293,7 @@ export default function CollegeFeedbackPage() {
               </div>
             )}
 
-            <div className="flex justify-between pt-3 border-t border-[#E2E8F0]">
+            <div className="flex justify-between pt-3 border-t border-[#D8E3F0]">
               <button onClick={() => setStep("builder")} className="ph-btn-secondary px-4 py-2 text-xs">
                 ← Back to Form
               </button>
@@ -1357,11 +1357,11 @@ export default function CollegeFeedbackPage() {
             {/* Breadcrumb + Top Header Bar matching Image 2 */}
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-xs text-[#64748B] font-medium">
-                <button type="button" onClick={() => setStep("list")} className="hover:text-[#1D63ED]">
+                <button type="button" onClick={() => setStep("list")} className="hover:text-[#0756D9]">
                   Feedback
                 </button>
                 <span>&gt;</span>
-                <span className="text-[#0F172A] font-semibold">{aForm.title}</span>
+                <span className="text-[#14233B] font-semibold">{aForm.title}</span>
                 <span>&gt;</span>
                 <span>Responses &amp; Analytics</span>
               </div>
@@ -1369,19 +1369,19 @@ export default function CollegeFeedbackPage() {
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <BarChart3 className="w-6 h-6 text-[#1D63ED]" />
-                    <h1 className="text-[24px] sm:text-[26px] font-bold text-[#0F172A] tracking-tight">
+                    <BarChart3 className="w-6 h-6 text-[#0756D9]" />
+                    <h1 className="ph-page-title">
                       Feedback Responses &amp; Analytics
                     </h1>
                   </div>
-                  <p className="text-[13px] text-[#64748B] mt-0.5">
+                  <p className="text-[14px] text-[#64748B] mt-1">
                     View responses, analytics, and insights for the selected feedback form.
                   </p>
                 </div>
 
                 <div className="no-print flex flex-wrap items-center gap-2.5">
                   <div className="relative">
-                    <Layers className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+                    <Layers className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                     <select
                       value={analyticsDept}
                       onChange={(e) => {
@@ -1389,7 +1389,7 @@ export default function CollegeFeedbackPage() {
                         setAnalyticsDept(val);
                         openAnalytics(aForm.id, val, analyticsBatch, false);
                       }}
-                      className="pl-8 pr-7 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
+                      className="pl-8 pr-7 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs font-medium text-[#14233B]"
                     >
                       <option>All Departments</option>
                       {Array.from(new Set(["CSE", "IT", "ECE", "ME", "CE", "Finance", ...(analytics.filterOptions?.departments || [])])).map(
@@ -1403,7 +1403,7 @@ export default function CollegeFeedbackPage() {
                   </div>
 
                   <div className="relative">
-                    <Calendar className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+                    <Calendar className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                     <select
                       value={analyticsBatch}
                       onChange={(e) => {
@@ -1411,7 +1411,7 @@ export default function CollegeFeedbackPage() {
                         setAnalyticsBatch(val);
                         openAnalytics(aForm.id, analyticsDept, val, false);
                       }}
-                      className="pl-8 pr-7 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
+                      className="pl-8 pr-7 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs font-medium text-[#14233B]"
                     >
                       <option>All Batches</option>
                       {Array.from(new Set(["2022 – 26", "2023 – 27", "2024 – 28", ...(analytics.filterOptions?.batches || [])])).map(
@@ -1460,12 +1460,12 @@ export default function CollegeFeedbackPage() {
             {/* Selected Form Overview Card matching Image 2 */}
             <div className="ph-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex items-start sm:items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0">
                   <ClipboardCheck className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">{aForm.title}</h2>
+                    <h2 className="text-base sm:text-lg font-bold text-[#14233B]">{aForm.title}</h2>
                     <StatusBadge status={aForm.status} />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
@@ -1501,34 +1501,34 @@ export default function CollegeFeedbackPage() {
                     });
                     setPreviewOpen(true);
                   }}
-                  className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-[#EDF4FD] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" /> Preview Form
                 </button>
                 <button
                   type="button"
                   onClick={() => openEditForm(aForm)}
-                  className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-[#EDF4FD] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Edit3 className="w-3.5 h-3.5" /> Edit Form
                 </button>
                 <button
                   type="button"
                   onClick={() => setAnalyticsMenuOpen((v) => !v)}
-                  className="p-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600"
+                  className="p-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-slate-50 text-slate-600"
                   aria-label="More Actions"
                 >
                   <MoreVertical className="w-4 h-4" />
                 </button>
                 {analyticsMenuOpen && (
-                  <div className="absolute right-0 top-11 w-44 bg-white rounded-xl border border-[#E2E8F0] shadow-xl py-1.5 z-30 text-xs">
+                  <div className="absolute right-0 top-11 w-44 bg-white rounded-xl border border-[#D8E3F0] shadow-xl py-1.5 z-30 text-xs">
                     <button
                       type="button"
                       onClick={() => {
                         setAnalyticsMenuOpen(false);
                         setStep("list");
                       }}
-                      className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#1D63ED] flex items-center gap-2 font-medium"
+                      className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0756D9] flex items-center gap-2 font-medium"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" /> Back to All Forms
                     </button>
@@ -1551,12 +1551,12 @@ export default function CollegeFeedbackPage() {
             {/* 4 KPI Cards Row matching Image 2 (Assigned, Submitted, Pending, wide Response Rate) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-2 ph-card p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#EDF4FF] text-[#1D63ED] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0">
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="text-xs font-medium text-slate-600">Assigned</div>
-                  <div className="text-xl font-bold text-[#0F172A]">{assignedTotal}</div>
+                  <div className="text-xl font-bold text-[#14233B]">{assignedTotal}</div>
                 </div>
               </div>
 
@@ -1566,7 +1566,7 @@ export default function CollegeFeedbackPage() {
                 </div>
                 <div>
                   <div className="text-xs font-medium text-slate-600">Submitted</div>
-                  <div className="text-xl font-bold text-[#0F172A]">{submittedTotal}</div>
+                  <div className="text-xl font-bold text-[#14233B]">{submittedTotal}</div>
                 </div>
               </div>
 
@@ -1576,7 +1576,7 @@ export default function CollegeFeedbackPage() {
                 </div>
                 <div>
                   <div className="text-xs font-medium text-slate-600">Pending</div>
-                  <div className="text-xl font-bold text-[#0F172A]">{analytics.stats?.pending ?? 0}</div>
+                  <div className="text-xl font-bold text-[#14233B]">{analytics.stats?.pending ?? 0}</div>
                 </div>
               </div>
 
@@ -1587,14 +1587,14 @@ export default function CollegeFeedbackPage() {
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-medium text-slate-600">Response Rate</div>
                   <div className="flex items-center gap-3 mt-1">
-                    <span className="text-xl font-bold text-[#0F172A] shrink-0">{respRate}%</span>
+                    <span className="text-xl font-bold text-[#14233B] shrink-0">{respRate}%</span>
                     <div className="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-emerald-500 transition-all"
                         style={{ width: `${Math.min(100, respRate)}%` }}
                       />
                     </div>
-                    <span className="text-xs text-slate-500 font-medium shrink-0">
+                    <span className="text-xs text-[#64748B] font-medium shrink-0">
                       {submittedTotal} of {assignedTotal} responses
                     </span>
                   </div>
@@ -1606,7 +1606,7 @@ export default function CollegeFeedbackPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Q1 Donut */}
               <div className="ph-card p-5 space-y-3">
-                <div className="font-bold text-xs sm:text-[13px] text-[#0F172A]">Q1. {q1Title}</div>
+                <div className="font-bold text-xs sm:text-[13px] text-[#14233B]">Q1. {q1Title}</div>
                 <SvgDonutChart
                   centerValue={submittedTotal}
                   centerLabel="Responses"
@@ -1621,8 +1621,8 @@ export default function CollegeFeedbackPage() {
               {/* Q2 Horizontal Bars matching Image 2 */}
               <div className="ph-card p-5 space-y-3">
                 <div>
-                  <div className="font-bold text-xs sm:text-[13px] text-[#0F172A]">Q2. {q2Title}</div>
-                  <div className="text-[11px] text-slate-500">(Select all that apply)</div>
+                  <div className="font-bold text-xs sm:text-[13px] text-[#14233B]">Q2. {q2Title}</div>
+                  <div className="text-[11px] text-[#64748B]">(Select all that apply)</div>
                 </div>
                 <div className="space-y-2.5 pt-1">
                   {areaEntries.map(([area, count]) => {
@@ -1632,11 +1632,11 @@ export default function CollegeFeedbackPage() {
                         <span className="col-span-3 font-medium text-slate-700 truncate">{area}</span>
                         <div className="col-span-6 h-3 rounded-full bg-[#EEF4FF] overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#1D63ED]"
+                            className="h-full rounded-full bg-[#0756D9]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <span className="col-span-3 text-right font-semibold text-[#0F172A] tabular-nums">
+                        <span className="col-span-3 text-right font-semibold text-[#14233B] tabular-nums">
                           {count} ({pct}%)
                         </span>
                       </div>
@@ -1649,12 +1649,12 @@ export default function CollegeFeedbackPage() {
               <div className="ph-card p-5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-bold text-xs sm:text-[13px] text-[#0F172A]">Q3. {q3Title}</div>
-                    <div className="text-[11px] text-slate-500">(1 = Very Easy, 5 = Very Difficult)</div>
+                    <div className="font-bold text-xs sm:text-[13px] text-[#14233B]">Q3. {q3Title}</div>
+                    <div className="text-[11px] text-[#64748B]">(1 = Very Easy, 5 = Very Difficult)</div>
                   </div>
                   <div className="px-2.5 py-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] shrink-0 text-right">
-                    <div className="text-[10px] font-semibold text-slate-500">Avg. Rating</div>
-                    <div className="text-xs font-bold text-[#0F172A] flex items-center gap-1">
+                    <div className="text-[10px] font-semibold text-[#64748B]">Avg. Rating</div>
+                    <div className="text-xs font-bold text-[#14233B] flex items-center gap-1">
                       <span className="text-amber-400">★</span> {analytics.stats?.avgRating ?? 0} / 5
                     </div>
                   </div>
@@ -1671,7 +1671,7 @@ export default function CollegeFeedbackPage() {
                     const y = 122 - (tick / maxRatingPct) * 96;
                     return (
                       <g key={tick}>
-                        <line x1="34" y1={y} x2="325" y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />
+                        <line x1="34" y1={y} x2="325" y2={y} stroke="#D8E3F0" strokeDasharray="3 3" />
                         <text x="27" y={y + 3} textAnchor="end" fontSize="9" fill="#64748B">
                           {tick}%
                         </text>
@@ -1689,11 +1689,11 @@ export default function CollegeFeedbackPage() {
                     return (
                       <>
                         <polygon fill="url(#fbDiffFill)" points={areaPts} />
-                        <polyline fill="none" stroke="#1D63ED" strokeWidth="2.5" points={linePts} />
+                        <polyline fill="none" stroke="#0756D9" strokeWidth="2.5" points={linePts} />
                         {coords.map((c) => (
                           <g key={c.num}>
-                            <circle cx={c.x} cy={c.y} r="3.8" fill="#FFFFFF" stroke="#1D63ED" strokeWidth="2.2" />
-                            <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0F172A">
+                            <circle cx={c.x} cy={c.y} r="3.8" fill="#FFFFFF" stroke="#0756D9" strokeWidth="2.2" />
+                            <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#14233B">
                               {c.pct}%
                             </text>
                             <text x={c.x} y="139" textAnchor="middle" fontSize="9" fontWeight="600" fill="#334155">
@@ -1714,8 +1714,8 @@ export default function CollegeFeedbackPage() {
             {/* Individual Responses Table Card matching Image 2 */}
             <div className="ph-card p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 font-bold text-base text-[#0F172A]">
-                  <Users className="w-5 h-5 text-[#1D63ED]" />
+                <div className="flex items-center gap-2 font-bold text-base text-[#14233B]">
+                  <Users className="w-5 h-5 text-[#0756D9]" />
                   <span>Individual Responses ({filteredResponses.length})</span>
                 </div>
 
@@ -1726,13 +1726,13 @@ export default function CollegeFeedbackPage() {
                       value={analyticsSearch}
                       onChange={(e) => setAnalyticsSearch(e.target.value)}
                       placeholder="Search by student name, roll no. or email..."
-                      className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs"
+                      className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
                     />
                   </div>
                   <select
                     value={analyticsStatusFilter}
                     onChange={(e) => setAnalyticsStatusFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A]"
+                    className="px-3 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs font-medium text-[#14233B]"
                   >
                     <option>All Status</option>
                     <option>Excellent</option>
@@ -1746,7 +1746,7 @@ export default function CollegeFeedbackPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                    <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B]">
                       <th className="py-2.5 px-3">#</th>
                       <th className="py-2.5 px-3">Student Name</th>
                       <th className="py-2.5 px-3">Roll No.</th>
@@ -1768,12 +1768,12 @@ export default function CollegeFeedbackPage() {
                     ) : (
                       filteredResponses.map((r: any, idx: number) => (
                         <tr key={r.id} className="hover:bg-slate-50/70">
-                          <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                          <td className="py-3 px-3 font-semibold text-[#0F172A]">{r.respondent_name}</td>
+                          <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
+                          <td className="py-3 px-3 font-semibold text-[#14233B]">{r.respondent_name}</td>
                           <td className="py-3 px-3 text-slate-600">{r.enrollment_no || r.respondent_meta || "–"}</td>
                           <td className="py-3 px-3 text-slate-600">{r.department_code || r.respondent_group || "–"}</td>
                           <td className="py-3 px-3 text-slate-600">{r.batch_label || "–"}</td>
-                          <td className="py-3 px-3 text-slate-500">
+                          <td className="py-3 px-3 text-[#64748B]">
                             {new Date(r.submitted_at).toLocaleString("en-GB", {
                               day: "2-digit",
                               month: "short",
@@ -1784,14 +1784,14 @@ export default function CollegeFeedbackPage() {
                             })}
                           </td>
                           <td className="py-3 px-3"><StatusBadge status={r.overall_experience} /></td>
-                          <td className="py-3 px-3 font-semibold text-[#0F172A]">
+                          <td className="py-3 px-3 font-semibold text-[#14233B]">
                             {r.difficulty_rating} <span className="text-amber-400">★</span>
                           </td>
                           <td className="py-3 px-3 text-right">
                             <button
                               type="button"
                               onClick={() => setSelectedResponse(r)}
-                              className="px-3 py-1.5 rounded-lg border border-[#D6E4FF] hover:bg-[#EDF4FF] text-[#1D63ED] font-semibold inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] hover:bg-[#EDF4FD] text-[#0756D9] font-semibold inline-flex items-center gap-1"
                             >
                               <Eye className="w-3.5 h-3.5" /> View Response
                             </button>
@@ -1819,8 +1819,8 @@ export default function CollegeFeedbackPage() {
       >
         <div className="space-y-4 text-xs">
           {activePreview.questions.map((q, idx) => (
-            <div key={q.id} className="p-3.5 rounded-xl border border-[#E2E8F0] space-y-2">
-              <div className="font-semibold text-[#0F172A]">
+            <div key={q.id} className="p-3.5 rounded-xl border border-[#D8E3F0] space-y-2">
+              <div className="font-semibold text-[#14233B]">
                 {idx + 1}. {q.text}
               </div>
               {q.type === "multiple_choice" && (
@@ -1877,10 +1877,10 @@ export default function CollegeFeedbackPage() {
           const ans: Record<string, any> = selectedResponse.answers || {};
           return (
             <div className="space-y-3 text-xs text-slate-700">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2E8F0]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#D8E3F0]">
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-500">Submitted:</span>
-                  <span className="font-medium text-[#0F172A]">
+                  <span className="text-[#64748B]">Submitted:</span>
+                  <span className="font-medium text-[#14233B]">
                     {selectedResponse.submitted_at
                       ? new Date(selectedResponse.submitted_at).toLocaleString("en-GB", {
                           day: "2-digit",
@@ -1914,8 +1914,8 @@ export default function CollegeFeedbackPage() {
                         ? `${val} / 5 ★`
                         : String(val ?? "–");
                     return (
-                      <div key={q.id || idx} className="p-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-                        <div className="font-semibold text-[#0F172A]">
+                      <div key={q.id || idx} className="p-3 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] space-y-1">
+                        <div className="font-semibold text-[#14233B]">
                           Q{idx + 1}. {q.text}
                         </div>
                         <div className="text-slate-700">{display}</div>

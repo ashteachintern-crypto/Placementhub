@@ -8,24 +8,35 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: [
+          "var(--font-inter)",
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "Roboto",
+          "sans-serif",
+        ],
+      },
       colors: {
         navy: {
-          900: "#0D2448",
-          800: "#14315D",
-          700: "#1B3E73",
+          900: "#082F63",
+          800: "#0D3B78",
+          700: "#14233B",
         },
         brand: {
-          50: "#EDF4FF",
-          100: "#D6E4FF",
+          50: "#DCEBFC",
+          100: "#D8E3F0",
           500: "#2563EB",
-          600: "#1D63ED",
-          700: "#1751C8",
+          600: "#0756D9",
+          700: "#0649BA",
         },
-        canvas: "#F2F6FC",
+        canvas: "#EAF3FF",
       },
       boxShadow: {
-        card: "0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 4px 12px -2px rgba(15, 23, 42, 0.03)",
-        "card-hover": "0 4px 16px -2px rgba(29, 99, 237, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.05)",
+        card: "0 1px 2px 0 rgba(20, 35, 59, 0.04), 0 4px 12px -2px rgba(8, 47, 99, 0.05)",
+        "card-hover": "0 4px 16px -2px rgba(7, 86, 217, 0.10), 0 2px 6px -1px rgba(20, 35, 59, 0.05)",
       },
     },
   },

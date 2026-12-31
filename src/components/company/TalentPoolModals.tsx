@@ -114,7 +114,7 @@ export function ShortlistNextRoundModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Next Round Name: plain text input with autocomplete suggestions (NO select dropdown!) */}
           <div className="relative">
-            <label className="block font-semibold text-[#0F172A] mb-1.5">
+            <label className="block font-semibold text-[#14233B] mb-1.5">
               Next Round Name <span className="text-rose-500">*</span>
             </label>
             <input
@@ -138,7 +138,7 @@ export function ShortlistNextRoundModal({
             </datalist>
 
             {showSuggestions && matchingSuggestions.length > 0 && (
-              <div className="absolute left-0 right-0 top-[62px] z-30 rounded-xl bg-white border border-[#E2E8F0] shadow-lg p-1.5 space-y-0.5 max-h-40 overflow-y-auto">
+              <div className="absolute left-0 right-0 top-[62px] z-30 rounded-xl bg-white border border-[#D8E3F0] shadow-lg p-1.5 space-y-0.5 max-h-40 overflow-y-auto">
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   Suggestions
                 </div>
@@ -151,7 +151,7 @@ export function ShortlistNextRoundModal({
                       setNextRoundName(s);
                       setShowSuggestions(false);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#EDF4FF] hover:text-[#1D63ED] font-medium text-slate-700"
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#EDF4FD] hover:text-[#0756D9] font-medium text-slate-700"
                   >
                     {s}
                   </button>
@@ -165,7 +165,7 @@ export function ShortlistNextRoundModal({
                   key={chip}
                   type="button"
                   onClick={() => setNextRoundName(chip)}
-                  className="px-2 py-0.5 rounded-md bg-[#EDF4FF] hover:bg-blue-100 text-[#1D63ED] text-[10px] font-semibold"
+                  className="px-2 py-0.5 rounded-md bg-[#EDF4FD] hover:bg-blue-100 text-[#0756D9] text-[10px] font-semibold"
                 >
                   {chip}
                 </button>
@@ -175,21 +175,21 @@ export function ShortlistNextRoundModal({
 
           {/* Mode Radio */}
           <div>
-            <label className="block font-semibold text-[#0F172A] mb-2">
+            <label className="block font-semibold text-[#14233B] mb-2">
               Mode <span className="text-rose-500">*</span>
             </label>
             <div className="flex items-center gap-4 pt-1.5">
               {(["Online (Meet)", "Offline"] as const).map((m) => (
                 <label
                   key={m}
-                  className="inline-flex items-center gap-2 cursor-pointer font-medium text-[#0F172A]"
+                  className="inline-flex items-center gap-2 cursor-pointer font-medium text-[#14233B]"
                 >
                   <input
                     type="radio"
                     name="shortlistMode"
                     checked={mode === m}
                     onChange={() => setMode(m)}
-                    className="text-[#1D63ED]"
+                    className="text-[#0756D9]"
                   />
                   <span>{m}</span>
                 </label>
@@ -201,7 +201,7 @@ export function ShortlistNextRoundModal({
         {/* Venue Location input when Offline is chosen */}
         {mode === "Offline" && (
           <div>
-            <label className="block font-semibold text-[#0F172A] mb-1.5">
+            <label className="block font-semibold text-[#14233B] mb-1.5">
               Venue / Location <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
@@ -212,7 +212,7 @@ export function ShortlistNextRoundModal({
                 value={venueLocation}
                 onChange={(e) => setVenueLocation(e.target.value)}
                 placeholder="Enter venue address, auditorium or seminar hall..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-xs"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] focus:bg-white text-xs"
               />
             </div>
           </div>
@@ -221,7 +221,7 @@ export function ShortlistNextRoundModal({
         {/* Date, Time, Duration */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block font-semibold text-[#0F172A] mb-1.5">
+            <label className="block font-semibold text-[#14233B] mb-1.5">
               Date <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
@@ -231,13 +231,13 @@ export function ShortlistNextRoundModal({
                 required
                 value={scheduledDate}
                 onChange={(e) => setScheduledDate(e.target.value)}
-                className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0F172A] mb-1.5">
+            <label className="block font-semibold text-[#14233B] mb-1.5">
               Time <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
@@ -248,17 +248,17 @@ export function ShortlistNextRoundModal({
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}
                 placeholder="10:30 AM"
-                className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+                className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0F172A] mb-1.5">Duration</label>
+            <label className="block font-semibold text-[#14233B] mb-1.5">Duration</label>
             <select
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs"
+              className="w-full px-3 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs"
             >
               <option>30 Minutes</option>
               <option>45 Minutes</option>
@@ -271,7 +271,7 @@ export function ShortlistNextRoundModal({
 
         {/* Instructions */}
         <div>
-          <label className="block font-semibold text-[#0F172A] mb-1.5">
+          <label className="block font-semibold text-[#14233B] mb-1.5">
             Instructions for Candidate (Optional)
           </label>
           <textarea
@@ -279,11 +279,11 @@ export function ShortlistNextRoundModal({
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
             placeholder="Share reporting guidelines, test link info, or documents required..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-xs"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] focus:bg-white text-xs"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#E2E8F0]">
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#D8E3F0]">
           <button
             type="button"
             onClick={onClose}
@@ -342,7 +342,7 @@ export function EditDecisionModal({
     {
       key: "Shortlisted",
       label: "Shortlisted (Edit Round)",
-      icon: <Check className="w-3.5 h-3.5 text-[#1D63ED]" />,
+      icon: <Check className="w-3.5 h-3.5 text-[#0756D9]" />,
     },
     {
       key: "Selected",
@@ -357,7 +357,7 @@ export function EditDecisionModal({
     {
       key: "Applied",
       label: "Remove Decision (Mark as Applied)",
-      icon: <SquarePen className="w-3.5 h-3.5 text-slate-500" />,
+      icon: <SquarePen className="w-3.5 h-3.5 text-[#64748B]" />,
     },
   ];
 
@@ -389,7 +389,7 @@ export function EditDecisionModal({
       {candidate && (
         <form onSubmit={handleConfirm} className="space-y-4 text-xs">
           <div>
-            <div className="font-semibold text-[#0F172A] mb-1.5">Current Status</div>
+            <div className="font-semibold text-[#14233B] mb-1.5">Current Status</div>
             <DecisionStatusBadge
               status={candidate.decision_status}
               roundName={candidate.next_round_name}
@@ -397,20 +397,20 @@ export function EditDecisionModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-semibold text-[#0F172A]">
+            <label className="block font-semibold text-[#14233B]">
               Change Status To <span className="text-rose-500">*</span>
             </label>
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#1D63ED] bg-white font-semibold text-[#0F172A] text-xs flex items-center justify-between text-left"
+              className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#0756D9] bg-white font-semibold text-[#14233B] text-xs flex items-center justify-between text-left"
             >
               <span>{selectedLabel}</span>
               <span className="text-slate-400 text-[10px]">{menuOpen ? "▲" : "▼"}</span>
             </button>
 
             {menuOpen && (
-              <div className="rounded-xl border border-[#E2E8F0] divide-y divide-slate-100 overflow-hidden bg-white shadow-sm">
+              <div className="rounded-xl border border-[#D8E3F0] divide-y divide-slate-100 overflow-hidden bg-white shadow-sm">
                 {options.map((opt) => (
                   <button
                     key={opt.key}
@@ -421,7 +421,7 @@ export function EditDecisionModal({
                     }}
                     className={`w-full px-3.5 py-2.5 text-left flex items-center gap-2 font-medium transition ${
                       choice === opt.key
-                        ? "bg-[#EDF4FF] text-[#1D63ED] font-semibold"
+                        ? "bg-[#EDF4FD] text-[#0756D9] font-semibold"
                         : "hover:bg-slate-50 text-slate-700"
                     }`}
                   >
@@ -434,13 +434,13 @@ export function EditDecisionModal({
           </div>
 
           {choice === "Shortlisted" && (
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0] space-y-2">
               <div className="flex items-center justify-between">
-                <label className="font-semibold text-[#0F172A]">Round Name</label>
+                <label className="font-semibold text-[#14233B]">Round Name</label>
                 <button
                   type="button"
                   onClick={onOpenFullRoundEditor}
-                  className="text-[11px] font-semibold text-[#1D63ED] hover:underline"
+                  className="text-[11px] font-semibold text-[#0756D9] hover:underline"
                 >
                   Schedule Date &amp; Venue →
                 </button>
@@ -461,7 +461,7 @@ export function EditDecisionModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#E2E8F0]">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#D8E3F0]">
             <button
               type="button"
               onClick={onClose}
@@ -513,8 +513,8 @@ export function PublishResultsModal({
       <div className="space-y-4 text-xs">
         {/* 4 Summary Tiles matching mockup */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="rounded-xl border border-[#D6E4FF] bg-[#EDF4FF] px-3 py-3 text-center">
-            <div className="inline-flex items-center justify-center gap-1.5 text-lg font-bold text-[#1D63ED]">
+          <div className="rounded-xl border border-[#D8E3F0] bg-[#EDF4FD] px-3 py-3 text-center">
+            <div className="inline-flex items-center justify-center gap-1.5 text-lg font-bold text-[#0756D9]">
               <Users className="w-4 h-4" /> {counts.shortlisted}
             </div>
             <div className="text-[11px] font-medium text-slate-600 mt-0.5">Shortlisted</div>
@@ -543,8 +543,8 @@ export function PublishResultsModal({
         </div>
 
         {/* Info Callout */}
-        <div className="rounded-xl bg-[#EDF4FF] border border-[#D6E4FF] p-3.5 flex items-start gap-2.5 text-slate-700">
-          <Info className="w-4 h-4 text-[#1D63ED] shrink-0 mt-0.5" />
+        <div className="rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] p-3.5 flex items-start gap-2.5 text-slate-700">
+          <Info className="w-4 h-4 text-[#0756D9] shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             <strong>Note:</strong> Once published, the updated status will be visible to respective
             colleges and students. You can still make changes later and re-publish if needed.
@@ -552,14 +552,14 @@ export function PublishResultsModal({
         </div>
 
         {/* Footer Buttons matching mockup */}
-        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#E2E8F0]">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#D8E3F0]">
           <button
             type="button"
             disabled={savingDraft}
             onClick={onSaveDraft}
             className="ph-btn-secondary px-4 py-2 text-xs"
           >
-            <Bookmark className="w-3.5 h-3.5 text-[#1D63ED]" />
+            <Bookmark className="w-3.5 h-3.5 text-[#0756D9]" />
             {savingDraft ? "Saving..." : "Save as Draft"}
           </button>
           <button
@@ -592,15 +592,15 @@ export function ConfirmPublishModal({
   return (
     <Modal open={open} onClose={onClose} title="Confirm Publish" maxWidth="max-w-sm">
       <div className="text-center space-y-4 text-xs py-1">
-        <div className="w-14 h-14 mx-auto rounded-full bg-[#E8F1FF] text-[#1D63ED] flex items-center justify-center">
+        <div className="w-14 h-14 mx-auto rounded-full bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center">
           <Send className="w-6 h-6" />
         </div>
         <div className="space-y-1.5">
-          <div className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#0F172A]">
+          <div className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#14233B]">
             <AlertTriangle className="w-4 h-4 text-amber-500" />
             <span>Publish Hiring Decisions?</span>
           </div>
-          <p className="text-slate-500 leading-relaxed">
+          <p className="text-[#64748B] leading-relaxed">
             Are you sure you want to publish the current shortlist, selection and rejection results to
             colleges and students?
           </p>

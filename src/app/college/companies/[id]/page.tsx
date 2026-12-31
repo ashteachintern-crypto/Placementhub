@@ -48,7 +48,7 @@ export default function CollegeCompanyPipelinePage() {
       tone === "green"
         ? "bg-emerald-50 text-emerald-600"
         : tone === "blue"
-        ? "bg-blue-50 text-blue-600"
+        ? "bg-[#DCEBFC]/60 text-[#0756D9]"
         : "bg-rose-50 text-rose-600";
     return (
       <span className={`w-6 h-6 rounded-full inline-flex items-center justify-center ${cls}`}>
@@ -59,19 +59,19 @@ export default function CollegeCompanyPipelinePage() {
 
   return (
     <div className="space-y-5">
-      <div className="text-xs font-medium text-slate-500">
+      <div className="ph-breadcrumb">
         Company Management &gt; {company?.company_name || "Company"}
       </div>
 
       {/* Company Header Card (NO 4-tab bar per college.pdf Page 6 annotation!) */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="ph-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-slate-900 text-white font-bold text-lg flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-[12px] bg-[#082F63] text-white font-bold text-lg flex items-center justify-center shrink-0">
             {(company?.short_code || company?.company_name || "C").slice(0, 1)}
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">{company?.company_name || "Company"}</h1>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+            <h1 className="ph-page-title">{company?.company_name || "Company"}</h1>
+            <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#64748B] mt-1">
               <span>{company?.industry || "IT Services"}</span>
               <span>• {company?.city || "India"}</span>
               <span>• BE/B.Tech</span>
@@ -82,14 +82,14 @@ export default function CollegeCompanyPipelinePage() {
 
         <Link
           href="/college/companies"
-          className="px-4 py-2 rounded-xl border border-blue-200 text-blue-700 hover:bg-blue-50 text-xs font-semibold inline-flex items-center gap-1.5"
+          className="ph-btn-secondary px-4 py-2 text-[13px]"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Company Management
         </Link>
       </div>
 
       {/* Search & Status Filter + Student Pipeline Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+      <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -100,7 +100,7 @@ export default function CollegeCompanyPipelinePage() {
                 setPage(1);
               }}
               placeholder="Search by student name..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
             />
           </div>
           <select
@@ -109,7 +109,7 @@ export default function CollegeCompanyPipelinePage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
           >
             <option value="All">All Status</option>
             <option value="Applied">Applied</option>
@@ -123,7 +123,7 @@ export default function CollegeCompanyPipelinePage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+              <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase">
                 <th className="py-2.5 px-3">#</th>
                 <th className="py-2.5 px-3">Student</th>
                 <th className="py-2.5 px-3 text-center">Applied</th>
@@ -144,10 +144,10 @@ export default function CollegeCompanyPipelinePage() {
               ) : (
                 paginated.map((s, idx) => (
                   <tr key={s.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-3 text-slate-500">{(page - 1) * pageSize + idx + 1}</td>
+                    <td className="py-3 px-3 text-[#64748B]">{(page - 1) * pageSize + idx + 1}</td>
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] flex items-center justify-center">
+                        <span className="w-7 h-7 rounded-full bg-[#DCEBFC]/60 text-[#0756D9] font-bold text-[10px] flex items-center justify-center">
                           {s.student_name
                             .split(" ")
                             .map((n: string) => n[0])
@@ -155,7 +155,7 @@ export default function CollegeCompanyPipelinePage() {
                             .slice(0, 2)}
                         </span>
                         <div>
-                          <div className="font-semibold text-slate-900">{s.student_name}</div>
+                          <div className="font-semibold text-[#14233B]">{s.student_name}</div>
                           <div className="text-[11px] text-slate-400">{s.department_code} • CGPA {s.cgpa}</div>
                         </div>
                       </div>
@@ -168,7 +168,7 @@ export default function CollegeCompanyPipelinePage() {
                     <td className="py-3 px-3 text-right">
                       <button
                         onClick={() => setSelectedStudent(s)}
-                        className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-blue-600"
+                        className="p-1.5 rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-[#0756D9]"
                       >
                         <Eye className="w-4 h-4" />
                       </button>

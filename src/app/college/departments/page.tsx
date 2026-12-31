@@ -97,18 +97,18 @@ export default function CollegeDepartmentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">College Panel / Department Management</div>
+          <div className="ph-breadcrumb">College Panel / Department Management</div>
           <div className="flex items-center gap-2.5 mt-1">
-            <Layers className="w-6 h-6 text-blue-600" />
-            <h1 className="text-2xl font-bold text-slate-900">Departments &amp; Sub Admins</h1>
+            <Layers className="w-6 h-6 text-[#0756D9]" />
+            <h1 className="ph-page-title">Departments &amp; Sub Admins</h1>
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-[14px] text-[#64748B] mt-1">
             Manage academic departments, student capacities, and placement coordinators.
           </p>
         </div>
         <button
           onClick={openCreate}
-          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+          className="ph-btn-primary px-4 py-2"
         >
           <Plus className="w-4 h-4" /> Add Department
         </button>
@@ -116,21 +116,21 @@ export default function CollegeDepartmentsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {departments.map((d) => (
-          <div key={d.id} className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 flex flex-col justify-between space-y-4">
+          <div key={d.id} className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs border border-blue-100">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#DCEBFC]/60 text-[#0756D9] font-bold text-xs border border-blue-100">
                     {d.code}
                   </span>
-                  <span className="text-xs text-slate-500 font-medium">{d.degree_program}</span>
+                  <span className="text-xs text-[#64748B] font-medium">{d.degree_program}</span>
                 </div>
                 <StatusBadge status={d.status || "Active"} />
               </div>
-              <h3 className="text-base font-bold text-slate-900 mt-3">{d.name}</h3>
-              <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1.5 text-xs text-slate-600">
+              <h3 className="text-base font-bold text-[#14233B] mt-3">{d.name}</h3>
+              <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-[#D8E3F0]/70 space-y-1.5 text-xs text-slate-600">
                 <div className="font-semibold text-slate-800">{d.sub_admin_name || "Unassigned Coordinator"}</div>
-                <div className="text-[11px] text-slate-500">{d.sub_admin_role}</div>
+                <div className="text-[11px] text-[#64748B]">{d.sub_admin_role}</div>
                 {d.sub_admin_email && (
                   <div className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-slate-400" /> {d.sub_admin_email}</div>
                 )}
@@ -142,13 +142,13 @@ export default function CollegeDepartmentsPage() {
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
               <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
-                <Users className="w-4 h-4 text-blue-600" />
+                <Users className="w-4 h-4 text-[#0756D9]" />
                 {d.connected_students ?? 0} connected / {d.total_students} seats
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => openEdit(d)}
-                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600"
+                  className="p-1.5 rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-slate-600"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
@@ -178,7 +178,7 @@ export default function CollegeDepartmentsPage() {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g., Artificial Intelligence"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
             <div>
@@ -188,7 +188,7 @@ export default function CollegeDepartmentsPage() {
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
                 placeholder="e.g., AI"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
             <div>
@@ -196,7 +196,7 @@ export default function CollegeDepartmentsPage() {
               <input
                 value={form.degreeProgram}
                 onChange={(e) => setForm({ ...form, degreeProgram: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
             <div>
@@ -205,7 +205,7 @@ export default function CollegeDepartmentsPage() {
                 type="number"
                 value={form.totalStudents}
                 onChange={(e) => setForm({ ...form, totalStudents: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
             <div>
@@ -213,7 +213,7 @@ export default function CollegeDepartmentsPage() {
               <input
                 value={form.subAdminName}
                 onChange={(e) => setForm({ ...form, subAdminName: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
             <div>
@@ -222,7 +222,7 @@ export default function CollegeDepartmentsPage() {
                 type="email"
                 value={form.subAdminEmail}
                 onChange={(e) => setForm({ ...form, subAdminEmail: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -230,7 +230,7 @@ export default function CollegeDepartmentsPage() {
               <input
                 value={form.subAdminPhone}
                 onChange={(e) => setForm({ ...form, subAdminPhone: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>
           </div>
@@ -238,11 +238,11 @@ export default function CollegeDepartmentsPage() {
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600"
+              className="px-4 py-2 rounded-lg border border-[#D8E3F0] font-semibold text-slate-600"
             >
               Cancel
             </button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0756D9] text-white font-semibold">
               Save Department
             </button>
           </div>

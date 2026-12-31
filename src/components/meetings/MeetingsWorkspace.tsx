@@ -216,12 +216,12 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">{panelBreadcrumb} / Meetings</div>
+          <div className="ph-breadcrumb">{panelBreadcrumb} / Meetings</div>
           <div className="flex items-center gap-2.5 mt-1">
-            <Video className="w-6 h-6 text-blue-600" />
-            <h1 className="text-2xl font-bold text-slate-900">Meetings</h1>
+            <Video className="w-6 h-6 text-[#0756D9]" />
+            <h1 className="ph-page-title">Meetings</h1>
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-[14px] text-[#64748B] mt-1">
             {role === "college"
               ? "Manage meeting invitations from companies, host college meetings, and publish meetings to students."
               : role === "company"
@@ -231,21 +231,21 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
         </div>
 
         {role === "student" ? (
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs font-medium text-blue-800">
-            <Info className="w-4 h-4 text-blue-600 shrink-0" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#DCEBFC]/60 border border-[#D8E3F0] text-[13px] font-medium text-[#14233B]">
+            <Info className="w-4 h-4 text-[#0756D9] shrink-0" />
             Students can join meetings. Only colleges and companies can host.
           </div>
         ) : (
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={() => setSettingsOpen(true)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-sm"
+              className="ph-btn-secondary px-3.5 py-2"
             >
-              <Settings className="w-4 h-4 text-blue-600" /> Meeting Settings
+              <Settings className="w-4 h-4 text-[#0756D9]" /> Meeting Settings
             </button>
             <button
               onClick={() => setCreateOpen(true)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+              className="ph-btn-primary px-4 py-2"
             >
               <Plus className="w-4 h-4" /> Create Meeting
             </button>
@@ -288,7 +288,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
       )}
 
       {/* Main Card with Filter Tabs & Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+      <div className="ph-card p-5 space-y-4">
         {/* Filter Pills */}
         <div className="flex flex-wrap gap-2">
           {(role === "college"
@@ -319,10 +319,10 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 setTab(t.key);
                 setPage(1);
               }}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
+              className={`px-4 py-2 rounded-[10px] text-[13px] font-semibold border transition ${
                 tab === t.key
-                  ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  ? "bg-[#0756D9] text-white border-[#0756D9] shadow-sm"
+                  : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EAF3FF]"
               }`}
             >
               {t.label}
@@ -341,7 +341,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 setPage(1);
               }}
               placeholder="Search by meeting title, company or host..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
           <select
@@ -350,7 +350,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               setOrganizerFilter(e.target.value);
               setPage(1);
             }}
-            className="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
           >
             <option value="All">All Organizers</option>
             {uniqueOrganizers.map((o) => (
@@ -365,7 +365,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               setTypeFilter(e.target.value);
               setPage(1);
             }}
-            className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
           >
             <option value="All">All Types</option>
             {uniqueTypes.map((tp) => (
@@ -382,7 +382,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               setTypeFilter("All");
               setPage(1);
             }}
-            className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5"
+            className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" /> Reset Filters
           </button>
@@ -392,7 +392,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
                 <th className="py-3 px-3">#</th>
                 <th className="py-3 px-3">Meeting Title</th>
                 <th className="py-3 px-3">{role === "company" ? "College(s)" : "Organizer"}</th>
@@ -426,12 +426,12 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                       : targetCols[0]?.collegeName || "Partner Colleges";
 
                   return (
-                    <tr key={m.id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-3.5 px-3 text-slate-500">{(page - 1) * pageSize + idx + 1}</td>
-                      <td className="py-3.5 px-3 font-semibold text-slate-900">{m.title}</td>
-                      <td className="py-3.5 px-3 text-slate-700">
+                    <tr key={m.id} className="hover:bg-[#EAF3FF]/50 transition">
+                      <td className="py-3.5 px-3 text-[#64748B] font-medium">{(page - 1) * pageSize + idx + 1}</td>
+                      <td className="py-3.5 px-3 font-semibold text-[#14233B]">{m.title}</td>
+                      <td className="py-3.5 px-3 text-[#14233B]">
                         <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-md bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                          <span className="w-6 h-6 rounded-[6px] bg-[#082F63] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                             {(role === "company" ? collegeDisplay : m.organizer_name || "P").slice(0, 1)}
                           </span>
                           <span className="truncate max-w-[180px]">
@@ -440,17 +440,17 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                         </div>
                       </td>
                       <td className="py-3.5 px-3">
-                        <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 font-medium">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#DCEBFC] text-[#0756D9] border border-[#BFD7F8] text-[12px] font-medium">
                           {m.meeting_type}
                         </span>
                       </td>
-                      <td className="py-3.5 px-3 text-slate-600">
+                      <td className="py-3.5 px-3 text-[#14233B]">
                         <div>{new Date(m.meeting_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[12px] text-[#64748B]">
                           {m.start_time} – {m.end_time}
                         </div>
                       </td>
-                      <td className="py-3.5 px-3 text-slate-700">
+                      <td className="py-3.5 px-3 text-[#14233B]">
                         {role === "company"
                           ? `${m.participant_count || 0}`
                           : role === "college"
@@ -470,7 +470,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                                 setPublishMeeting(m);
                                 setPublishDepts(m.target_departments || ["All Departments"]);
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                              className="px-3 py-1.5 rounded-[8px] bg-[#0756D9] hover:bg-[#0649BA] text-white text-[13px] font-semibold"
                             >
                               View &amp; Publish
                             </button>
@@ -480,7 +480,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                             (role === "student" && st === "Upcoming")) && (
                             <Link
                               href={`/meeting/${m.id}`}
-                              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-[8px] bg-[#0756D9] hover:bg-[#0649BA] text-white text-[13px] font-semibold inline-flex items-center gap-1"
                             >
                               <Video className="w-3.5 h-3.5" /> Join
                             </Link>
@@ -488,7 +488,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                           {role === "college" && m.organizer_role === "college" && st === "Scheduled" && (
                             <button
                               onClick={() => setDetailMeeting(m)}
-                              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                              className="px-3 py-1.5 rounded-[8px] border border-[#0756D9] bg-white hover:bg-[#DCEBFC]/40 text-[#0756D9] text-[13px] font-semibold"
                             >
                               Manage
                             </button>
@@ -496,9 +496,9 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                           {(st === "Completed" || st === "Cancelled" || st === "Attended" || st === "Missed" || (role === "college" && st === "Published")) && (
                             <button
                               onClick={() => setDetailMeeting(m)}
-                              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF] text-[#14233B] text-[13px] font-semibold inline-flex items-center gap-1"
                             >
-                              <Eye className="w-3.5 h-3.5" /> View Details
+                              <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> View Details
                             </button>
                           )}
                         </div>
@@ -523,9 +523,9 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
       {/* Bottom Cards per Role Screenshots */}
       {role === "college" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-            <div className="flex items-center gap-2 font-bold text-slate-900 mb-4">
-              <Mail className="w-4 h-4 text-blue-600" />
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
+            <div className="flex items-center gap-2 font-bold text-[#14233B] mb-4">
+              <Mail className="w-4 h-4 text-[#0756D9]" />
               Pending Invitations ({invitations.length})
             </div>
             <div className="space-y-3">
@@ -535,15 +535,15 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 invitations.map((inv) => (
                   <div
                     key={inv.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-[#D8E3F0]/80 bg-slate-50/50"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
                         {inv.organizer_name.slice(0, 1)}
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-slate-900">{inv.title}</div>
-                        <div className="text-xs text-slate-500">{inv.organizer_name}</div>
+                        <div className="text-sm font-semibold text-[#14233B]">{inv.title}</div>
+                        <div className="text-xs text-[#64748B]">{inv.organizer_name}</div>
                       </div>
                     </div>
                     <div className="text-xs text-slate-600">
@@ -553,7 +553,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => setDetailMeeting(inv)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" /> View
                       </button>
@@ -562,7 +562,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                           setPublishMeeting(inv);
                           setPublishDepts(inv.target_departments || ["All Departments"]);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1"
                       >
                         <Upload className="w-3.5 h-3.5" /> Publish
                       </button>
@@ -573,9 +573,9 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
-            <div className="flex items-center gap-2 font-bold text-slate-900">
-              <Info className="w-4 h-4 text-blue-600" /> Meeting Actions &amp; Info
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
+            <div className="flex items-center gap-2 font-bold text-[#14233B]">
+              <Info className="w-4 h-4 text-[#0756D9]" /> Meeting Actions &amp; Info
             </div>
             <div className="space-y-3 text-xs">
               <div className="flex items-start gap-3">
@@ -583,16 +583,16 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                   <Calendar className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="font-semibold text-slate-900">Create Meeting:</span>{" "}
+                  <span className="font-semibold text-[#14233B]">Create Meeting:</span>{" "}
                   <span className="text-slate-600">Host a meeting and invite companies/students.</span>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <span className="p-2 rounded-lg bg-blue-50 text-blue-600">
+                <span className="p-2 rounded-lg bg-[#DCEBFC]/60 text-[#0756D9]">
                   <Upload className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="font-semibold text-slate-900">Publish to Students:</span>{" "}
+                  <span className="font-semibold text-[#14233B]">Publish to Students:</span>{" "}
                   <span className="text-slate-600">Make a company meeting visible to selected students and departments.</span>
                 </div>
               </div>
@@ -601,7 +601,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                   <Users className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="font-semibold text-slate-900">Manage Participants:</span>{" "}
+                  <span className="font-semibold text-[#14233B]">Manage Participants:</span>{" "}
                   <span className="text-slate-600">View invited colleges, departments and student attendance.</span>
                 </div>
               </div>
@@ -612,38 +612,44 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
 
       {role === "company" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-            <div className="flex items-center gap-2 font-bold text-slate-900 mb-4">
-              <Calendar className="w-4 h-4 text-blue-600" />
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
+            <div className="flex items-center gap-2 font-bold text-[#14233B] mb-4">
+              <Calendar className="w-4 h-4 text-[#0756D9]" />
               Upcoming Meetings (Next 7 Days)
             </div>
             <div className="space-y-3">
-              {upcomingCompany.slice(0, 4).map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50"
-                >
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900">{m.title}</div>
-                    <div className="text-xs text-slate-500">
-                      {m.target_colleges?.[0]?.collegeName || "Partner Colleges"} •{" "}
-                      {new Date(m.meeting_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} •{" "}
-                      {m.start_time}
-                    </div>
-                  </div>
-                  <Link
-                    href={`/meeting/${m.id}`}
-                    className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1"
-                  >
-                    <Video className="w-3.5 h-3.5" /> Join
-                  </Link>
+              {upcomingCompany.length === 0 ? (
+                <div className="py-6 text-center text-xs text-[#64748B]">
+                  No upcoming meetings scheduled in the next 7 days.
                 </div>
-              ))}
+              ) : (
+                upcomingCompany.slice(0, 4).map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#D8E3F0]/80 bg-slate-50/50"
+                  >
+                    <div>
+                      <div className="text-sm font-semibold text-[#14233B]">{m.title}</div>
+                      <div className="text-xs text-[#64748B]">
+                        {m.target_colleges?.[0]?.collegeName || "Partner Colleges"} •{" "}
+                        {new Date(m.meeting_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} •{" "}
+                        {m.start_time}
+                      </div>
+                    </div>
+                    <Link
+                      href={`/meeting/${m.id}`}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <Video className="w-3.5 h-3.5" /> Join
+                    </Link>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-            <div className="font-bold text-slate-900 mb-4">Meeting Analytics</div>
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
+            <div className="font-bold text-[#14233B] mb-4">Meeting Analytics</div>
             <SvgDonutChart
               centerValue={counts.total ?? 0}
               centerLabel="Meetings"
@@ -659,22 +665,22 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
 
       {role === "student" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-            <div className="flex items-center gap-2 font-bold text-slate-900 mb-4">
-              <Calendar className="w-4 h-4 text-blue-600" /> Next Meeting
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
+            <div className="flex items-center gap-2 font-bold text-[#14233B] mb-4">
+              <Calendar className="w-4 h-4 text-[#0756D9]" /> Next Meeting
             </div>
             {nextStudentMeeting ? (
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 rounded-xl border border-[#D8E3F0] bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">{nextStudentMeeting.title}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{nextStudentMeeting.organizer_name}</div>
+                  <div className="text-sm font-bold text-[#14233B]">{nextStudentMeeting.title}</div>
+                  <div className="text-xs text-[#64748B] mt-0.5">{nextStudentMeeting.organizer_name}</div>
                   <div className="text-xs text-slate-600 mt-2">
                     {new Date(nextStudentMeeting.meeting_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} • {nextStudentMeeting.start_time} – {nextStudentMeeting.end_time}
                   </div>
                 </div>
                 <Link
                   href={`/meeting/${nextStudentMeeting.id}`}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                  className="px-4 py-2 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
                 >
                   <Video className="w-4 h-4" /> Join Meeting
                 </Link>
@@ -684,20 +690,20 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
             )}
           </div>
 
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-card p-5">
-            <div className="font-bold text-slate-900 mb-3">Meeting Guidelines</div>
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
+            <div className="font-bold text-[#14233B] mb-3">Meeting Guidelines</div>
             <ul className="space-y-2 text-xs text-slate-600">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Join 5 minutes before the scheduled time.
+                <CheckCircle2 className="w-4 h-4 text-[#0756D9] shrink-0" /> Join 5 minutes before the scheduled time.
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Keep your microphone muted during the session.
+                <CheckCircle2 className="w-4 h-4 text-[#0756D9] shrink-0" /> Keep your microphone muted during the session.
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Use the chat to ask questions.
+                <CheckCircle2 className="w-4 h-4 text-[#0756D9] shrink-0" /> Use the chat to ask questions.
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> Be professional and maintain decorum.
+                <CheckCircle2 className="w-4 h-4 text-[#0756D9] shrink-0" /> Be professional and maintain decorum.
               </li>
             </ul>
           </div>
@@ -719,7 +725,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Pre-Placement Talk (PPT)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -728,7 +734,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               <select
                 value={meetingType}
                 onChange={(e) => setMeetingType(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm bg-white"
               >
                 <option>PPT</option>
                 <option>Briefing</option>
@@ -745,7 +751,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 required
                 value={meetingDate}
                 onChange={(e) => setMeetingDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm"
               />
             </div>
             <div>
@@ -754,7 +760,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 required
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm"
               />
             </div>
             <div>
@@ -763,7 +769,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 required
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm"
               />
             </div>
           </div>
@@ -783,8 +789,8 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                     }
                     className={`px-3 py-1 rounded-lg text-xs font-medium border ${
                       selectedCollegeIds.includes(c.id)
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : "bg-white text-slate-700 border-slate-200"
+                        ? "bg-[#0756D9] text-white border-[#0756D9]"
+                        : "bg-white text-slate-700 border-[#D8E3F0]"
                     }`}
                   >
                     {c.college_name}
@@ -804,8 +810,8 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                   onClick={() => toggleDeptSelection(dept, setSelectedDepts)}
                   className={`px-3 py-1 rounded-lg text-xs font-medium border ${
                     selectedDepts.includes(dept)
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "bg-white text-slate-700 border-slate-200"
+                      ? "bg-[#0756D9] text-white border-[#0756D9]"
+                      : "bg-white text-slate-700 border-[#D8E3F0]"
                   }`}
                 >
                   {dept}
@@ -821,7 +827,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Meeting notes or instructions..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm"
             />
           </div>
 
@@ -831,7 +837,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                 type="checkbox"
                 checked={publishImmediately}
                 onChange={(e) => setPublishImmediately(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600"
+                className="rounded border-slate-300 text-[#0756D9]"
               />
               Publish to students immediately
             </label>
@@ -841,11 +847,11 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600"
+              className="px-4 py-2 rounded-lg border border-[#D8E3F0] text-xs font-semibold text-slate-600"
             >
               Cancel
             </button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0756D9] text-white text-xs font-semibold">
               Create Meeting
             </button>
           </div>
@@ -862,13 +868,13 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
           <>
             <button
               onClick={() => setPublishMeeting(null)}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600"
+              className="px-4 py-2 rounded-lg border border-[#D8E3F0] text-xs font-semibold text-slate-600"
             >
               Cancel
             </button>
             <button
               onClick={handlePublish}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold"
             >
               Publish to Selected Students
             </button>
@@ -877,7 +883,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
       >
         {publishMeeting && (
           <div className="space-y-4 text-sm">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-[#D8E3F0] text-xs space-y-1">
               <div><strong>Organizer:</strong> {publishMeeting.organizer_name}</div>
               <div><strong>Date &amp; Time:</strong> {new Date(publishMeeting.meeting_date).toLocaleDateString("en-GB")} • {publishMeeting.start_time} – {publishMeeting.end_time}</div>
               <div><strong>Description:</strong> {publishMeeting.description || "Company placement meeting."}</div>
@@ -892,8 +898,8 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                     onClick={() => toggleDeptSelection(dept, setPublishDepts)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
                       publishDepts.includes(dept)
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : "bg-white text-slate-700 border-slate-200"
+                        ? "bg-[#0756D9] text-white border-[#0756D9]"
+                        : "bg-white text-slate-700 border-[#D8E3F0]"
                     }`}
                   >
                     {dept}
@@ -932,7 +938,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               )}
               <Link
                 href={`/meeting/${detailMeeting.id}`}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-lg bg-[#0756D9] text-white text-xs font-semibold"
               >
                 Open Meeting Room
               </Link>
@@ -960,7 +966,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
         subtitle="Configure default behavior for hosted meetings."
       >
         <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
-          <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+          <label className="flex items-center justify-between p-3 rounded-xl border border-[#D8E3F0]">
             <span className="font-medium text-slate-800">Send automatic meeting reminders</span>
             <input
               type="checkbox"
@@ -968,7 +974,7 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
               onChange={(e) => setSettings({ ...settings, autoReminder: e.target.checked, autoPublishNotifications: e.target.checked })}
             />
           </label>
-          <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+          <label className="flex items-center justify-between p-3 rounded-xl border border-[#D8E3F0]">
             <span className="font-medium text-slate-800">Allow chat questions from students</span>
             <input
               type="checkbox"
@@ -980,11 +986,11 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
             <button
               type="button"
               onClick={() => setSettingsOpen(false)}
-              className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-slate-600"
+              className="px-4 py-2 rounded-lg border border-[#D8E3F0] font-semibold text-slate-600"
             >
               Close
             </button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-[#1D63ED] text-white font-semibold">
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#0756D9] text-white font-semibold">
               Save Settings
             </button>
           </div>

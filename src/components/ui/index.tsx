@@ -32,21 +32,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((item) => (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium shadow-lg border transition-all ${
+            className={`pointer-events-auto flex items-center gap-2.5 rounded-[12px] px-4 py-3 text-[13px] font-medium shadow-lg border transition-all ${
               item.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                ? "bg-emerald-50 border-emerald-200 text-[#14233B]"
                 : item.type === "error"
-                ? "bg-rose-50 border-rose-200 text-rose-900"
-                : "bg-blue-50 border-blue-200 text-blue-900"
+                ? "bg-red-50 border-red-200 text-[#14233B]"
+                : "bg-[#DCEBFC] border-[#D8E3F0] text-[#14233B]"
             }`}
           >
-            {item.type === "success" && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
-            {item.type === "error" && <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
-            {item.type === "info" && <Info className="w-4 h-4 text-blue-600 shrink-0" />}
+            {item.type === "success" && <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />}
+            {item.type === "error" && <AlertCircle className="w-4 h-4 text-[#DC2626] shrink-0" />}
+            {item.type === "info" && <Info className="w-4 h-4 text-[#0756D9] shrink-0" />}
             <span className="flex-1">{item.message}</span>
             <button
               onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-              className="text-slate-400 hover:text-slate-700"
+              className="text-[#64748B] hover:text-[#14233B]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -77,24 +77,24 @@ export function KpiCard({
   sublabel?: string;
   tone?: "blue" | "green" | "purple" | "amber" | "rose" | "indigo";
 }) {
-  const toneMap: Record<string, { bg: string; iconBg: string }> = {
-    blue: { bg: "bg-white border-slate-200/90", iconBg: "bg-blue-50 text-blue-600" },
-    green: { bg: "bg-emerald-50/40 border-emerald-100", iconBg: "bg-emerald-100 text-emerald-600" },
-    purple: { bg: "bg-purple-50/40 border-purple-100", iconBg: "bg-purple-100 text-purple-600" },
-    amber: { bg: "bg-amber-50/40 border-amber-100", iconBg: "bg-amber-100 text-amber-600" },
-    rose: { bg: "bg-rose-50/40 border-rose-100", iconBg: "bg-rose-100 text-rose-600" },
-    indigo: { bg: "bg-indigo-50/40 border-indigo-100", iconBg: "bg-indigo-100 text-indigo-600" },
+  const toneMap: Record<string, string> = {
+    blue: "bg-[#DCEBFC] text-[#0756D9]",
+    green: "bg-emerald-50 text-[#16A34A]",
+    purple: "bg-violet-50 text-[#7C3AED]",
+    amber: "bg-amber-50 text-[#F59E0B]",
+    rose: "bg-red-50 text-[#DC2626]",
+    indigo: "bg-[#E8F0FE] text-[#2563EB]",
   };
-  const cls = toneMap[tone] || toneMap.blue;
+  const iconCls = toneMap[tone] || toneMap.blue;
   return (
-    <div className={`rounded-xl border px-4 py-3.5 shadow-card flex items-center gap-3.5 ${cls.bg}`}>
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${cls.iconBg}`}>
+    <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-4 py-4 min-h-[84px] shadow-card flex items-center gap-3.5">
+      <div className={`w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0 ${iconCls}`}>
         {icon}
       </div>
       <div className="min-w-0">
-        <div className="text-xl font-bold text-slate-900 leading-tight">{value}</div>
-        <div className="text-xs font-medium text-slate-600 truncate">{label}</div>
-        {sublabel && <div className="text-[11px] text-slate-400 truncate">{sublabel}</div>}
+        <div className="text-[22px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">{value}</div>
+        <div className="text-[12px] sm:text-[13px] font-medium text-[#64748B] leading-snug mt-0.5">{label}</div>
+        {sublabel && <div className="text-[11px] sm:text-[12px] text-[#64748B]/90 leading-snug mt-0.5">{sublabel}</div>}
       </div>
     </div>
   );
@@ -103,30 +103,36 @@ export function KpiCard({
 /* ---------------- Status Badge ---------------- */
 export function StatusBadge({ status }: { status: string }) {
   const s = (status || "").toLowerCase();
-  let cls = "bg-slate-100 text-slate-700 border-slate-200";
+  let cls = "bg-slate-100 text-[#64748B] border-[#D8E3F0]";
   if (
+    s.includes("select") ||
+    s.includes("hired") ||
     s.includes("accept") ||
-    s.includes("shortlist") ||
-    s.includes("schedul") ||
-    s.includes("upcoming") ||
-    s.includes("active") ||
     s.includes("verified") ||
     s.includes("connect") ||
     s.includes("attend") ||
-    s.includes("publish")
+    s.includes("publish") ||
+    s.includes("excellent")
   ) {
-    cls = "bg-emerald-50 text-emerald-700 border-emerald-200";
+    cls = "bg-emerald-50 text-[#16A34A] border-emerald-200";
+  } else if (
+    s.includes("shortlist") ||
+    s.includes("interview") ||
+    s.includes("schedul") ||
+    s.includes("upcoming") ||
+    s.includes("active") ||
+    s.includes("complet") ||
+    s.includes("progress") ||
+    s.includes("good")
+  ) {
+    cls = "bg-[#DCEBFC] text-[#0756D9] border-[#BFD7F8]";
   } else if (s.includes("invit") || s.includes("pending") || s.includes("draft") || s.includes("average")) {
-    cls = "bg-amber-50 text-amber-700 border-amber-200";
-  } else if (s.includes("hired") || s.includes("select") || s.includes("complet") || s.includes("interview") || s.includes("excellent")) {
-    cls = "bg-blue-50 text-blue-700 border-blue-200";
+    cls = "bg-amber-50 text-[#D97706] border-amber-200";
   } else if (s.includes("reject") || s.includes("cancel") || s.includes("miss") || s.includes("closed") || s.includes("poor")) {
-    cls = "bg-rose-50 text-rose-700 border-rose-200";
-  } else if (s.includes("progress") || s.includes("good")) {
-    cls = "bg-indigo-50 text-indigo-700 border-indigo-200";
+    cls = "bg-red-50 text-[#DC2626] border-red-200";
   }
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${cls}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium border whitespace-nowrap ${cls}`}>
       {status}
     </span>
   );
@@ -152,23 +158,23 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
-      <div className={`bg-white rounded-2xl shadow-xl border border-slate-200 w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden`}>
-        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#14233B]/45 backdrop-blur-[2px]">
+      <div className={`bg-white rounded-[16px] shadow-xl border border-[#D8E3F0] w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden`}>
+        <div className="flex items-start justify-between px-6 py-4 border-b border-[#D8E3F0]">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+            <h3 className="text-[18px] font-semibold text-[#082F63]">{title}</h3>
+            {subtitle && <p className="text-[13px] text-[#64748B] mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            className="p-1.5 rounded-[8px] text-[#64748B] hover:text-[#14233B] hover:bg-[#EAF3FF]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-6 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+          <div className="px-6 py-3.5 bg-[#F8FBFF] border-t border-[#D8E3F0] flex items-center justify-end gap-2.5">
             {footer}
           </div>
         )}
@@ -195,26 +201,26 @@ export function PaginationBar({
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(total, page * pageSize);
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-slate-500">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-[13px] font-medium text-[#64748B]">
       <span>
         Showing {start} – {end} of {total} {label}
       </span>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <button
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+          className="p-1.5 rounded-[8px] border border-[#D8E3F0] bg-white text-[#14233B] hover:bg-[#EAF3FF] disabled:opacity-40 transition-colors"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
           <button
             key={p}
             onClick={() => onPageChange(p)}
-            className={`w-7 h-7 rounded-lg font-medium border ${
+            className={`w-8 h-8 rounded-[8px] text-[13px] font-semibold border transition-colors ${
               p === page
-                ? "bg-[#1D63ED] text-white border-[#1D63ED]"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                ? "bg-[#0756D9] text-white border-[#0756D9]"
+                : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EAF3FF]"
             }`}
           >
             {p}
@@ -223,9 +229,9 @@ export function PaginationBar({
         <button
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40"
+          className="p-1.5 rounded-[8px] border border-[#D8E3F0] bg-white text-[#14233B] hover:bg-[#EAF3FF] disabled:opacity-40 transition-colors"
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
     </div>
@@ -247,8 +253,8 @@ export function CollegeGateCard({
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-7 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] text-[#1D63ED] flex items-center justify-center mx-auto">
+      <div className="ph-card p-7 text-center space-y-4">
+        <div className="w-12 h-12 rounded-[12px] bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center mx-auto">
           {isPending ? (
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="9" />
@@ -263,7 +269,7 @@ export function CollegeGateCard({
 
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <h2 className="text-lg font-bold text-[#0F172A]">
+            <h2 className="ph-section-title">
               {isPending
                 ? "College Approval Pending"
                 : isRejected
@@ -272,36 +278,36 @@ export function CollegeGateCard({
             </h2>
             {latestJoinRequest?.status && <StatusBadge status={latestJoinRequest.status} />}
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+          <p className="text-[14px] text-[#64748B] max-w-md mx-auto leading-relaxed">
             {isPending ? (
               <>
                 Your join request to{" "}
-                <span className="font-semibold text-slate-700">
+                <span className="font-semibold text-[#14233B]">
                   {latestJoinRequest.college_name} ({latestJoinRequest.college_code})
                 </span>{" "}
                 is awaiting admin approval. Once accepted,{" "}
-                <span className="font-medium text-slate-700">{featureLabel}</span> will appear automatically.
+                <span className="font-medium text-[#14233B]">{featureLabel}</span> will appear automatically.
               </>
             ) : isRejected ? (
               <>
                 Your request to{" "}
-                <span className="font-semibold text-slate-700">{latestJoinRequest.college_name}</span> was
+                <span className="font-semibold text-[#14233B]">{latestJoinRequest.college_name}</span> was
                 rejected. Please update your details and resubmit your join request to unlock{" "}
-                <span className="font-medium text-slate-700">{featureLabel}</span>.
+                <span className="font-medium text-[#14233B]">{featureLabel}</span>.
               </>
             ) : (
               <>
                 You are not linked with any college/institute yet. Send a{" "}
-                <span className="font-medium text-slate-700">Request to Join College</span> and wait for
+                <span className="font-medium text-[#14233B]">Request to Join College</span> and wait for
                 college acceptance before{" "}
-                <span className="font-medium text-slate-700">{featureLabel}</span> is shown.
+                <span className="font-medium text-[#14233B]">{featureLabel}</span> is shown.
               </>
             )}
           </p>
         </div>
 
         {isRejected && latestJoinRequest?.rejection_reason && (
-          <div className="text-left rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800 max-w-lg mx-auto">
+          <div className="text-left rounded-[10px] bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-[#DC2626] max-w-lg mx-auto">
             <strong>Rejection Reason:</strong> {latestJoinRequest.rejection_reason}
           </div>
         )}
@@ -309,15 +315,15 @@ export function CollegeGateCard({
         <div className="pt-1">
           <a
             href={ctaHref}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white text-xs font-semibold shadow-sm transition"
+            className="ph-btn-primary px-5 py-2.5"
           >
             {isPending ? "View Request Status" : isRejected ? "Correct & Resubmit Request" : "+ Request to Join College"}
           </a>
         </div>
       </div>
 
-      <div className="rounded-xl bg-[#FFF9EB] border border-[#FDE68A] px-4 py-3 text-xs text-slate-700 flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+      <div className="rounded-[12px] bg-amber-50 border border-amber-200 px-4 py-3 text-[13px] text-[#14233B] flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
         <span>
           <strong>Note:</strong> College details, placement drives, schedules, meetings, feedback, and placement
           messaging become visible only after you submit a join request and your college approves it.
@@ -352,7 +358,7 @@ export function SvgDonutChart({
     <div className="flex flex-col sm:flex-row items-center gap-6">
       <div className="relative w-36 h-36 shrink-0">
         <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90">
-          <circle cx="70" cy="70" r={radius} fill="none" stroke="#E2E8F0" strokeWidth="18" />
+          <circle cx="70" cy="70" r={radius} fill="none" stroke="#D8E3F0" strokeWidth="18" />
           {segments.map((seg, idx) => {
             const pct = seg.value / total;
             const dash = pct * circumference;
@@ -374,20 +380,20 @@ export function SvgDonutChart({
           })}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-xl font-bold text-slate-900">{centerValue}</span>
-          <span className="text-[11px] text-slate-500">{centerLabel}</span>
+          <span className="text-xl font-bold text-[#14233B]">{centerValue}</span>
+          <span className="text-[12px] text-[#64748B]">{centerLabel}</span>
         </div>
       </div>
       <div className="space-y-2 flex-1 w-full">
         {segments.map((seg, idx) => {
           const pct = Math.round((seg.value / total) * 1000) / 10;
           return (
-            <div key={idx} className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 text-slate-700">
+            <div key={idx} className="flex items-center justify-between text-[13px]">
+              <div className="flex items-center gap-2 text-[#14233B]">
                 <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: seg.color }} />
                 <span>{seg.label}</span>
               </div>
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#14233B]">
                 {seg.value} ({pct}%)
               </span>
             </div>
@@ -424,13 +430,13 @@ export function SvgLineChart({
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-36">
       {[0, 0.5, 1].map((t, i) => {
         const y = padY + innerH * (1 - t);
-        return <line key={i} x1={padX} y1={y} x2={w - padX} y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />;
+        return <line key={i} x1={padX} y1={y} x2={w - padX} y2={y} stroke="#D8E3F0" strokeDasharray="3 3" />;
       })}
-      <polyline fill="none" stroke="#2563EB" strokeWidth="2.5" points={polyline} />
+      <polyline fill="none" stroke="#0756D9" strokeWidth="2.5" points={polyline} />
       {coords.map((c, i) => (
         <g key={i}>
-          <circle cx={c.x} cy={c.y} r="4" fill="#FFFFFF" stroke="#2563EB" strokeWidth="2.5" />
-          <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="10" fontWeight="600" fill="#1E293B">
+          <circle cx={c.x} cy={c.y} r="4" fill="#FFFFFF" stroke="#0756D9" strokeWidth="2.5" />
+          <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="10" fontWeight="600" fill="#14233B">
             {c.value}%
           </text>
           <text x={c.x} y={h - 4} textAnchor="middle" fontSize="9.5" fill="#64748B">

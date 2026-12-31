@@ -459,7 +459,7 @@ export function CallOverlay({
 
   if (minimized) {
     return (
-      <div className="px-4 py-2.5 bg-gradient-to-r from-[#0C2346] to-[#173A70] text-white flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
+      <div className="px-4 py-2.5 bg-[#082F63] text-white flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
         <div className="flex items-center gap-3">
           <span className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 flex items-center justify-center animate-pulse">
             {callType === "video" ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
@@ -511,9 +511,9 @@ export function CallOverlay({
       <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
       {/* Top Call Bar */}
-      <div className="px-5 py-3 bg-[#0E203D] border-b border-white/10 flex items-center justify-between gap-3">
+      <div className="px-5 py-3 bg-[#082F63] border-b border-white/10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-blue-600/30 border border-blue-400/40 text-blue-300 flex items-center justify-center">
+          <span className="w-9 h-9 rounded-xl bg-[#0756D9]/30 border border-blue-400/40 text-blue-300 flex items-center justify-center">
             {callType === "video" ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
           </span>
           <div>
@@ -537,19 +537,19 @@ export function CallOverlay({
       </div>
 
       {/* Stage Area */}
-      <div className="relative p-5 flex flex-col items-center justify-center min-h-[290px] bg-gradient-to-br from-[#0B172C] via-[#102344] to-[#0E203D]">
+      <div className="relative p-5 flex flex-col items-center justify-center min-h-[290px] bg-[#082F63]/95">
         {callType === "video" && remoteHasVideo ? (
           <video
             ref={remoteVideoRef}
             autoPlay
             playsInline
-            className="w-full max-h-[290px] rounded-2xl object-cover bg-black border border-white/10"
+            className="w-full max-h-[290px] rounded-[14px] object-cover bg-black border border-white/10"
           />
         ) : (
           <div className="flex flex-col items-center text-center space-y-3 py-4">
             <div className="relative">
               <div
-                className={`w-24 h-24 rounded-full bg-gradient-to-br from-[#1D63ED] to-indigo-600 flex items-center justify-center text-3xl font-bold shadow-lg ${
+                className={`w-24 h-24 rounded-full bg-[#0756D9] flex items-center justify-center text-3xl font-bold shadow-lg ${
                   !remoteConnected && status === "ringing" ? "animate-pulse" : ""
                 }`}
               >
@@ -642,7 +642,7 @@ export function CallOverlay({
           type="button"
           onClick={handleToggleScreen}
           className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition ${
-            sharingScreen ? "bg-blue-600 text-white" : "bg-white/10 hover:bg-white/20 text-white"
+            sharingScreen ? "bg-[#0756D9] text-white" : "bg-white/10 hover:bg-white/20 text-white"
           }`}
         >
           <MonitorUp className="w-4 h-4" />

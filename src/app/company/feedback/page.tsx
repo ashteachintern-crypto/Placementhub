@@ -97,12 +97,12 @@ export default function CompanyFeedbackPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-xs font-medium text-slate-500">Company Panel / Feedback</div>
+        <div className="ph-breadcrumb">Company Panel / Feedback</div>
         <div className="flex items-center gap-2.5 mt-1">
-          <Star className="w-6 h-6 text-blue-600" />
-          <h1 className="text-2xl font-bold text-slate-900">Feedback (Colleges &amp; Students)</h1>
+          <Star className="w-6 h-6 text-[#0756D9]" />
+          <h1 className="ph-page-title">Feedback (Colleges &amp; Students)</h1>
         </div>
-        <p className="text-sm text-slate-500">
+        <p className="text-[14px] text-[#64748B] mt-1">
           Give feedback to Colleges and Students, fill feedback forms assigned by Colleges, and review candidate feedback.
         </p>
       </div>
@@ -111,16 +111,16 @@ export default function CompanyFeedbackPage() {
       <div className="flex flex-wrap gap-2">
         <button
           onClick={() => setMainTab("give")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 ${
-            mainTab === "give" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-200"
+          className={`px-4 py-2 rounded-[10px] text-[13px] font-semibold border inline-flex items-center gap-1.5 transition ${
+            mainTab === "give" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EAF3FF]"
           }`}
         >
           <MessageSquarePlus className="w-4 h-4" /> Give Feedback to College / Student
         </button>
         <button
           onClick={() => setMainTab("forms")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 ${
-            mainTab === "forms" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-200"
+          className={`px-4 py-2 rounded-[10px] text-[13px] font-semibold border inline-flex items-center gap-1.5 transition ${
+            mainTab === "forms" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EAF3FF]"
           }`}
         >
           <Building2 className="w-4 h-4" /> College Feedback Forms ({(data.pendingForms || []).length} Pending)
@@ -128,7 +128,7 @@ export default function CompanyFeedbackPage() {
         <button
           onClick={() => setMainTab("received")}
           className={`px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 ${
-            mainTab === "received" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-200"
+            mainTab === "received" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-700 border-[#D8E3F0]"
           }`}
         >
           <GraduationCap className="w-4 h-4" /> Student Feedback Received ({(data.responses || []).length})
@@ -137,8 +137,8 @@ export default function CompanyFeedbackPage() {
 
       {mainTab === "give" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleDirectSubmit} className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4 text-xs">
-            <h2 className="text-base font-bold text-slate-900">Send Feedback to College &amp; Student</h2>
+          <form onSubmit={handleDirectSubmit} className="lg:col-span-6 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6 space-y-4 text-xs">
+            <h2 className="text-base font-bold text-[#14233B]">Send Feedback to College &amp; Student</h2>
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1.5">Who should receive this feedback? *</label>
@@ -156,8 +156,8 @@ export default function CompanyFeedbackPage() {
                     onClick={() => setTargetScope(opt.key)}
                     className={`px-2.5 py-2 rounded-xl border font-semibold flex items-center justify-center gap-1.5 text-center ${
                       targetScope === opt.key
-                        ? "bg-blue-50 border-blue-600 text-blue-700"
-                        : "bg-white border-slate-200 text-slate-600"
+                        ? "bg-[#DCEBFC]/60 border-[#0756D9] text-[#0756D9]"
+                        : "bg-white border-[#D8E3F0] text-slate-600"
                     }`}
                   >
                     {opt.icon}
@@ -174,7 +174,7 @@ export default function CompanyFeedbackPage() {
                   required
                   value={targetCollegeId}
                   onChange={(e) => setTargetCollegeId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white"
                 >
                   {(data.colleges || []).map((c: any) => (
                     <option key={c.id} value={c.id}>
@@ -189,7 +189,7 @@ export default function CompanyFeedbackPage() {
                   <select
                     value={targetStudentId}
                     onChange={(e) => setTargetStudentId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white"
                   >
                     <option value="">All Students in College</option>
                     {collegeStudents.map((s: any) => (
@@ -202,10 +202,10 @@ export default function CompanyFeedbackPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Category</label>
-                <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white">
                   <option>Interview &amp; Candidate Feedback</option>
                   <option>Campus Drive Feedback</option>
                   <option>Technical Assessment Review</option>
@@ -213,14 +213,14 @@ export default function CompanyFeedbackPage() {
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Overall Experience</label>
-                <select value={overallExperience} onChange={(e) => setOverallExperience(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <select value={overallExperience} onChange={(e) => setOverallExperience(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white">
                   <option>Excellent</option>
                   <option>Good</option>
                   <option>Average</option>
                   <option>Poor</option>
                 </select>
               </div>
-              <div>
+              <div className="md:col-span-2">
                 <label className="block font-semibold text-slate-700 mb-1">Rating</label>
                 <div className="flex items-center gap-1 pt-1">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -246,7 +246,7 @@ export default function CompanyFeedbackPage() {
                     type="button"
                     onClick={() => setAreas((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]))}
                     className={`px-3 py-1 rounded-lg border font-medium ${
-                      areas.includes(a) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200"
+                      areas.includes(a) ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
                     }`}
                   >
                     {a}
@@ -263,26 +263,26 @@ export default function CompanyFeedbackPage() {
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
                 placeholder="Share performance insights, strengths, and areas of improvement..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                className="w-full px-3 py-2 rounded-xl border border-[#D8E3F0]"
               />
             </div>
 
             <div className="flex justify-end">
-              <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5">
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1.5">
                 <Send className="w-4 h-4" /> Submit Feedback
               </button>
             </div>
           </form>
 
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-3">
-            <h2 className="text-base font-bold text-slate-900">Feedback Sent to Colleges &amp; Students</h2>
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6 space-y-3">
+            <h2 className="text-base font-bold text-[#14233B]">Feedback Sent to Colleges &amp; Students</h2>
             {(data.sentDirectFeedbacks || []).length === 0 ? (
               <p className="text-xs text-slate-400 py-8 text-center">No feedback sent yet.</p>
             ) : (
               (data.sentDirectFeedbacks || []).map((df: any) => (
-                <div key={df.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2 text-xs">
+                <div key={df.id} className="p-4 rounded-xl border border-[#D8E3F0] bg-slate-50/50 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-[#14233B]">
                       {df.college_name}
                       {df.student_name ? ` → ${df.student_name}` : ""}
                     </span>
@@ -291,7 +291,7 @@ export default function CompanyFeedbackPage() {
                       <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold">★ {df.rating}/5</span>
                     </div>
                   </div>
-                  <p className="text-slate-700 bg-white p-3 rounded-lg border border-slate-200">{df.comments}</p>
+                  <p className="text-slate-700 bg-white p-3 rounded-lg border border-[#D8E3F0]">{df.comments}</p>
                 </div>
               ))
             )}
@@ -301,7 +301,7 @@ export default function CompanyFeedbackPage() {
 
       {mainTab === "forms" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-card p-4 space-y-4 h-fit">
+          <div className="lg:col-span-4 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-4 space-y-4 h-fit">
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => {
@@ -312,7 +312,7 @@ export default function CompanyFeedbackPage() {
                   }
                 }}
                 className={`py-2 rounded-xl text-xs font-semibold border ${
-                  formSubTab === "pending" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200"
+                  formSubTab === "pending" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
                 }`}
               >
                 Pending ({(data.pendingForms || []).length})
@@ -326,7 +326,7 @@ export default function CompanyFeedbackPage() {
                   }
                 }}
                 className={`py-2 rounded-xl text-xs font-semibold border ${
-                  formSubTab === "submitted" ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-200"
+                  formSubTab === "submitted" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
                 }`}
               >
                 Submitted ({(data.submittedForms || []).length})
@@ -344,27 +344,27 @@ export default function CompanyFeedbackPage() {
                       setAnswers(f.submitted_answers || {});
                     }}
                     className={`w-full p-3.5 rounded-xl border text-left transition ${
-                      selectedForm?.id === f.id ? "border-blue-400 bg-blue-50/50" : "border-slate-200 hover:bg-slate-50"
+                      selectedForm?.id === f.id ? "border-blue-400 bg-[#DCEBFC]/40" : "border-[#D8E3F0] hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-xs text-slate-900">{f.college_name}</span>
+                      <span className="font-bold text-xs text-[#14233B]">{f.college_name}</span>
                       <StatusBadge status={f.response_id ? "Submitted" : "Pending"} />
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-1">{f.title}</div>
+                    <div className="text-[11px] text-[#64748B] mt-1">{f.title}</div>
                   </button>
                 ))
               )}
             </div>
           </div>
 
-          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-card p-6">
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6">
             {selectedForm ? (
               <form onSubmit={handleFormSubmit} className="space-y-5">
                 <div className="border-b border-slate-100 pb-4">
-                  <h2 className="text-lg font-bold text-slate-900">{selectedForm.title}</h2>
-                  <div className="mt-2 p-3 rounded-xl bg-blue-50 text-xs text-blue-800 flex items-center gap-2">
-                    <Info className="w-4 h-4 text-blue-600 shrink-0" />
+                  <h2 className="text-lg font-bold text-[#14233B]">{selectedForm.title}</h2>
+                  <div className="mt-2 p-3 rounded-xl bg-[#DCEBFC]/60 text-xs text-blue-800 flex items-center gap-2">
+                    <Info className="w-4 h-4 text-[#0756D9] shrink-0" />
                     {selectedForm.description}
                   </div>
                 </div>
@@ -436,7 +436,7 @@ export default function CompanyFeedbackPage() {
                           value={val || ""}
                           onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
                           placeholder="Share your feedback..."
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 disabled:bg-slate-50"
+                          className="w-full px-3 py-2 rounded-xl border border-[#D8E3F0] disabled:bg-slate-50"
                         />
                       )}
                     </div>
@@ -445,7 +445,7 @@ export default function CompanyFeedbackPage() {
 
                 {!selectedForm.response_id ? (
                   <div className="flex justify-end">
-                    <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                    <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0756D9] text-white text-xs font-semibold inline-flex items-center gap-1.5">
                       <Send className="w-4 h-4" /> Submit College Form
                     </button>
                   </div>
@@ -464,16 +464,16 @@ export default function CompanyFeedbackPage() {
       )}
 
       {mainTab === "received" && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+        <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
           {(data.responses || []).length === 0 ? (
             <p className="text-xs text-slate-400 text-center py-8">No student feedback responses linked to your company yet.</p>
           ) : (
             <div className="space-y-3">
               {(data.responses || []).map((r: any, idx: number) => (
-                <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2 text-xs">
+                <div key={idx} className="p-4 rounded-xl border border-[#D8E3F0] bg-slate-50/50 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-bold text-slate-900">
-                      <Building2 className="w-4 h-4 text-blue-600" />
+                    <div className="flex items-center gap-2 font-bold text-[#14233B]">
+                      <Building2 className="w-4 h-4 text-[#0756D9]" />
                       {r.title} • {r.college_name}
                     </div>
                     <div className="flex items-center gap-2">
@@ -487,7 +487,7 @@ export default function CompanyFeedbackPage() {
                     <strong>Student:</strong> {r.student_name} ({r.department_code})
                   </div>
                   {r.answers?.q4 && (
-                    <p className="text-slate-700 bg-white p-3 rounded-lg border border-slate-200">{r.answers.q4}</p>
+                    <p className="text-slate-700 bg-white p-3 rounded-lg border border-[#D8E3F0]">{r.answers.q4}</p>
                   )}
                 </div>
               ))}

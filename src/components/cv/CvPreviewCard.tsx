@@ -18,30 +18,30 @@ export function CvPreviewCard({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm text-slate-800 space-y-5">
+    <div className="bg-white rounded-[14px] border border-[#D8E3F0] p-6 shadow-card text-[#14233B] space-y-5">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex items-start justify-between gap-4 border-b border-[#D8E3F0] pb-4">
         <div>
-          <h3 className="text-xl font-bold text-slate-900">{p.fullName || "Student Name"}</h3>
-          <div className="mt-2 space-y-1 text-xs text-slate-600">
+          <h3 className="text-[19px] font-semibold text-[#14233B]">{p.fullName || "Student Name"}</h3>
+          <div className="mt-2 space-y-1 text-[13px] text-[#64748B]">
             {p.mobile && (
               <div className="flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-slate-400" /> {p.mobile}
+                <Phone className="w-3.5 h-3.5 text-[#0756D9]" /> {p.mobile}
               </div>
             )}
             {p.email && (
               <div className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-slate-400" /> {p.email}
+                <Mail className="w-3.5 h-3.5 text-[#0756D9]" /> {p.email}
               </div>
             )}
             {(p.city || p.state) && (
               <div className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-slate-400" /> {[p.city, p.state, p.pincode].filter(Boolean).join(", ")}
+                <MapPin className="w-3.5 h-3.5 text-[#0756D9]" /> {[p.city, p.state, p.pincode].filter(Boolean).join(", ")}
               </div>
             )}
           </div>
         </div>
-        <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-lg font-bold text-blue-700 shrink-0">
+        <div className="w-16 h-16 rounded-[12px] bg-[#DCEBFC] border border-[#D8E3F0] flex items-center justify-center text-lg font-bold text-[#082F63] shrink-0">
           {(p.fullName || "S").slice(0, 2).toUpperCase()}
         </div>
       </div>
@@ -49,25 +49,25 @@ export function CvPreviewCard({
       {/* Education */}
       {isEnabled("education") && Array.isArray(cvData?.education) && cvData.education.length > 0 && (
         <div>
-          <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-2">
-            <GraduationCap className="w-4 h-4" /> Education
+          <h4 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#082F63] mb-2">
+            <GraduationCap className="w-4 h-4 text-[#0756D9]" /> Education
           </h4>
-          <table className="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
-            <thead className="bg-slate-50 text-slate-600">
+          <table className="ph-cv-table w-full text-[13px] border border-[#D8E3F0] rounded-[8px] overflow-hidden">
+            <thead className="bg-[#EDF4FD] text-[#14233B]">
               <tr>
-                <th className="text-left px-2.5 py-1.5 font-semibold">Qualification</th>
-                <th className="text-left px-2.5 py-1.5 font-semibold">Institute</th>
-                <th className="text-left px-2.5 py-1.5 font-semibold">Year</th>
-                <th className="text-left px-2.5 py-1.5 font-semibold">CGPA / %</th>
+                <th className="text-left px-2.5 py-2 font-semibold">Qualification</th>
+                <th className="text-left px-2.5 py-2 font-semibold">Institute</th>
+                <th className="text-left px-2.5 py-2 font-semibold">Year</th>
+                <th className="text-left px-2.5 py-2 font-semibold">CGPA / %</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#D8E3F0]/70">
               {cvData.education.map((ed: any, idx: number) => (
                 <tr key={idx}>
-                  <td className="px-2.5 py-1.5 font-medium">{ed.qualification}</td>
-                  <td className="px-2.5 py-1.5 text-slate-600">{ed.institute}</td>
-                  <td className="px-2.5 py-1.5 text-slate-600">{ed.year}</td>
-                  <td className="px-2.5 py-1.5 font-semibold">{ed.score}</td>
+                  <td className="px-2.5 py-1.5 font-medium text-[#14233B]">{ed.qualification || ed.degree || "—"}</td>
+                  <td className="px-2.5 py-1.5 text-[#64748B]">{ed.institute || ed.institution || "—"}</td>
+                  <td className="px-2.5 py-1.5 text-[#64748B]">{ed.year}</td>
+                  <td className="px-2.5 py-1.5 font-semibold text-[#14233B]">{ed.score}</td>
                 </tr>
               ))}
             </tbody>
@@ -78,12 +78,12 @@ export function CvPreviewCard({
       {/* Skills */}
       {isEnabled("skills") && Array.isArray(cvData?.skills) && cvData.skills.length > 0 && (
         <div>
-          <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-2">
-            <Wrench className="w-4 h-4" /> Technical Skills
+          <h4 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#082F63] mb-2">
+            <Wrench className="w-4 h-4 text-[#0756D9]" /> Technical Skills
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {cvData.skills.map((skill: string, idx: number) => (
-              <span key={idx} className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">
+              <span key={idx} className="px-2.5 py-1 rounded-full bg-[#DCEBFC] text-[#0756D9] text-[12px] font-medium">
                 {skill}
               </span>
             ))}
@@ -100,7 +100,7 @@ export function CvPreviewCard({
           <ul className="space-y-1.5 text-xs">
             {cvData.projects.map((proj: any, idx: number) => (
               <li key={idx}>
-                <div className="font-semibold text-slate-900">• {proj.title}</div>
+                <div className="font-semibold text-[#14233B]">• {proj.title}</div>
                 {proj.description && <div className="text-slate-600 pl-3">{proj.description}</div>}
               </li>
             ))}
@@ -117,10 +117,10 @@ export function CvPreviewCard({
           <ul className="space-y-1.5 text-xs">
             {cvData.internships.map((it: any, idx: number) => (
               <li key={idx}>
-                <div className="font-semibold text-slate-900">
+                <div className="font-semibold text-[#14233B]">
                   • {it.role} – {it.company}
                 </div>
-                {it.duration && <div className="text-slate-500 pl-3">{it.duration}</div>}
+                {it.duration && <div className="text-[#64748B] pl-3">{it.duration}</div>}
               </li>
             ))}
           </ul>
@@ -134,9 +134,13 @@ export function CvPreviewCard({
             <Award className="w-4 h-4" /> Certifications
           </h4>
           <ul className="space-y-1 text-xs text-slate-700">
-            {cvData.certifications.map((cert: any, idx: number) => (
-              <li key={idx}>• {cert.name}{cert.issuer ? ` – ${cert.issuer}` : ""}</li>
-            ))}
+            {cvData.certifications.map((cert: any, idx: number) => {
+              const title = typeof cert === "string" ? cert : cert?.name || cert?.title || "";
+              if (!title) return null;
+              return (
+                <li key={idx}>• {title}{cert?.issuer ? ` – ${cert.issuer}` : ""}</li>
+              );
+            })}
           </ul>
         </div>
       )}

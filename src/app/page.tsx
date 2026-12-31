@@ -118,68 +118,68 @@ export default function AuthGatewayPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F6FC] flex items-center justify-center p-4 lg:p-8">
-      <div className="max-w-5xl w-full bg-white rounded-3xl shadow-xl border border-[#E2E8F0] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Hero Panel (Matching company.pdf Page 1) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#0C2346] via-[#122E5A] to-[#1D63ED] text-white p-8 flex flex-col justify-between relative overflow-hidden">
+    <div className="min-h-screen bg-[#EAF3FF] flex items-center justify-center p-4 lg:p-8">
+      <div className="max-w-5xl w-full bg-white rounded-[16px] shadow-card border border-[#D8E3F0] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Hero Panel */}
+        <div className="lg:col-span-5 bg-[#082F63] text-white p-8 flex flex-col justify-between relative overflow-hidden">
           <div className="relative z-10">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[10px] bg-[#0756D9] flex items-center justify-center shadow-sm">
                 <GraduationCap className="w-6 h-6 text-white" />
               </div>
-              <span className="text-xl font-bold tracking-tight">Placement Hub</span>
+              <span className="text-[19px] font-bold tracking-tight text-white">Placement Hub</span>
             </div>
 
-            <h1 className="text-3xl font-extrabold leading-tight mt-8">
+            <h1 className="text-[26px] sm:text-[28px] font-bold leading-tight mt-8 text-white">
               Connect Talent with Top Companies
             </h1>
-            <p className="text-blue-100 text-sm mt-3 leading-relaxed">
+            <p className="text-[#DCEBFC]/90 text-[14px] mt-3 leading-relaxed">
               A unified placement platform for Colleges, Companies and Students.
             </p>
 
-            <div className="mt-8 bg-white/10 border border-white/15 rounded-2xl p-5 backdrop-blur-sm space-y-4">
+            <div className="mt-8 bg-white/10 border border-white/15 rounded-[14px] p-5 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                  <Building2 className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-[8px] bg-[#0756D9] flex items-center justify-center shrink-0">
+                  <Building2 className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold">College Collaboration</div>
-                  <div className="text-xs text-blue-100/80">Send requests, sync codes & manage campus drives</div>
+                  <div className="text-[14px] font-semibold text-white">College Collaboration</div>
+                  <div className="text-[12px] text-[#DCEBFC]/80">Send requests, sync codes & manage campus drives</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                  <Handshake className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-[8px] bg-[#0756D9] flex items-center justify-center shrink-0">
+                  <Handshake className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold">Hiring & Recruitment</div>
-                  <div className="text-xs text-blue-100/80">Shortlist CVs, schedule rounds & publish results</div>
+                  <div className="text-[14px] font-semibold text-white">Hiring & Recruitment</div>
+                  <div className="text-[12px] text-[#DCEBFC]/80">Shortlist CVs, schedule rounds & publish results</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                  <Video className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-[8px] bg-[#0756D9] flex items-center justify-center shrink-0">
+                  <Video className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold">Built-in Meetings</div>
-                  <div className="text-xs text-blue-100/80">Host briefings, PPTs & interviews across all panels</div>
+                  <div className="text-[14px] font-semibold text-white">Built-in Meetings</div>
+                  <div className="text-[12px] text-[#DCEBFC]/80">Host briefings, PPTs & interviews across all panels</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="relative z-10 mt-8 pt-4 border-t border-white/15 text-xs text-blue-100/80 flex items-center justify-between">
+          <div className="relative z-10 mt-8 pt-4 border-t border-white/15 text-[12px] text-[#DCEBFC]/80 flex items-center justify-between">
             <span>Unified Campus Recruitment Portal</span>
             <span>PostgreSQL + Express</span>
           </div>
         </div>
 
         {/* Right Auth Panel */}
-        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
+        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between bg-white">
           <div>
             {/* Role Selector Pills */}
             <div className="flex justify-center sm:justify-end">
-              <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <div className="inline-flex bg-[#EAF3FF] p-1 rounded-[10px] border border-[#D8E3F0]">
                 {(
                   [
                     { key: "student", label: "Student", icon: <User className="w-3.5 h-3.5" /> },
@@ -195,10 +195,10 @@ export default function AuthGatewayPage() {
                       setOtpMode(false);
                       setOtpSent(false);
                     }}
-                    className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    className={`flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] text-[13px] font-semibold transition ${
                       role === item.key
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "bg-[#0756D9] text-white shadow-sm"
+                        : "text-[#14233B] hover:text-[#0756D9]"
                     }`}
                   >
                     {item.icon}
@@ -209,56 +209,55 @@ export default function AuthGatewayPage() {
             </div>
 
             <div className="mt-8 text-center">
-              <h2 className="text-2xl font-bold text-slate-900">{roleLabels[role].heading}</h2>
-              <p className="text-sm text-slate-500 mt-1">{roleLabels[role].sub}</p>
+              <h2 className="text-[24px] sm:text-[26px] font-bold text-[#14233B]">{roleLabels[role].heading}</h2>
+              <p className="text-[14px] text-[#64748B] mt-1">{roleLabels[role].sub}</p>
             </div>
 
             {!otpMode ? (
               <form onSubmit={handlePasswordLogin} className="mt-6 space-y-4 max-w-md mx-auto">
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
                   <input
                     type="text"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder={roleLabels[role].idLabel}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-[8px] border border-[#D8E3F0] text-[14px] text-[#14233B]"
                   />
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
                   <input
                     type={showPw ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-[8px] border border-[#D8E3F0] text-[14px] text-[#14233B]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-700"
+                    className="absolute right-3 top-3 text-[#64748B] hover:text-[#14233B]"
                   >
                     {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between text-xs">
-                  <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
+                <div className="flex items-center justify-between text-[12px]">
+                  <label className="flex items-center gap-2 text-[#64748B] font-medium cursor-pointer">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="rounded border-slate-300 text-blue-600"
                     />
                     Remember Me
                   </label>
                   <button
                     type="button"
                     onClick={() => setOtpMode(true)}
-                    className="text-blue-600 font-medium hover:underline"
+                    className="text-[#0756D9] font-semibold hover:underline"
                   >
                     Forgot Password?
                   </button>
@@ -267,41 +266,41 @@ export default function AuthGatewayPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+                  className="w-full ph-btn-primary py-2.5"
                 >
                   Login <ArrowRight className="w-4 h-4" />
                 </button>
 
                 <div className="relative flex py-1 items-center">
-                  <div className="flex-grow border-t border-slate-200" />
-                  <span className="flex-shrink mx-3 text-xs text-slate-400">or</span>
-                  <div className="flex-grow border-t border-slate-200" />
+                  <div className="flex-grow border-t border-[#D8E3F0]" />
+                  <span className="flex-shrink mx-3 text-[12px] text-[#64748B]">or</span>
+                  <div className="flex-grow border-t border-[#D8E3F0]" />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setOtpMode(true)}
-                  className="w-full py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm flex items-center justify-center gap-2"
+                  className="w-full ph-btn-secondary py-2.5"
                 >
-                  <KeyRound className="w-4 h-4 text-blue-600" /> Login with OTP
+                  <KeyRound className="w-4 h-4 text-[#0756D9]" /> Login with OTP
                 </button>
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4 max-w-md mx-auto">
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
                   <input
                     type="text"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder={roleLabels[role].idLabel}
-                    className="w-full pl-10 pr-24 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full pl-10 pr-24 py-2.5 rounded-[8px] border border-[#D8E3F0] text-[14px] text-[#14233B]"
                   />
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    className="absolute right-2 top-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
+                    className="absolute right-2 top-1.5 px-3 py-1.5 rounded-[8px] bg-[#DCEBFC] text-[#0756D9] text-[12px] font-semibold hover:bg-[#BFD7F8]"
                   >
                     {otpSent ? "Resend" : "Send OTP"}
                   </button>
@@ -313,29 +312,29 @@ export default function AuthGatewayPage() {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     placeholder="Enter 6-digit OTP"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full px-4 py-2.5 rounded-[8px] border border-[#D8E3F0] text-[14px] text-[#14233B]"
                   />
                 )}
                 <button
                   type="submit"
                   disabled={submitting || !otpSent}
-                  className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm disabled:opacity-50"
+                  className="w-full ph-btn-primary py-2.5"
                 >
-                  Verify & Login
+                  Verify &amp; Login
                 </button>
                 <button
                   type="button"
                   onClick={() => setOtpMode(false)}
-                  className="w-full text-xs text-slate-500 hover:text-slate-800"
+                  className="w-full text-[13px] font-medium text-[#64748B] hover:text-[#14233B]"
                 >
                   Back to Password Login
                 </button>
               </form>
             )}
 
-            <p className="text-center text-xs text-slate-600 mt-5">
+            <p className="text-center text-[13px] text-[#64748B] mt-6">
               Don&apos;t have a {role} account?{" "}
-              <Link href={`/register?role=${role}`} className="text-blue-600 font-semibold hover:underline">
+              <Link href={`/register?role=${role}`} className="text-[#0756D9] font-semibold hover:underline">
                 Register Now
               </Link>
             </p>

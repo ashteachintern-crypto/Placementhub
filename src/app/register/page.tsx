@@ -128,26 +128,26 @@ function RegisterFormContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F6FC] flex items-center justify-center p-4 lg:p-6">
-      <div className="max-w-6xl w-full bg-white rounded-3xl shadow-xl border border-[#E2E8F0] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Gradient Column */}
-        <div className="lg:col-span-4 bg-gradient-to-br from-[#0C2346] via-[#122E5A] to-[#1D63ED] text-white p-8 flex flex-col justify-between">
+    <div className="min-h-screen bg-[#EAF3FF] flex items-center justify-center p-4 lg:p-6">
+      <div className="max-w-6xl w-full bg-white rounded-[16px] shadow-card border border-[#D8E3F0] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Navy Column */}
+        <div className="lg:col-span-4 bg-[#082F63] text-white p-8 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                <GraduationCap className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-[10px] bg-[#0756D9] flex items-center justify-center">
+                <GraduationCap className="w-5 h-5 text-white" />
               </div>
-              <span className="text-lg font-bold">Placement Hub</span>
+              <span className="text-[18px] font-bold text-white">Placement Hub</span>
             </div>
 
-            <h1 className="text-3xl font-extrabold leading-tight mt-8">
+            <h1 className="text-[26px] sm:text-[28px] font-bold leading-tight mt-8 text-white">
               {role === "company"
                 ? "Register Your Company"
                 : role === "college"
                 ? "Register Your College"
                 : "Create Student Account"}
             </h1>
-            <p className="text-blue-100 text-sm mt-3">
+            <p className="text-[#DCEBFC]/90 text-[14px] mt-3">
               {role === "company"
                 ? "Create your company account and start hiring top talent from leading colleges."
                 : role === "college"
@@ -156,31 +156,31 @@ function RegisterFormContent() {
             </p>
 
             <div className="mt-8 space-y-4">
-              <div className="flex items-start gap-3 bg-white/10 p-3.5 rounded-xl">
-                <Users className="w-5 h-5 mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3 bg-white/10 border border-white/15 p-3.5 rounded-[12px]">
+                <Users className="w-5 h-5 mt-0.5 shrink-0 text-[#DCEBFC]" />
                 <div>
-                  <div className="text-sm font-semibold">Connect with Colleges</div>
-                  <div className="text-xs text-blue-100/80">Send placement requests and build partnerships</div>
+                  <div className="text-[14px] font-semibold text-white">Connect with Colleges</div>
+                  <div className="text-[12px] text-[#DCEBFC]/80">Send placement requests and build partnerships</div>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-white/10 p-3.5 rounded-xl">
-                <Briefcase className="w-5 h-5 mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3 bg-white/10 border border-white/15 p-3.5 rounded-[12px]">
+                <Briefcase className="w-5 h-5 mt-0.5 shrink-0 text-[#DCEBFC]" />
                 <div>
-                  <div className="text-sm font-semibold">Hire the Right Talent</div>
-                  <div className="text-xs text-blue-100/80">Review applications, conduct interviews & manage hiring</div>
+                  <div className="text-[14px] font-semibold text-white">Hire the Right Talent</div>
+                  <div className="text-[12px] text-[#DCEBFC]/80">Review applications, conduct interviews & manage hiring</div>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-white/10 p-3.5 rounded-xl">
-                <Video className="w-5 h-5 mt-0.5 shrink-0" />
+              <div className="flex items-start gap-3 bg-white/10 border border-white/15 p-3.5 rounded-[12px]">
+                <Video className="w-5 h-5 mt-0.5 shrink-0 text-[#DCEBFC]" />
                 <div>
-                  <div className="text-sm font-semibold">Built-in Meetings</div>
-                  <div className="text-xs text-blue-100/80">Conduct pre-placement talks, interviews and more</div>
+                  <div className="text-[14px] font-semibold text-white">Built-in Meetings</div>
+                  <div className="text-[12px] text-[#DCEBFC]/80">Conduct pre-placement talks, interviews and more</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-8 text-xs text-blue-100/80">
+          <div className="mt-8 text-[12px] text-[#DCEBFC]/80">
             Already registered?{" "}
             <Link href="/" className="text-white font-semibold underline">
               Login Now
@@ -189,28 +189,28 @@ function RegisterFormContent() {
         </div>
 
         {/* Right Form Column */}
-        <div className="lg:col-span-8 p-6 sm:p-8 overflow-y-auto max-h-[92vh]">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200">
+        <div className="lg:col-span-8 p-6 sm:p-8 overflow-y-auto max-h-[92vh] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#D8E3F0]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[10px] bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center">
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className="text-[19px] font-semibold text-[#14233B]">
                   Create {role === "company" ? "Company" : role === "college" ? "College" : "Student"} Account
                 </h2>
-                <p className="text-xs text-slate-500">Fill in your details to get started.</p>
+                <p className="text-[12px] text-[#64748B]">Fill in your details to get started.</p>
               </div>
             </div>
 
-            <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <div className="inline-flex bg-[#EAF3FF] p-1 rounded-[10px] border border-[#D8E3F0]">
               {(["student", "college", "company"] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRole(r)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${
-                    role === r ? "bg-blue-600 text-white" : "text-slate-600"
+                  className={`px-3 py-1.5 rounded-[8px] text-[13px] font-semibold capitalize transition ${
+                    role === r ? "bg-[#0756D9] text-white" : "text-[#14233B] hover:text-[#0756D9]"
                   }`}
                 >
                   {r}
@@ -222,8 +222,8 @@ function RegisterFormContent() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-6">
             {role !== "student" && (
               <div>
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-4">
-                  <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">
+                <div className="flex items-center gap-2 text-[16px] font-semibold text-[#14233B] mb-4">
+                  <span className="w-6 h-6 rounded-full bg-[#0756D9] text-white text-xs flex items-center justify-center">
                     1
                   </span>
                   {role === "company" ? "Company Information" : "College / Institute Information"}
@@ -238,7 +238,7 @@ function RegisterFormContent() {
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
                       placeholder={role === "company" ? "Enter company name" : "Enter college name"}
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                   </div>
                   <div>
@@ -249,7 +249,7 @@ function RegisterFormContent() {
                       required
                       value={businessType}
                       onChange={(e) => setBusinessType(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm bg-white"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm bg-white"
                     >
                       <option value="">Select type</option>
                       {role === "company" ? (
@@ -276,7 +276,7 @@ function RegisterFormContent() {
                       value={website}
                       onChange={(e) => setWebsite(e.target.value)}
                       placeholder={role === "company" ? "https://www.yourcompany.com" : "Enter affiliated university"}
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                   </div>
                   <div>
@@ -287,7 +287,7 @@ function RegisterFormContent() {
                       value={officialEmail}
                       onChange={(e) => setOfficialEmail(e.target.value)}
                       placeholder="Enter official email"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                   </div>
                   <div>
@@ -297,7 +297,7 @@ function RegisterFormContent() {
                       value={contactNumber}
                       onChange={(e) => setContactNumber(e.target.value)}
                       placeholder="Enter contact number"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                   </div>
                   <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -308,7 +308,7 @@ function RegisterFormContent() {
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="Complete office/campus address"
-                        className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                       />
                     </div>
                     <div className="sm:col-span-3">
@@ -318,7 +318,7 @@ function RegisterFormContent() {
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         placeholder="Enter city"
-                        className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -328,7 +328,7 @@ function RegisterFormContent() {
                         value={state}
                         onChange={(e) => setState(e.target.value)}
                         placeholder="Enter state"
-                        className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -338,7 +338,7 @@ function RegisterFormContent() {
                         value={pincode}
                         onChange={(e) => setPincode(e.target.value)}
                         placeholder="PIN code"
-                        className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                        className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                       />
                     </div>
                   </div>
@@ -347,8 +347,8 @@ function RegisterFormContent() {
             )}
 
             <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-4">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">
+              <div className="flex items-center gap-2 text-[16px] font-semibold text-[#14233B] mb-4">
+                <span className="w-6 h-6 rounded-full bg-[#0756D9] text-white text-xs flex items-center justify-center">
                   {role === "student" ? "1" : "2"}
                 </span>
                 {role === "student"
@@ -365,7 +365,7 @@ function RegisterFormContent() {
                     value={repName}
                     onChange={(e) => setRepName(e.target.value)}
                     placeholder="Enter full name"
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                   />
                 </div>
                 {role === "student" ? (
@@ -376,7 +376,7 @@ function RegisterFormContent() {
                         required
                         value={departmentCode}
                         onChange={(e) => setDepartmentCode(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white"
+                        className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm bg-white"
                       >
                         <option value="">Select branch</option>
                         <option>CSE</option>
@@ -394,7 +394,7 @@ function RegisterFormContent() {
                         value={passingYear}
                         onChange={(e) => setPassingYear(e.target.value)}
                         placeholder="YYYY"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                       />
                     </div>
                   </div>
@@ -406,7 +406,7 @@ function RegisterFormContent() {
                       value={repDesignation}
                       onChange={(e) => setRepDesignation(e.target.value)}
                       placeholder={role === "college" ? "Training & Placement Officer" : "e.g., HR Manager, Recruiter"}
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                   </div>
                 )}
@@ -419,12 +419,12 @@ function RegisterFormContent() {
                       value={repMobile}
                       onChange={(e) => setRepMobile(e.target.value)}
                       placeholder="Enter mobile number"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => sendOtpVerification("mobile")}
-                      className="px-3 py-2 rounded-lg border border-blue-200 text-blue-600 text-xs font-semibold whitespace-nowrap hover:bg-blue-50"
+                      className="px-3 py-2 rounded-lg border border-[#BFD7F8] text-[#0756D9] text-xs font-semibold whitespace-nowrap hover:bg-[#DCEBFC]/60"
                     >
                       {otpVerified.mobile ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : "Verify"}
                     </button>
@@ -439,12 +439,12 @@ function RegisterFormContent() {
                       value={repEmail}
                       onChange={(e) => setRepEmail(e.target.value)}
                       placeholder="Enter email address"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => sendOtpVerification("email")}
-                      className="px-3 py-2 rounded-lg border border-blue-200 text-blue-600 text-xs font-semibold whitespace-nowrap hover:bg-blue-50"
+                      className="px-3 py-2 rounded-lg border border-[#BFD7F8] text-[#0756D9] text-xs font-semibold whitespace-nowrap hover:bg-[#DCEBFC]/60"
                     >
                       {otpVerified.email ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : "Verify"}
                     </button>
@@ -459,7 +459,7 @@ function RegisterFormContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter password (min 6 chars)"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm pr-10"
+                      className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm pr-10"
                     />
                     <button
                       type="button"
@@ -478,27 +478,26 @@ function RegisterFormContent() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm password"
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm"
+                    className="w-full px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-sm"
                   />
                 </div>
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <label className="flex items-center gap-2 text-[13px] text-[#64748B] cursor-pointer">
               <input
                 type="checkbox"
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600"
               />
-              I agree to the <span className="text-blue-600 font-medium">Terms & Conditions</span> and{" "}
-              <span className="text-blue-600 font-medium">Privacy Policy</span>
+              I agree to the <span className="text-[#0756D9] font-medium">Terms &amp; Conditions</span> and{" "}
+              <span className="text-[#0756D9] font-medium">Privacy Policy</span>
             </label>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+              className="w-full ph-btn-primary py-3"
             >
               Create {role === "company" ? "Company" : role === "college" ? "College" : "Student"} Account{" "}
               <ArrowRight className="w-4 h-4" />
@@ -512,7 +511,7 @@ function RegisterFormContent() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-[#64748B]">Loading...</div>}>
       <RegisterFormContent />
     </Suspense>
   );

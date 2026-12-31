@@ -60,23 +60,23 @@ export function SettingsView({ role }: { role: UserRole }) {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <div className="text-xs font-medium text-slate-500 capitalize">{role} Panel / Settings</div>
+        <div className="ph-breadcrumb capitalize">{role} Panel / Settings</div>
         <div className="flex items-center gap-2.5 mt-1">
-          <Settings className="w-6 h-6 text-blue-600" />
-          <h1 className="text-2xl font-bold text-slate-900">Account &amp; Panel Settings</h1>
+          <Settings className="w-6 h-6 text-[#0756D9]" />
+          <h1 className="ph-page-title">Account &amp; Panel Settings</h1>
         </div>
-        <p className="text-sm text-slate-500 mt-0.5">Manage notifications, security, and platform preferences.</p>
+        <p className="text-[14px] text-[#64748B] mt-1">Manage notifications, security, and platform preferences.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4">
-          <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Bell className="w-5 h-5 text-blue-600" /> Notification Preferences
+        <div className="ph-card p-6 space-y-4">
+          <div className="flex items-center gap-2 ph-card-title">
+            <Bell className="w-5 h-5 text-[#0756D9]" /> Notification Preferences
           </div>
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3 text-[13px]">
             {Object.entries(notifs).map(([k, val]) => (
-              <label key={k} className="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
-                <span className="font-medium text-slate-800 capitalize">{k.replace(/([A-Z])/g, " $1")}</span>
+              <label key={k} className="flex items-center justify-between p-3 rounded-[10px] border border-[#D8E3F0] cursor-pointer hover:bg-[#EAF3FF]/40 transition-colors">
+                <span className="font-medium text-[#14233B] capitalize">{k.replace(/([A-Z])/g, " $1")}</span>
                 <input
                   type="checkbox"
                   checked={Boolean(val)}
@@ -88,42 +88,42 @@ export function SettingsView({ role }: { role: UserRole }) {
           <button
             disabled={saving}
             onClick={saveNotifications}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+            className="ph-btn-primary px-4 py-2"
           >
             Save Preferences
           </button>
         </div>
 
-        <form onSubmit={changePassword} className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4">
-          <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Lock className="w-5 h-5 text-blue-600" /> Security &amp; Password
+        <form onSubmit={changePassword} className="ph-card p-6 space-y-4">
+          <div className="flex items-center gap-2 ph-card-title">
+            <Lock className="w-5 h-5 text-[#0756D9]" /> Security &amp; Password
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+            <label className="ph-label">Current Password</label>
             <input
               type="password"
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+              className="ph-input"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+            <label className="ph-label">New Password</label>
             <input
               type="password"
               required
               minLength={6}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+              className="ph-input"
             />
           </div>
-          <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+          <button type="submit" className="ph-btn-primary px-4 py-2">
             Update Password
           </button>
-          <div className="pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" /> Authenticated via PostgreSQL + JWT
+          <div className="pt-3 border-t border-[#D8E3F0] flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
+            <ShieldCheck className="w-4 h-4 text-[#16A34A]" /> Authenticated via PostgreSQL + JWT
           </div>
         </form>
       </div>

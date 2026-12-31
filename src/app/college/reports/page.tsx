@@ -90,15 +90,15 @@ export default function CollegeReportsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header matching screenshot */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-[#64748B]">College Panel / Reports</div>
+          <div className="ph-breadcrumb">College Panel / Reports</div>
           <div className="flex items-center gap-2.5 mt-1">
-            <BarChart3 className="w-6 h-6 text-[#1D63ED]" />
-            <h1 className="text-[26px] font-bold text-[#0F172A] tracking-tight">Reports</h1>
+            <BarChart3 className="w-6 h-6 text-[#0756D9]" />
+            <h1 className="ph-page-title">Reports</h1>
           </div>
-          <p className="text-[13px] text-[#64748B] mt-0.5">
+          <p className="text-[14px] text-[#64748B] mt-1">
             Placement analytics, performance and detailed reports.
           </p>
         </div>
@@ -106,21 +106,21 @@ export default function CollegeReportsPage() {
         <div className="no-print flex flex-wrap items-center gap-2">
           <button
             onClick={() => window.print()}
-            className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-100 text-[#DC2626] text-[13px] font-semibold inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" /> Export PDF
           </button>
           <button
             onClick={exportCurrentReport}
-            className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-[10px] border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#16A34A] text-[13px] font-semibold inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" /> Export Excel
           </button>
           <button
             onClick={() => window.print()}
-            className="ph-btn-secondary px-3.5 py-2 text-xs"
+            className="ph-btn-neutral px-3.5 py-2 text-[13px]"
           >
-            <Printer className="w-3.5 h-3.5" /> Print
+            <Printer className="w-3.5 h-3.5 text-[#0756D9]" /> Print
           </button>
         </div>
       </div>
@@ -134,7 +134,7 @@ export default function CollegeReportsPage() {
             <select
               value={academicYear}
               onChange={(e) => setAcademicYear(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs font-medium text-[#0F172A] bg-white"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs font-medium text-[#14233B] bg-white"
             >
               <option>2025 – 2026</option>
               <option>2024 – 2025</option>
@@ -150,7 +150,7 @@ export default function CollegeReportsPage() {
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs font-medium text-[#0F172A] bg-white"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs font-medium text-[#14233B] bg-white"
             >
               <option>All Departments</option>
               <option>CSE</option>
@@ -170,7 +170,7 @@ export default function CollegeReportsPage() {
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs font-medium text-[#0F172A] bg-white"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs font-medium text-[#14233B] bg-white"
             >
               <option>01 Apr 2025 – 31 Mar 2026</option>
               <option>Last 6 Months</option>
@@ -201,7 +201,7 @@ export default function CollegeReportsPage() {
       {/* 4 Analytics Cards Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-4 ph-card p-5">
-          <div className="flex items-center gap-1.5 font-bold text-sm text-[#0F172A] mb-3">
+          <div className="flex items-center gap-1.5 font-bold text-sm text-[#14233B] mb-3">
             <span>Placement Status</span>
             <Info className="w-3.5 h-3.5 text-slate-400" />
           </div>
@@ -209,7 +209,7 @@ export default function CollegeReportsPage() {
             centerValue={`${kpis.placementRate ?? 0}%`}
             centerLabel="Placed"
             segments={[
-              { label: "Placed", value: placedCount, color: "#1D63ED" },
+              { label: "Placed", value: placedCount, color: "#0756D9" },
               { label: "Unplaced", value: unplacedCount, color: "#93C5FD" },
             ]}
           />
@@ -217,22 +217,22 @@ export default function CollegeReportsPage() {
 
         {/* Grouped Vertical Bar Chart matching screenshot */}
         <div className="lg:col-span-3 ph-card p-5 flex flex-col justify-between">
-          <div className="font-bold text-sm text-[#0F172A] mb-2">Department-wise Placement</div>
-          <div className="flex items-end justify-around gap-2 h-36 pt-4 pb-1 border-b border-slate-100">
+          <div className="font-bold text-sm text-[#14233B] mb-2">Department-wise Placement</div>
+          <div className="flex items-end justify-around gap-2 min-h-[164px] pt-5 pb-1.5 border-b border-slate-100">
             {chartDepts.length === 0 ? (
               <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
                 No departments added yet
               </div>
             ) : (
               chartDepts.map((d) => {
-                const totalH = d.totalStudents > 0 ? Math.max(12, Math.round((d.totalStudents / maxDeptTotal) * 96)) : 4;
-                const placedH = d.placed > 0 ? Math.max(6, Math.round((d.placed / maxDeptTotal) * 96)) : 0;
+                const totalH = d.totalStudents > 0 ? Math.max(10, Math.min(82, Math.round((d.totalStudents / maxDeptTotal) * 82))) : 4;
+                const placedH = d.placed > 0 ? Math.max(6, Math.min(82, Math.round((d.placed / maxDeptTotal) * 82))) : 0;
                 return (
-                  <div key={d.id} className="flex flex-col items-center gap-1">
-                    <div className="text-[10px] font-bold text-[#0F172A]">{d.totalStudents}</div>
-                    <div className="flex items-end gap-1 h-24">
+                  <div key={d.id} className="flex flex-col items-center gap-1.5">
+                    <div className="text-[11px] font-bold text-[#14233B] leading-none">{d.totalStudents}</div>
+                    <div className="flex items-end gap-1 h-[86px]">
                       <div
-                        className="w-3 rounded-t bg-[#1D63ED]"
+                        className="w-3 rounded-t bg-[#0756D9]"
                         style={{ height: `${placedH}px` }}
                         title={`${d.code} Placed: ${d.placed}`}
                       />
@@ -250,7 +250,7 @@ export default function CollegeReportsPage() {
           </div>
           <div className="flex items-center justify-center gap-4 pt-2 text-[10px] font-semibold text-slate-600">
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#1D63ED]" /> Placed
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#0756D9]" /> Placed
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#BFDBFE]" /> Total
@@ -259,7 +259,7 @@ export default function CollegeReportsPage() {
         </div>
 
         <div className="lg:col-span-3 ph-card p-5">
-          <div className="font-bold text-sm text-[#0F172A] mb-2">Placement Trend (Last 4 Years)</div>
+          <div className="font-bold text-sm text-[#14233B] mb-2">Placement Trend (Last 4 Years)</div>
           <SvgLineChart
             points={(data.placementTrend || []).map((pt: any) => ({
               label: pt.year,
@@ -269,25 +269,25 @@ export default function CollegeReportsPage() {
         </div>
 
         <div className="lg:col-span-2 ph-card p-5 space-y-3">
-          <div className="font-bold text-sm text-[#0F172A]">Salary Analysis (₹ LPA)</div>
+          <div className="font-bold text-sm text-[#14233B]">Salary Analysis (₹ LPA)</div>
           <div className="space-y-3 text-xs pt-1">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-slate-600">
                 <Crown className="w-3.5 h-3.5 text-amber-500" /> Highest
               </span>
-              <span className="font-bold text-[#1D63ED]">{data.salaryAnalysis?.highestPackage}</span>
+              <span className="font-bold text-[#0756D9]">{data.salaryAnalysis?.highestPackage}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <BarChart3 className="w-3.5 h-3.5 text-slate-500" /> Average
+                <BarChart3 className="w-3.5 h-3.5 text-[#64748B]" /> Average
               </span>
-              <span className="font-bold text-[#1D63ED]">{data.salaryAnalysis?.averagePackage}</span>
+              <span className="font-bold text-[#0756D9]">{data.salaryAnalysis?.averagePackage}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-slate-600">
                 <ChevronDown className="w-3.5 h-3.5 text-rose-500" /> Lowest
               </span>
-              <span className="font-bold text-[#1D63ED]">{data.salaryAnalysis?.lowestPackage}</span>
+              <span className="font-bold text-[#0756D9]">{data.salaryAnalysis?.lowestPackage}</span>
             </div>
           </div>
         </div>
@@ -308,8 +308,8 @@ export default function CollegeReportsPage() {
             }}
             className={`px-5 py-2.5 rounded-xl text-xs font-semibold border transition inline-flex items-center gap-2 ${
               activeTab === t.key
-                ? "bg-[#1D63ED] text-white border-[#1D63ED] shadow-sm"
-                : "bg-white text-slate-700 border-[#E2E8F0] hover:bg-slate-50"
+                ? "bg-[#0756D9] text-white border-[#0756D9] shadow-sm"
+                : "bg-white text-slate-700 border-[#D8E3F0] hover:bg-slate-50"
             }`}
           >
             {t.icon}
@@ -321,8 +321,8 @@ export default function CollegeReportsPage() {
       {/* Bottom Report Table Card matching screenshot */}
       <div className="ph-card p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-bold text-[#0F172A]">
-            <Layers className="w-4 h-4 text-[#1D63ED]" />
+          <div className="flex items-center gap-2 font-bold text-[#14233B]">
+            <Layers className="w-4 h-4 text-[#0756D9]" />
             <span>
               {activeTab === "department"
                 ? "Department-wise Placement Report"
@@ -337,7 +337,7 @@ export default function CollegeReportsPage() {
               value={tableSearch}
               onChange={(e) => setTableSearch(e.target.value)}
               placeholder={`Search ${activeTab}...`}
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
             />
           </div>
         </div>
@@ -346,7 +346,7 @@ export default function CollegeReportsPage() {
           {activeTab === "department" && (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B]">
                   <th className="py-2.5 px-3">#</th>
                   <th className="py-2.5 px-3">Department</th>
                   <th className="py-2.5 px-3">Total Students</th>
@@ -363,8 +363,8 @@ export default function CollegeReportsPage() {
                   .filter((d: any) => d.department.toLowerCase().includes(tableSearch.toLowerCase()))
                   .map((d: any, idx: number) => (
                     <tr key={d.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                      <td className="py-3 px-3 font-semibold text-[#0F172A]">{d.department}</td>
+                      <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
+                      <td className="py-3 px-3 font-semibold text-[#14233B]">{d.department}</td>
                       <td className="py-3 px-3 font-medium text-slate-700">{d.totalStudents}</td>
                       <td className="py-3 px-3">
                         <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
@@ -377,17 +377,17 @@ export default function CollegeReportsPage() {
                         </span>
                       </td>
                       <td className="py-3 px-3">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#EDF4FF] text-[#1D63ED] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#EDF4FD] text-[#0756D9] font-bold">
                           {d.placementRate}%
                         </span>
                       </td>
                       <td className="py-3 px-3 font-medium text-slate-700">{d.avgPackage}</td>
-                      <td className="py-3 px-3 font-bold text-[#0F172A]">{d.highestPackage}</td>
+                      <td className="py-3 px-3 font-bold text-[#14233B]">{d.highestPackage}</td>
                       <td className="py-3 px-3 text-right">
                         <button
                           type="button"
                           onClick={() => setDetailRow({ type: "Department", title: d.department, row: d })}
-                          className="px-3 py-1 rounded-lg border border-[#D6E4FF] text-[#1D63ED] hover:bg-[#EDF4FF] font-semibold inline-flex items-center gap-1"
+                          className="px-3 py-1 rounded-lg border border-[#D8E3F0] text-[#0756D9] hover:bg-[#EDF4FD] font-semibold inline-flex items-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" /> View Details
                         </button>
@@ -401,7 +401,7 @@ export default function CollegeReportsPage() {
           {activeTab === "student" && (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B]">
                   <th className="py-2.5 px-3">#</th>
                   <th className="py-2.5 px-3">Student</th>
                   <th className="py-2.5 px-3">Roll No</th>
@@ -417,8 +417,8 @@ export default function CollegeReportsPage() {
                   .filter((s: any) => `${s.full_name} ${s.enrollment_no}`.toLowerCase().includes(tableSearch.toLowerCase()))
                   .map((s: any, idx: number) => (
                     <tr key={s.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                      <td className="py-3 px-3 font-semibold text-[#0F172A]">{s.full_name}</td>
+                      <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
+                      <td className="py-3 px-3 font-semibold text-[#14233B]">{s.full_name}</td>
                       <td className="py-3 px-3">{s.enrollment_no}</td>
                       <td className="py-3 px-3">{s.department_code}</td>
                       <td className="py-3 px-3 font-semibold">{s.cgpa}</td>
@@ -430,7 +430,7 @@ export default function CollegeReportsPage() {
                         <button
                           type="button"
                           onClick={() => setDetailRow({ type: "Student", title: s.full_name, row: s })}
-                          className="px-3 py-1 rounded-lg border border-[#D6E4FF] text-[#1D63ED] hover:bg-[#EDF4FF] font-semibold inline-flex items-center gap-1"
+                          className="px-3 py-1 rounded-lg border border-[#D8E3F0] text-[#0756D9] hover:bg-[#EDF4FD] font-semibold inline-flex items-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" /> View Details
                         </button>
@@ -444,7 +444,7 @@ export default function CollegeReportsPage() {
           {activeTab === "company" && (
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B]">
                   <th className="py-2.5 px-3">#</th>
                   <th className="py-2.5 px-3">Company</th>
                   <th className="py-2.5 px-3">Industry</th>
@@ -460,8 +460,8 @@ export default function CollegeReportsPage() {
                   .filter((c: any) => c.company_name.toLowerCase().includes(tableSearch.toLowerCase()))
                   .map((c: any, idx: number) => (
                     <tr key={c.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                      <td className="py-3 px-3 font-semibold text-[#0F172A]">{c.company_name}</td>
+                      <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
+                      <td className="py-3 px-3 font-semibold text-[#14233B]">{c.company_name}</td>
                       <td className="py-3 px-3">{c.industry}</td>
                       <td className="py-3 px-3">{c.total_applications}</td>
                       <td className="py-3 px-3">
@@ -470,7 +470,7 @@ export default function CollegeReportsPage() {
                         </span>
                       </td>
                       <td className="py-3 px-3">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#EDF4FF] text-[#1D63ED] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#EDF4FD] text-[#0756D9] font-bold">
                           {c.selected}
                         </span>
                       </td>
@@ -479,7 +479,7 @@ export default function CollegeReportsPage() {
                         <button
                           type="button"
                           onClick={() => setDetailRow({ type: "Company", title: c.company_name, row: c })}
-                          className="px-3 py-1 rounded-lg border border-[#D6E4FF] text-[#1D63ED] hover:bg-[#EDF4FF] font-semibold inline-flex items-center gap-1"
+                          className="px-3 py-1 rounded-lg border border-[#D8E3F0] text-[#0756D9] hover:bg-[#EDF4FD] font-semibold inline-flex items-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" /> View Details
                         </button>
@@ -500,32 +500,32 @@ export default function CollegeReportsPage() {
       >
         {detailRow?.type === "Department" && (
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Total Students:</strong> {detailRow.row.totalStudents}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Placed:</strong> {detailRow.row.placed}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Unplaced:</strong> {detailRow.row.unplaced}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Placement Rate:</strong> {detailRow.row.placementRate}%</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Average Package:</strong> {detailRow.row.avgPackage}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Highest Package:</strong> {detailRow.row.highestPackage}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Total Students:</strong> {detailRow.row.totalStudents}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Placed:</strong> {detailRow.row.placed}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Unplaced:</strong> {detailRow.row.unplaced}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Placement Rate:</strong> {detailRow.row.placementRate}%</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Average Package:</strong> {detailRow.row.avgPackage}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Highest Package:</strong> {detailRow.row.highestPackage}</div>
           </div>
         )}
         {detailRow?.type === "Student" && (
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Roll No:</strong> {detailRow.row.enrollment_no}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Branch:</strong> {detailRow.row.department_code}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>CGPA:</strong> {detailRow.row.cgpa}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Status:</strong> {detailRow.row.latest_status}</div>
-            <div className="col-span-2 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Roll No:</strong> {detailRow.row.enrollment_no}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Branch:</strong> {detailRow.row.department_code}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>CGPA:</strong> {detailRow.row.cgpa}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Status:</strong> {detailRow.row.latest_status}</div>
+            <div className="col-span-2 p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]">
               <strong>Placement:</strong> {detailRow.row.placed_company ? `${detailRow.row.placed_company} (${detailRow.row.offer_package || "–"})` : "Not placed yet"}
             </div>
           </div>
         )}
         {detailRow?.type === "Company" && (
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Industry:</strong> {detailRow.row.industry}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Applications:</strong> {detailRow.row.total_applications}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Shortlisted:</strong> {detailRow.row.shortlisted}</div>
-            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Selected:</strong> {detailRow.row.selected}</div>
-            <div className="col-span-2 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><strong>Package Range:</strong> {detailRow.row.package_range}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Industry:</strong> {detailRow.row.industry}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Applications:</strong> {detailRow.row.total_applications}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Shortlisted:</strong> {detailRow.row.shortlisted}</div>
+            <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Selected:</strong> {detailRow.row.selected}</div>
+            <div className="col-span-2 p-3 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]"><strong>Package Range:</strong> {detailRow.row.package_range}</div>
           </div>
         )}
       </Modal>

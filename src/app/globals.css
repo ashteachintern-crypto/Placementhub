@@ -4,90 +4,174 @@
 
 :root {
   color-scheme: light;
-  --ph-canvas: #f2f6fc;
+  --ph-navy: #082f63;
+  --ph-blue: #0756d9;
+  --ph-blue-hover: #0649ba;
+  --ph-blue-secondary: #2563eb;
+  --ph-canvas: #eaf3ff;
   --ph-surface: #ffffff;
-  --ph-border: #e2e8f0;
-  --ph-navy-start: #0c2346;
-  --ph-navy-mid: #122e5a;
-  --ph-navy-end: #173a70;
-  --ph-primary: #1d63ed;
-  --ph-primary-hover: #1751c8;
-  --ph-info-bg: #edf4ff;
-  --ph-info-border: #d6e4ff;
-  --ph-warn-bg: #fff9eb;
-  --ph-warn-border: #fde68a;
+  --ph-nav-active: #dcebfc;
+  --ph-text: #14233b;
+  --ph-text-muted: #64748b;
+  --ph-border: #d8e3f0;
+  --ph-table-head: #edf4fd;
+  --ph-success: #16a34a;
+  --ph-danger: #dc2626;
+  --ph-warning: #f59e0b;
+  --ph-purple: #7c3aed;
 }
 
 @layer base {
+  html,
   body {
     background-color: var(--ph-canvas);
-    color: #0f172a;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ph-text);
+    font-family: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--ph-blue);
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
   select,
   textarea {
-    border-color: #e2e8f0;
-    color: #0f172a;
+    background-color: var(--ph-surface);
+    border-color: var(--ph-border);
+    border-radius: 8px;
+    color: var(--ph-text);
     transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"])::placeholder,
   textarea::placeholder {
-    color: #94a3b8;
+    color: var(--ph-text-muted);
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: #1d63ed;
-    box-shadow: 0 0 0 3px rgba(29, 99, 237, 0.14);
+    border-color: var(--ph-blue);
+    box-shadow: 0 0 0 3px rgba(7, 86, 217, 0.14);
   }
 
   input:disabled,
   select:disabled,
   textarea:disabled {
-    background-color: #f8fafc;
-    color: #64748b;
+    background-color: #f8fbff;
+    color: var(--ph-text-muted);
   }
 }
 
 @layer components {
   .ph-card {
-    @apply bg-white rounded-2xl border border-[#E2E8F0] shadow-card;
+    @apply bg-white rounded-[14px] border border-[#D8E3F0] shadow-card;
   }
 
   .ph-breadcrumb {
-    @apply text-[11px] font-semibold uppercase tracking-wider text-slate-400;
+    @apply text-[12px] font-medium text-[#64748B];
   }
 
   .ph-page-title {
-    @apply text-2xl font-bold text-[#0F172A] tracking-tight;
+    @apply text-[24px] sm:text-[28px] font-bold text-[#14233B] leading-tight tracking-tight;
+  }
+
+  .ph-section-title {
+    @apply text-[19px] font-semibold text-[#14233B] leading-snug;
+  }
+
+  .ph-card-title {
+    @apply text-[16px] font-semibold text-[#14233B] leading-snug;
+  }
+
+  .ph-label {
+    @apply block text-[12px] font-medium text-[#14233B] mb-1.5;
   }
 
   .ph-callout-info {
-    @apply rounded-2xl bg-[#EDF4FF] border border-[#D6E4FF] text-slate-700;
+    @apply rounded-[12px] bg-[#DCEBFC]/50 border border-[#D8E3F0] text-[#14233B];
   }
 
   .ph-callout-note {
-    @apply rounded-xl bg-[#FFF9EB] border border-[#FDE68A] text-slate-700;
+    @apply rounded-[12px] bg-amber-50 border border-amber-200 text-[#14233B];
   }
 
   .ph-btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1D63ED] hover:bg-[#1751C8] text-white font-semibold transition shadow-sm disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#0756D9] hover:bg-[#0649BA] active:bg-[#053E9E] text-white text-[14px] font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0756D9]/30 disabled:opacity-50;
   }
 
   .ph-btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold transition;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[#0756D9] bg-white hover:bg-[#DCEBFC]/40 text-[#0756D9] text-[14px] font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0756D9]/20 disabled:opacity-50;
+  }
+
+  .ph-btn-neutral {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF]/70 text-[#14233B] text-[14px] font-semibold transition disabled:opacity-50;
+  }
+
+  .ph-btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[14px] font-semibold transition shadow-sm disabled:opacity-50;
+  }
+
+  .ph-btn-success {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#16A34A] hover:bg-[#15803D] text-white text-[14px] font-semibold transition shadow-sm disabled:opacity-50;
   }
 
   .ph-input {
-    @apply w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white text-xs sm:text-sm text-slate-900;
+    @apply w-full px-3.5 py-2.5 rounded-[8px] border border-[#D8E3F0] bg-white text-[14px] font-normal text-[#14233B] placeholder:text-[#64748B];
   }
+
+  .ph-table-container {
+    @apply overflow-x-auto rounded-[12px] border border-[#D8E3F0] bg-white;
+  }
+
+  .ph-table {
+    @apply w-full text-left border-collapse text-[13.5px] font-medium text-[#14233B];
+  }
+
+  .ph-table thead tr {
+    @apply bg-[#EDF4FD] border-b border-[#D8E3F0] text-[12px] font-semibold text-[#14233B] uppercase tracking-wide;
+  }
+
+  .ph-table thead th {
+    @apply py-3 px-3.5 font-semibold whitespace-nowrap;
+  }
+
+  .ph-table tbody {
+    @apply divide-y divide-[#D8E3F0]/80 bg-white;
+  }
+
+  .ph-table tbody tr {
+    @apply transition-colors hover:bg-[#EAF3FF]/50;
+  }
+
+  .ph-table tbody td {
+    @apply py-3 px-3.5 text-[13.5px] font-medium text-[#14233B];
+  }
+}
+
+/* Global light-blue table header consistency inside app panels */
+.ph-panel-main table:not(.ph-cv-table) thead tr {
+  background-color: #edf4fd;
+  border-bottom: 1px solid #d8e3f0;
+  color: #14233b;
+}
+
+.ph-panel-main table:not(.ph-cv-table) thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: #14233b;
+}
+
+.ph-panel-main table:not(.ph-cv-table) tbody tr:hover {
+  background-color: rgba(234, 243, 255, 0.55);
 }
 
 @media print {

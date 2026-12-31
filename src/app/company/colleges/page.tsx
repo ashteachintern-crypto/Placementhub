@@ -242,7 +242,7 @@ export default function CompanyCollegesPage() {
               Company Panel / College Management / Send Placement Request
             </div>
             <h1 className="ph-page-title mt-1">Send Placement Request</h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-[#64748B] mt-1">
               Search and select multiple colleges or send to everyone with required Job Description (JD) &amp; hiring details.
             </p>
           </div>
@@ -258,12 +258,12 @@ export default function CompanyCollegesPage() {
         {/* Step 1: Search & Select Colleges (Single, Many, or Everyone!) */}
         <div className="ph-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A]">
-              <span className="w-6 h-6 rounded-full bg-[#1D63ED] text-white text-xs flex items-center justify-center">
+            <div className="flex items-center gap-2 font-bold text-sm text-[#14233B]">
+              <span className="w-6 h-6 rounded-full bg-[#0756D9] text-white text-xs flex items-center justify-center">
                 1
               </span>
               Select Colleges (Search, Multi-Select, or Send to Everyone)
-              <span className="px-2.5 py-0.5 rounded-full bg-[#E8F1FF] text-[#1D63ED] text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#DCEBFC] text-[#0756D9] text-xs font-semibold">
                 {selectedCollegeIds.length} / {allColleges.length} Selected
               </span>
             </div>
@@ -274,8 +274,8 @@ export default function CompanyCollegesPage() {
                 onClick={toggleSelectAllColleges}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition inline-flex items-center gap-1.5 ${
                   allCollegesSelected
-                    ? "bg-[#1D63ED] text-white border-[#1D63ED]"
-                    : "bg-[#EDF4FF] text-[#1D63ED] border-[#D6E4FF] hover:bg-blue-100"
+                    ? "bg-[#0756D9] text-white border-[#0756D9]"
+                    : "bg-[#EDF4FD] text-[#0756D9] border-[#D8E3F0] hover:bg-blue-100"
                 }`}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -286,7 +286,7 @@ export default function CompanyCollegesPage() {
                 <button
                   type="button"
                   onClick={toggleSelectAllFiltered}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#D8E3F0] bg-white hover:bg-slate-50 text-slate-700"
                 >
                   {allFilteredSelected
                     ? `Unselect Filtered (${pickerFilteredColleges.length})`
@@ -298,7 +298,7 @@ export default function CompanyCollegesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedCollegeIds([])}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-600"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#D8E3F0] bg-white hover:bg-rose-50 hover:text-rose-600 text-slate-600"
                 >
                   Clear All
                 </button>
@@ -319,14 +319,14 @@ export default function CompanyCollegesPage() {
 
           {/* Selected College Summary Pills */}
           {selectedCollegesList.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 p-3 rounded-xl bg-[#EDF4FF]/70 border border-[#D6E4FF]">
-              <span className="text-[11px] font-bold text-[#1D63ED] mr-1">Target Recipients:</span>
+            <div className="flex flex-wrap items-center gap-1.5 p-3 rounded-xl bg-[#EDF4FD]/70 border border-[#D8E3F0]">
+              <span className="text-[11px] font-bold text-[#0756D9] mr-1">Target Recipients:</span>
               {selectedCollegesList.map((c) => (
                 <span
                   key={c.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#D6E4FF] text-xs font-semibold text-[#0F172A]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#D8E3F0] text-xs font-semibold text-[#14233B]"
                 >
-                  <span className="text-[10px] font-bold text-[#1D63ED]">{c.college_code}</span>
+                  <span className="text-[10px] font-bold text-[#0756D9]">{c.college_code}</span>
                   <span>{c.college_name}</span>
                   <button
                     type="button"
@@ -344,7 +344,7 @@ export default function CompanyCollegesPage() {
           {/* Multi-select Checklist of Search Results */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
             {pickerFilteredColleges.length === 0 ? (
-              <div className="md:col-span-2 p-6 text-center text-xs text-slate-400 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+              <div className="md:col-span-2 p-6 text-center text-xs text-slate-400 bg-[#F8FAFC] rounded-xl border border-[#D8E3F0]">
                 No colleges matched &quot;{collegePickerSearch}&quot;.
               </div>
             ) : (
@@ -355,8 +355,8 @@ export default function CompanyCollegesPage() {
                     key={c.id}
                     className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between gap-3 transition ${
                       checked
-                        ? "bg-[#EDF4FF]/60 border-[#1D63ED] shadow-sm"
-                        : "bg-white border-[#E2E8F0] hover:bg-slate-50"
+                        ? "bg-[#EDF4FD]/60 border-[#0756D9] shadow-sm"
+                        : "bg-white border-[#D8E3F0] hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -364,14 +364,14 @@ export default function CompanyCollegesPage() {
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleCollegeSelection(c.id)}
-                        className="rounded border-slate-300 text-[#1D63ED] shrink-0"
+                        className="rounded border-slate-300 text-[#0756D9] shrink-0"
                       />
-                      <div className="w-14 h-10 rounded-lg bg-gradient-to-br from-[#0C2346] to-[#1D63ED] text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                      <div className="w-14 h-10 rounded-[8px] bg-[#082F63] text-white font-bold text-[10px] flex items-center justify-center shrink-0">
                         {c.college_code}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-bold text-xs text-[#0F172A] truncate">{c.college_name}</div>
-                        <div className="text-[11px] text-slate-500 truncate">
+                        <div className="font-bold text-xs text-[#14233B] truncate">{c.college_name}</div>
+                        <div className="text-[11px] text-[#64748B] truncate">
                           {c.college_type} • {c.city}, {c.state} • {c.batch_size} students
                         </div>
                       </div>
@@ -391,13 +391,13 @@ export default function CompanyCollegesPage() {
         {/* Step 2: Job & Hiring Details (JD is REQUIRED!) */}
         <div className="ph-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A]">
-              <span className="w-6 h-6 rounded-full bg-[#1D63ED] text-white text-xs flex items-center justify-center">
+            <div className="flex items-center gap-2 font-bold text-sm text-[#14233B]">
+              <span className="w-6 h-6 rounded-full bg-[#0756D9] text-white text-xs flex items-center justify-center">
                 2
               </span>
               Job &amp; Hiring Details
             </div>
-            <span className="text-[11px] font-medium text-slate-500">
+            <span className="text-[11px] font-medium text-[#64748B]">
               Job Description (JD) is mandatory before sending
             </span>
           </div>
@@ -468,7 +468,7 @@ export default function CompanyCollegesPage() {
                 }}
                 placeholder="Enter complete Job Description (role summary, responsibilities, tech stack, location, bond/internship terms)..."
                 className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm ${
-                  jdError ? "border-rose-400 bg-rose-50/40" : "border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white"
+                  jdError ? "border-rose-400 bg-rose-50/40" : "border-[#D8E3F0] bg-[#F8FAFC] focus:bg-white"
                 }`}
               />
               {jdError && (
@@ -510,8 +510,8 @@ export default function CompanyCollegesPage() {
 
         {/* Step 3: Eligibility & Requirements */}
         <div className="ph-card p-5 space-y-4">
-          <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A]">
-            <span className="w-6 h-6 rounded-full bg-[#1D63ED] text-white text-xs flex items-center justify-center">
+          <div className="flex items-center gap-2 font-bold text-sm text-[#14233B]">
+            <span className="w-6 h-6 rounded-full bg-[#0756D9] text-white text-xs flex items-center justify-center">
               3
             </span>
             Eligibility &amp; Requirements
@@ -529,8 +529,8 @@ export default function CompanyCollegesPage() {
                     }
                     className={`px-3 py-1 rounded-lg border font-medium ${
                       eligibleBranches.includes(b)
-                        ? "bg-[#1D63ED] text-white border-[#1D63ED]"
-                        : "bg-white text-slate-700 border-[#E2E8F0]"
+                        ? "bg-[#0756D9] text-white border-[#0756D9]"
+                        : "bg-white text-slate-700 border-[#D8E3F0]"
                     }`}
                   >
                     {b}
@@ -554,9 +554,9 @@ export default function CompanyCollegesPage() {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Required Skills *</label>
-              <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC]">
                 {skills.map((sk) => (
-                  <span key={sk} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#E8F1FF] text-[#1D63ED] font-medium">
+                  <span key={sk} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#DCEBFC] text-[#0756D9] font-medium">
                     {sk}
                     <button type="button" onClick={() => setSkills(skills.filter((x) => x !== sk))}>
                       <X className="w-3 h-3" />
@@ -583,8 +583,8 @@ export default function CompanyCollegesPage() {
 
         {/* Step 4: Placement Process & Timeline */}
         <div className="ph-card p-5 space-y-4">
-          <div className="flex items-center gap-2 font-bold text-sm text-[#0F172A]">
-            <span className="w-6 h-6 rounded-full bg-[#1D63ED] text-white text-xs flex items-center justify-center">
+          <div className="flex items-center gap-2 font-bold text-sm text-[#14233B]">
+            <span className="w-6 h-6 rounded-full bg-[#0756D9] text-white text-xs flex items-center justify-center">
               4
             </span>
             Placement Process &amp; Timeline
@@ -622,7 +622,7 @@ export default function CompanyCollegesPage() {
               type="button"
               disabled={submitting}
               onClick={() => submitPlacementRequest(true)}
-              className="px-4 py-2.5 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl border border-[#D8E3F0] bg-white hover:bg-[#EDF4FD] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Save className="w-4 h-4" /> Save as Draft
             </button>
@@ -653,10 +653,10 @@ export default function CompanyCollegesPage() {
         <div>
           <div className="ph-breadcrumb">Company Panel / College Management</div>
           <div className="flex items-center gap-2.5 mt-1">
-            <Building2 className="w-6 h-6 text-[#1D63ED]" />
+            <Building2 className="w-6 h-6 text-[#0756D9]" />
             <h1 className="ph-page-title">College Management</h1>
           </div>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-[#64748B] mt-1">
             Discover colleges, search &amp; send placement requests to multiple colleges or everyone, and track responses.
           </p>
         </div>
@@ -664,7 +664,7 @@ export default function CompanyCollegesPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setRequestedModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold"
+            className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-[#EDF4FD] text-[#0756D9] text-xs font-semibold"
           >
             View Requested Colleges ({(data.requests || []).length})
           </button>
@@ -678,7 +678,7 @@ export default function CompanyCollegesPage() {
           )}
           <button
             onClick={() => openSendRequest(allColleges.map((c) => c.id))}
-            className="px-3.5 py-2 rounded-xl border border-[#D6E4FF] bg-[#EDF4FF] hover:bg-blue-100 text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-[#EDF4FD] hover:bg-blue-100 text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <CheckSquare className="w-4 h-4" /> Send to Everyone ({allColleges.length})
           </button>
@@ -724,7 +724,7 @@ export default function CompanyCollegesPage() {
                   setPage(1);
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
-                  tab === t.key ? "bg-[#1D63ED] text-white border-[#1D63ED]" : "bg-white text-slate-600 border-[#E2E8F0] hover:bg-slate-50"
+                  tab === t.key ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
                 }`}
               >
                 {t.label}
@@ -739,7 +739,7 @@ export default function CompanyCollegesPage() {
               const allChecked = filteredIds.length > 0 && filteredIds.every((id) => checkedDirectoryIds.includes(id));
               setCheckedDirectoryIds(allChecked ? [] : filteredIds);
             }}
-            className="text-xs font-semibold text-[#1D63ED] hover:underline"
+            className="text-xs font-semibold text-[#0756D9] hover:underline"
           >
             {filtered.length > 0 && filtered.every((c: any) => checkedDirectoryIds.includes(c.id))
               ? "Unselect All Colleges"
@@ -757,7 +757,7 @@ export default function CompanyCollegesPage() {
                 setPage(1);
               }}
               placeholder="Search college by name, code or location..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E8F0] text-xs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
             />
           </div>
           <select
@@ -766,7 +766,7 @@ export default function CompanyCollegesPage() {
               setStateFilter(e.target.value);
               setPage(1);
             }}
-            className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white"
+            className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
           >
             <option value="All">All States</option>
             {uniqueStates.map((st) => (
@@ -781,7 +781,7 @@ export default function CompanyCollegesPage() {
               setProgramFilter(e.target.value);
               setPage(1);
             }}
-            className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#E2E8F0] text-xs bg-white"
+            className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
           >
             <option value="All">All Programs</option>
             <option value="B.Tech">B.Tech</option>
@@ -798,7 +798,7 @@ export default function CompanyCollegesPage() {
               <div
                 key={c.id}
                 className={`p-4 rounded-xl border bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition ${
-                  isChecked ? "border-[#1D63ED] bg-[#EDF4FF]/30" : "border-[#E2E8F0] hover:border-blue-200"
+                  isChecked ? "border-[#0756D9] bg-[#EDF4FD]/30" : "border-[#D8E3F0] hover:border-[#BFD7F8]"
                 }`}
               >
                 <div className="flex items-center gap-3.5">
@@ -810,21 +810,21 @@ export default function CompanyCollegesPage() {
                         prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]
                       )
                     }
-                    className="rounded border-slate-300 text-[#1D63ED] shrink-0"
+                    className="rounded border-slate-300 text-[#0756D9] shrink-0"
                     aria-label={`Select ${c.college_name}`}
                   />
-                  <div className="w-24 h-16 rounded-xl bg-gradient-to-br from-[#0C2346] to-[#1D63ED] text-white font-bold text-xs flex flex-col items-center justify-center shrink-0">
-                    <Building2 className="w-5 h-5 mb-0.5 opacity-90" />
+                  <div className="w-24 h-16 rounded-[12px] bg-[#082F63] text-white font-bold text-xs flex flex-col items-center justify-center shrink-0">
+                    <Building2 className="w-5 h-5 mb-0.5 text-[#DCEBFC]" />
                     {c.college_code}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-base text-[#0F172A]">{c.college_name}</h3>
-                      <span className="px-2 py-0.5 rounded bg-[#E8F1FF] text-[#1D63ED] text-[10px] font-semibold">
+                      <h3 className="font-bold text-base text-[#14233B]">{c.college_name}</h3>
+                      <span className="px-2 py-0.5 rounded bg-[#DCEBFC] text-[#0756D9] text-[10px] font-semibold">
                         {c.college_type}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B] mt-1">
                       <span>Code: {c.college_code}</span>
                       <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {c.city}, {c.state}</span>
                       <span>• {c.programs_summary}</span>
@@ -835,13 +835,13 @@ export default function CompanyCollegesPage() {
                 <div className="flex items-center gap-6 text-xs">
                   <div>
                     <div className="text-slate-400">Batch Size</div>
-                    <div className="font-bold text-slate-900 inline-flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-[#1D63ED]" /> {c.batch_size}
+                    <div className="font-bold text-[#14233B] inline-flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-[#0756D9]" /> {c.batch_size}
                     </div>
                   </div>
                   <div>
                     <div className="text-slate-400">Departments</div>
-                    <div className="font-bold text-slate-900 inline-flex items-center gap-1">
+                    <div className="font-bold text-[#14233B] inline-flex items-center gap-1">
                       <Layers className="w-3.5 h-3.5 text-indigo-600" /> {c.department_count || 5}
                     </div>
                   </div>
@@ -884,7 +884,7 @@ export default function CompanyCollegesPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] text-slate-500 uppercase">
+              <tr className="border-b border-[#D8E3F0] text-[11px] text-[#64748B] uppercase">
                 <th className="py-2 px-3">College</th>
                 <th className="py-2 px-3">Role</th>
                 <th className="py-2 px-3">Package</th>
@@ -895,7 +895,7 @@ export default function CompanyCollegesPage() {
             <tbody className="divide-y divide-slate-100">
               {(data.requests || []).map((r: any) => (
                 <tr key={r.id}>
-                  <td className="py-2.5 px-3 font-semibold text-slate-900">{r.college_name}</td>
+                  <td className="py-2.5 px-3 font-semibold text-[#14233B]">{r.college_name}</td>
                   <td className="py-2.5 px-3">{r.job_title}</td>
                   <td className="py-2.5 px-3">{r.package_ctc}</td>
                   <td className="py-2.5 px-3">{new Date(r.request_date).toLocaleDateString("en-GB")}</td>

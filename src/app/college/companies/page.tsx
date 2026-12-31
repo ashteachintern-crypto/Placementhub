@@ -88,16 +88,16 @@ export default function CollegeCompaniesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">College Panel / Company Management</div>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Company Management</h1>
-          <p className="text-sm text-slate-500">
+          <div className="ph-breadcrumb">College Panel / Company Management</div>
+          <h1 className="ph-page-title mt-1">Company Management</h1>
+          <p className="text-[14px] text-[#64748B] mt-1">
             Manage company placement requests, hiring progress, and publish tests &amp; interview schedules to students.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/college/messenger"
-            className="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold inline-flex items-center gap-1.5"
+            className="ph-btn-secondary px-4 py-2 text-[13px]"
           >
             <MessageSquare className="w-4 h-4" /> View Requests in Messenger
           </Link>
@@ -113,22 +113,22 @@ export default function CollegeCompaniesPage() {
       </div>
 
       {/* Section 1: Company Placement Requests */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+      <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Briefcase className="w-4 h-4 text-blue-600" />
+          <div className="flex items-center gap-2 font-bold text-[#14233B]">
+            <Briefcase className="w-4 h-4 text-[#0756D9]" />
             Company Placement Requests
-            <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-[#0756D9] bg-[#DCEBFC]/60 px-2.5 py-0.5 rounded-full">
               {kpis.pendingRequests ?? 0} Pending
             </span>
           </div>
-          <span className="text-xs text-slate-500">Also visible in Messenger with Accept / Reject actions</span>
+          <span className="text-xs text-[#64748B]">Also visible in Messenger with Accept / Reject actions</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+              <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase">
                 <th className="py-2.5 px-3">#</th>
                 <th className="py-2.5 px-3">Company</th>
                 <th className="py-2.5 px-3">Role(s)</th>
@@ -146,8 +146,8 @@ export default function CollegeCompaniesPage() {
               ) : (
                 (data.placementRequests || []).map((req: any, idx: number) => (
                   <tr key={req.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                    <td className="py-3 px-3 font-semibold text-slate-900">
+                    <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
+                    <td className="py-3 px-3 font-semibold text-[#14233B]">
                       <div className="flex items-center gap-2">
                         <span className="w-7 h-7 rounded-lg bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center">
                           {req.short_code || req.company_name.slice(0, 1)}
@@ -169,7 +169,7 @@ export default function CollegeCompaniesPage() {
                           <>
                             <button
                               onClick={() => handleRequestAction(req.id, "Accept")}
-                              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1"
                             >
                               <Check className="w-3.5 h-3.5" /> Accept
                             </button>
@@ -183,7 +183,7 @@ export default function CollegeCompaniesPage() {
                         ) : null}
                         <button
                           onClick={() => setDetailRequest(req)}
-                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                          className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold"
                         >
                           View Details
                         </button>
@@ -198,16 +198,16 @@ export default function CollegeCompaniesPage() {
       </div>
 
       {/* Section 2: Company-wise Hiring Overview */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+      <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
         <div className="flex items-center justify-between mb-4">
-          <div className="font-bold text-slate-900">Company-wise Hiring Overview</div>
+          <div className="font-bold text-[#14233B]">Company-wise Hiring Overview</div>
           <span className="text-xs text-slate-400">Click any company to inspect student applications</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+              <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase">
                 <th className="py-2.5 px-3">Company</th>
                 <th className="py-2.5 px-3">Applied</th>
                 <th className="py-2.5 px-3">Shortlisted</th>
@@ -219,9 +219,9 @@ export default function CollegeCompaniesPage() {
             <tbody className="divide-y divide-slate-100 text-xs">
               {(data.hiringOverview || []).map((row: any) => (
                 <tr key={row.company_id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-3 font-semibold text-slate-900">
-                    <Link href={`/college/companies/${row.company_id}`} className="flex items-center gap-2 hover:text-blue-600">
-                      <span className="w-7 h-7 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center">
+                  <td className="py-3 px-3 font-semibold text-[#14233B]">
+                    <Link href={`/college/companies/${row.company_id}`} className="flex items-center gap-2 hover:text-[#0756D9]">
+                      <span className="w-7 h-7 rounded-lg bg-[#0756D9] text-white text-[11px] font-bold flex items-center justify-center">
                         {row.short_code || row.company_name.slice(0, 1)}
                       </span>
                       {row.company_name}
@@ -230,11 +230,11 @@ export default function CollegeCompaniesPage() {
                   <td className="py-3 px-3 font-medium">{row.applied}</td>
                   <td className="py-3 px-3 text-emerald-700 font-semibold">{row.shortlisted}</td>
                   <td className="py-3 px-3 text-rose-600 font-semibold">{row.rejected}</td>
-                  <td className="py-3 px-3 text-blue-700 font-semibold">{row.selected}</td>
+                  <td className="py-3 px-3 text-[#0756D9] font-semibold">{row.selected}</td>
                   <td className="py-3 px-3 text-right">
                     <Link
                       href={`/college/companies/${row.company_id}`}
-                      className="inline-flex items-center gap-1 text-blue-600 font-semibold hover:underline"
+                      className="inline-flex items-center gap-1 text-[#0756D9] font-semibold hover:underline"
                     >
                       Pipeline <ChevronRight className="w-4 h-4" />
                     </Link>
@@ -247,13 +247,13 @@ export default function CollegeCompaniesPage() {
       </div>
 
       {/* Section 3: Tests & Interview Schedule WITH "Publish to Students" Option (college.pdf Page 2 annotation!) */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+      <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Calendar className="w-4 h-4 text-blue-600" />
+          <div className="flex items-center gap-2 font-bold text-[#14233B]">
+            <Calendar className="w-4 h-4 text-[#0756D9]" />
             Tests &amp; Interview Schedule
           </div>
-          <span className="text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg font-medium">
+          <span className="text-xs text-[#0756D9] bg-[#DCEBFC]/60 px-2.5 py-1 rounded-lg font-medium">
             Publish rounds to make schedules visible to connected students
           </span>
         </div>
@@ -261,7 +261,7 @@ export default function CollegeCompaniesPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+              <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase">
                 <th className="py-2.5 px-3">#</th>
                 <th className="py-2.5 px-3">Company</th>
                 <th className="py-2.5 px-3">Round / Test</th>
@@ -275,8 +275,8 @@ export default function CollegeCompaniesPage() {
             <tbody className="divide-y divide-slate-100 text-xs">
               {(data.schedules || []).map((s: any, idx: number) => (
                 <tr key={s.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                  <td className="py-3 px-3 font-semibold text-slate-900">{s.company_name}</td>
+                  <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
+                  <td className="py-3 px-3 font-semibold text-[#14233B]">{s.company_name}</td>
                   <td className="py-3 px-3 font-medium text-slate-800">{s.round_title}</td>
                   <td className="py-3 px-3 text-slate-600">
                     <div>{new Date(s.scheduled_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</div>
@@ -284,7 +284,7 @@ export default function CollegeCompaniesPage() {
                   </td>
                   <td className="py-3 px-3 text-slate-600">
                     <span className="inline-flex items-center gap-1">
-                      {s.mode === "Online" ? <Video className="w-3.5 h-3.5 text-blue-600" /> : <MapPin className="w-3.5 h-3.5 text-slate-400" />}
+                      {s.mode === "Online" ? <Video className="w-3.5 h-3.5 text-[#0756D9]" /> : <MapPin className="w-3.5 h-3.5 text-slate-400" />}
                       {s.location_or_venue}
                     </span>
                   </td>
@@ -297,7 +297,7 @@ export default function CollegeCompaniesPage() {
                         <CheckCircle2 className="w-3 h-3" /> Published
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-medium">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-[#D8E3F0] font-medium">
                         Not Published
                       </span>
                     )}
@@ -306,7 +306,7 @@ export default function CollegeCompaniesPage() {
                     {s.published_to_students ? (
                       <button
                         onClick={() => handlePublishSchedule(s, false)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                        className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold"
                       >
                         Unpublish
                       </button>
@@ -316,7 +316,7 @@ export default function CollegeCompaniesPage() {
                           setPublishScheduleModal(s);
                           setPublishAudience(s.published_audience || "All Eligible Students");
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1"
                       >
                         <Upload className="w-3.5 h-3.5" /> Publish to Students
                       </button>
@@ -348,7 +348,7 @@ export default function CollegeCompaniesPage() {
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
                     placeholder="Optional rejection reason..."
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
                   />
                 )}
               </div>
@@ -363,7 +363,7 @@ export default function CollegeCompaniesPage() {
                     </button>
                     <button
                       onClick={() => handleRequestAction(detailRequest.id, "Accept")}
-                      className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold"
                     >
                       Accept Request
                     </button>
@@ -374,7 +374,7 @@ export default function CollegeCompaniesPage() {
                     setDetailRequest(null);
                     setRejectReason("");
                   }}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600"
+                  className="px-4 py-2 rounded-lg border border-[#D8E3F0] text-xs font-semibold text-slate-600"
                 >
                   Close
                 </button>
@@ -385,7 +385,7 @@ export default function CollegeCompaniesPage() {
       >
         {detailRequest && (
           <div className="space-y-3 text-xs text-slate-700">
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-[#D8E3F0]">
               <div><strong>Package (CTC):</strong> {detailRequest.package_ctc}</div>
               <div><strong>Openings:</strong> {detailRequest.num_openings}</div>
               <div><strong>Job Type:</strong> {detailRequest.job_type}</div>
@@ -395,7 +395,7 @@ export default function CollegeCompaniesPage() {
             </div>
             <div>
               <strong>Job Description (JD):</strong>
-              <p className="mt-1 p-3 rounded-xl bg-blue-50/50 border border-blue-100 text-slate-700 whitespace-pre-line">
+              <p className="mt-1 p-3 rounded-xl bg-[#DCEBFC]/40 border border-blue-100 text-slate-700 whitespace-pre-line">
                 {detailRequest.job_description || "—"}
               </p>
             </div>
@@ -423,13 +423,13 @@ export default function CollegeCompaniesPage() {
           <>
             <button
               onClick={() => setPublishScheduleModal(null)}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+              className="px-4 py-2 rounded-lg border border-[#D8E3F0] text-xs font-semibold"
             >
               Cancel
             </button>
             <button
               onClick={() => handlePublishSchedule(publishScheduleModal, true)}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold"
             >
               Publish Now
             </button>
@@ -441,13 +441,13 @@ export default function CollegeCompaniesPage() {
           <select
             value={publishAudience}
             onChange={(e) => setPublishAudience(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
+            className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white"
           >
             <option>All Eligible Students</option>
             <option>Shortlisted Students Only</option>
             <option>CSE, IT &amp; ECE Departments</option>
           </select>
-          <p className="text-slate-500">
+          <p className="text-[#64748B]">
             Connected students will receive an immediate notification and see this test/interview schedule in their dashboard.
           </p>
         </div>

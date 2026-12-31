@@ -72,17 +72,17 @@ export default function CompanyProfilePage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">Company Panel / My Profile</div>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">My Profile</h1>
-          <p className="text-sm text-slate-500">View and manage your company information and representative details.</p>
+          <div className="ph-breadcrumb">Company Panel / My Profile</div>
+          <h1 className="ph-page-title mt-1">My Profile</h1>
+          <p className="text-[14px] text-[#64748B] mt-1">View and manage your company information and representative details.</p>
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-[#16A34A] border border-emerald-200 text-[12px] font-semibold">
             <CheckCircle2 className="w-4 h-4" /> {company.status || "Active"}
           </span>
           <button
             onClick={() => setEditing((v) => !v)}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+            className="ph-btn-primary px-4 py-2"
           >
             <Edit3 className="w-4 h-4" /> {editing ? "Cancel" : "Edit Profile"}
           </button>
@@ -90,20 +90,20 @@ export default function CompanyProfilePage() {
       </div>
 
       {/* Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-        <div className="w-24 h-24 rounded-2xl bg-[#0D2448] text-white flex flex-col items-center justify-center shrink-0 p-2 text-center shadow">
-          <span className="text-2xl font-extrabold">{company.short_code || company.company_name.slice(0, 1)}</span>
-          <span className="text-[10px] text-blue-200 truncate w-full">{company.company_name.split(" ")[0]}</span>
+      <div className="ph-card p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+        <div className="w-24 h-24 rounded-[14px] bg-[#082F63] text-white flex flex-col items-center justify-center shrink-0 p-2 text-center shadow-sm">
+          <span className="text-2xl font-bold">{company.short_code || company.company_name.slice(0, 1)}</span>
+          <span className="text-[11px] text-[#DCEBFC] truncate w-full">{company.company_name.split(" ")[0]}</span>
         </div>
         <div className="space-y-2 flex-1">
-          <h2 className="text-xl font-bold text-slate-900">{company.company_name}</h2>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+          <h2 className="ph-section-title">{company.company_name}</h2>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[#64748B]">
             <span>
               Business Type:{" "}
-              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">{company.business_type}</span>
+              <span className="px-2 py-0.5 rounded bg-[#DCEBFC] text-[#0756D9] font-semibold">{company.business_type}</span>
             </span>
             {company.website && (
-              <a href={company.website} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+              <a href={company.website} target="_blank" rel="noreferrer" className="text-[#0756D9] hover:underline inline-flex items-center gap-1">
                 {company.website} <ExternalLink className="w-3 h-3" />
               </a>
             )}
@@ -125,9 +125,9 @@ export default function CompanyProfilePage() {
 
       <form onSubmit={handleSave} className="space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4">
-            <div className="flex items-center gap-2 font-bold text-slate-900 border-b border-slate-100 pb-3">
-              <Building2 className="w-5 h-5 text-blue-600" /> Company Information
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6 space-y-4">
+            <div className="flex items-center gap-2 font-bold text-[#14233B] border-b border-slate-100 pb-3">
+              <Building2 className="w-5 h-5 text-[#0756D9]" /> Company Information
             </div>
             <div className="space-y-3 text-xs">
               {[
@@ -143,16 +143,16 @@ export default function CompanyProfilePage() {
                     disabled={!editing}
                     value={form[f.key] || ""}
                     onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                    className="col-span-2 px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                    className="col-span-2 px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4">
-            <div className="flex items-center gap-2 font-bold text-slate-900 border-b border-slate-100 pb-3">
-              <MapPin className="w-5 h-5 text-blue-600" /> Address &amp; Location
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6 space-y-4">
+            <div className="flex items-center gap-2 font-bold text-[#14233B] border-b border-slate-100 pb-3">
+              <MapPin className="w-5 h-5 text-[#0756D9]" /> Address &amp; Location
             </div>
             <div className="space-y-3 text-xs">
               <div>
@@ -162,7 +162,7 @@ export default function CompanyProfilePage() {
                   disabled={!editing}
                   value={form.officeAddress || ""}
                   onChange={(e) => setForm({ ...form, officeAddress: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                  className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
@@ -172,7 +172,7 @@ export default function CompanyProfilePage() {
                     disabled={!editing}
                     value={form.city || ""}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -181,7 +181,7 @@ export default function CompanyProfilePage() {
                     disabled={!editing}
                     value={form.state || ""}
                     onChange={(e) => setForm({ ...form, state: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                   />
                 </div>
                 <div>
@@ -190,7 +190,7 @@ export default function CompanyProfilePage() {
                     disabled={!editing}
                     value={form.pincode || ""}
                     onChange={(e) => setForm({ ...form, pincode: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                   />
                 </div>
               </div>
@@ -198,9 +198,9 @@ export default function CompanyProfilePage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4">
-          <div className="flex items-center gap-2 font-bold text-slate-900 border-b border-slate-100 pb-3">
-            <Users className="w-5 h-5 text-blue-600" /> Authorized Representative
+        <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6 space-y-4">
+          <div className="flex items-center gap-2 font-bold text-[#14233B] border-b border-slate-100 pb-3">
+            <Users className="w-5 h-5 text-[#0756D9]" /> Authorized Representative
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
@@ -209,7 +209,7 @@ export default function CompanyProfilePage() {
                 disabled={!editing}
                 value={form.repName || ""}
                 onChange={(e) => setForm({ ...form, repName: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
               />
             </div>
             <div>
@@ -218,7 +218,7 @@ export default function CompanyProfilePage() {
                 disabled={!editing}
                 value={form.repDesignation || ""}
                 onChange={(e) => setForm({ ...form, repDesignation: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
               />
             </div>
             <div>
@@ -227,7 +227,7 @@ export default function CompanyProfilePage() {
                 disabled={!editing}
                 value={form.repMobile || ""}
                 onChange={(e) => setForm({ ...form, repMobile: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
               />
             </div>
             <div>
@@ -236,7 +236,7 @@ export default function CompanyProfilePage() {
                 disabled={!editing}
                 value={form.repEmail || ""}
                 onChange={(e) => setForm({ ...form, repEmail: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 disabled:bg-slate-50"
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
               />
             </div>
           </div>
@@ -244,10 +244,10 @@ export default function CompanyProfilePage() {
 
         {editing && (
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setEditing(false)} className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+            <button type="button" onClick={() => setEditing(false)} className="px-4 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs font-semibold">
               Cancel
             </button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+            <button type="submit" className="px-5 py-2 rounded-xl bg-[#0756D9] text-white text-xs font-semibold inline-flex items-center gap-1.5">
               <Save className="w-4 h-4" /> Save Changes
             </button>
           </div>

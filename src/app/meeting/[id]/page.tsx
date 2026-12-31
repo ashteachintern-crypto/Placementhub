@@ -73,21 +73,21 @@ export default function LiveMeetingRoomPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B172C] text-white flex flex-col">
+    <div className="min-h-screen bg-[#082F63] text-white flex flex-col">
       {/* Top Bar */}
-      <header className="h-14 px-5 border-b border-white/10 flex items-center justify-between bg-[#0E203D]">
+      <header className="h-[70px] px-5 border-b border-white/10 flex items-center justify-between bg-[#082F63]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-            <GraduationCap className="w-4 h-4" />
+          <div className="w-9 h-9 rounded-[10px] bg-[#0756D9] flex items-center justify-center">
+            <GraduationCap className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-sm font-semibold leading-tight">{meeting?.title || "Placement Hub Meeting"}</div>
-            <div className="text-[11px] text-blue-200/80">
+            <div className="text-[14px] font-semibold leading-tight">{meeting?.title || "Placement Hub Meeting"}</div>
+            <div className="text-[12px] text-[#DCEBFC]/80">
               Hosted by {meeting?.organizer_name || "Organizer"} • Room {meeting?.room_code || id}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-500/30">
+        <div className="flex items-center gap-2 text-[12px] font-medium text-emerald-300 bg-[#16A34A]/20 px-3 py-1 rounded-full border border-[#16A34A]/40">
           <ShieldCheck className="w-3.5 h-3.5" /> Live Attendance Synced
         </div>
       </header>
@@ -95,8 +95,8 @@ export default function LiveMeetingRoomPage() {
       {/* Main Stage + Right Sidebar */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
         <div className="lg:col-span-9 flex flex-col gap-4">
-          <div className="flex-1 rounded-2xl bg-[#112445] border border-white/10 p-6 flex flex-col items-center justify-center relative min-h-[380px]">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-3xl font-bold shadow-lg">
+          <div className="flex-1 rounded-[14px] bg-[#0D3B78]/60 border border-white/15 p-6 flex flex-col items-center justify-center relative min-h-[380px]">
+            <div className="w-24 h-24 rounded-full bg-[#0756D9] flex items-center justify-center text-3xl font-bold shadow-lg">
               {(meeting?.organizer_name || "P").slice(0, 1)}
             </div>
             <h2 className="text-xl font-bold mt-4">{meeting?.title || "Session Active"}</h2>
@@ -104,7 +104,7 @@ export default function LiveMeetingRoomPage() {
               {meeting?.description || "Connected to the Placement Hub built-in meeting stream."}
             </p>
             {sharing && (
-              <div className="mt-4 px-4 py-1.5 rounded-full bg-blue-600/30 border border-blue-400 text-xs text-blue-200">
+              <div className="mt-4 px-4 py-1.5 rounded-full bg-[#0756D9]/30 border border-blue-400 text-xs text-blue-200">
                 Screen Sharing Active
               </div>
             )}
@@ -115,11 +115,11 @@ export default function LiveMeetingRoomPage() {
           </div>
 
           {/* Controls */}
-          <div className="h-16 rounded-2xl bg-[#112445] border border-white/10 px-6 flex items-center justify-center gap-4">
+          <div className="min-h-[64px] py-3 rounded-[14px] bg-[#0D3B78]/60 border border-white/15 px-6 flex items-center justify-center gap-4 flex-wrap">
             <button
               onClick={() => setMicOn((v) => !v)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${
-                micOn ? "bg-white/10 hover:bg-white/20" : "bg-rose-600 hover:bg-rose-700"
+              className={`px-4 py-2.5 rounded-[10px] text-[13px] font-semibold flex items-center gap-2 transition ${
+                micOn ? "bg-white/10 hover:bg-white/20" : "bg-[#DC2626] hover:bg-[#B91C1C]"
               }`}
             >
               {micOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
@@ -127,8 +127,8 @@ export default function LiveMeetingRoomPage() {
             </button>
             <button
               onClick={() => setCamOn((v) => !v)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${
-                camOn ? "bg-white/10 hover:bg-white/20" : "bg-rose-600 hover:bg-rose-700"
+              className={`px-4 py-2.5 rounded-[10px] text-[13px] font-semibold flex items-center gap-2 transition ${
+                camOn ? "bg-white/10 hover:bg-white/20" : "bg-[#DC2626] hover:bg-[#B91C1C]"
               }`}
             >
               {camOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
@@ -136,8 +136,8 @@ export default function LiveMeetingRoomPage() {
             </button>
             <button
               onClick={() => setSharing((v) => !v)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${
-                sharing ? "bg-blue-600" : "bg-white/10 hover:bg-white/20"
+              className={`px-4 py-2.5 rounded-[10px] text-[13px] font-semibold flex items-center gap-2 transition ${
+                sharing ? "bg-[#0756D9]" : "bg-white/10 hover:bg-white/20"
               }`}
             >
               <MonitorUp className="w-4 h-4" />
@@ -145,7 +145,7 @@ export default function LiveMeetingRoomPage() {
             </button>
             <button
               onClick={handleLeave}
-              className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold flex items-center gap-2"
+              className="px-5 py-2.5 rounded-[10px] bg-[#DC2626] hover:bg-[#B91C1C] text-[13px] font-semibold flex items-center gap-2"
             >
               <PhoneOff className="w-4 h-4" /> Leave Meeting
             </button>
@@ -153,7 +153,7 @@ export default function LiveMeetingRoomPage() {
         </div>
 
         {/* Right Chat & Participants */}
-        <div className="lg:col-span-3 rounded-2xl bg-[#112445] border border-white/10 flex flex-col overflow-hidden">
+        <div className="lg:col-span-3 rounded-[14px] bg-[#0D3B78]/60 border border-white/15 flex flex-col overflow-hidden">
           <div className="p-4 border-b border-white/10">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-200">
               <Users className="w-4 h-4" /> Joined Participants ({attendees.length || 1})
@@ -189,7 +189,7 @@ export default function LiveMeetingRoomPage() {
               placeholder="Ask a question..."
               className="flex-1 bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder:text-blue-200/60 focus:outline-none"
             />
-            <button type="submit" className="p-2 rounded-lg bg-blue-600 hover:bg-blue-700">
+            <button type="submit" className="p-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA]">
               <Send className="w-4 h-4" />
             </button>
           </form>

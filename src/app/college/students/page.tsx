@@ -188,15 +188,15 @@ export default function CollegeStudentsPage() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500">
+          <div className="ph-breadcrumb">
             {viewMode === "directory"
               ? "College Panel / Student Management"
               : "College Panel / Student Management / Manage Students & CVs"}
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">
+          <h1 className="ph-page-title mt-1">
             {viewMode === "directory" ? "Student Management" : "Manage Students & CVs"}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-[14px] text-[#64748B] mt-1">
             {viewMode === "directory"
               ? "Manage student records, review join requests (by College Code & CV), and track placement activity."
               : "Add or remove students, configure required student details, and create a custom institutional CV format."}
@@ -207,14 +207,14 @@ export default function CollegeStudentsPage() {
           {viewMode === "directory" ? (
             <button
               onClick={() => setViewMode("cvBuilder")}
-              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm"
+              className="ph-btn-primary px-4 py-2"
             >
               <Sliders className="w-4 h-4" /> Manage Students &amp; CVs
             </button>
           ) : (
             <button
               onClick={() => setViewMode("directory")}
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5"
+              className="ph-btn-secondary px-4 py-2 text-[13px]"
             >
               ← Back to Student Management
             </button>
@@ -234,13 +234,13 @@ export default function CollegeStudentsPage() {
           </div>
 
           {/* Pending Student Requests Shown Prominently First */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+          <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5">
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2 font-bold text-slate-900">
-                <UserPlus className="w-4 h-4 text-blue-600" />
+              <div className="flex items-center gap-2 font-bold text-[#14233B]">
+                <UserPlus className="w-4 h-4 text-[#0756D9]" />
                 Student Requests (Joined via College Name / Code &amp; CV)
               </div>
-              <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-[#0756D9] bg-[#DCEBFC]/60 px-2.5 py-0.5 rounded-full">
                 {(data.joinRequests || []).filter((r: any) => r.status === "Pending").length} Pending
               </span>
             </div>
@@ -248,7 +248,7 @@ export default function CollegeStudentsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                  <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase">
                     <th className="py-2.5 px-3">#</th>
                     <th className="py-2.5 px-3">Student</th>
                     <th className="py-2.5 px-3">Department / Course</th>
@@ -264,9 +264,9 @@ export default function CollegeStudentsPage() {
                   ) : (
                     (data.joinRequests || []).map((jr: any, idx: number) => (
                       <tr key={jr.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
+                        <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
                         <td className="py-3 px-3">
-                          <div className="font-semibold text-slate-900">{jr.student_name}</div>
+                          <div className="font-semibold text-[#14233B]">{jr.student_name}</div>
                           <div className="text-[11px] text-slate-400">{jr.enrollment_no}</div>
                         </td>
                         <td className="py-3 px-3">
@@ -277,7 +277,7 @@ export default function CollegeStudentsPage() {
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-3 font-medium text-blue-700">{jr.entered_college_query}</td>
+                        <td className="py-3 px-3 font-medium text-[#0756D9]">{jr.entered_college_query}</td>
                         <td className="py-3 px-3">
                           {jr.cv_attached ? (
                             <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
@@ -296,7 +296,7 @@ export default function CollegeStudentsPage() {
                               <>
                                 <button
                                   onClick={() => handleRespondJoinReq(jr.id, "Accept")}
-                                  className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1"
                                 >
                                   <Check className="w-3.5 h-3.5" /> Accept
                                 </button>
@@ -310,7 +310,7 @@ export default function CollegeStudentsPage() {
                             )}
                             <button
                               onClick={() => setViewJoinRequest(jr)}
-                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold"
+                              className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] text-slate-700 hover:bg-slate-50 font-semibold"
                             >
                               View Details &amp; CV
                             </button>
@@ -325,7 +325,7 @@ export default function CollegeStudentsPage() {
           </div>
 
           {/* Students Table Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -333,13 +333,13 @@ export default function CollegeStudentsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name, enrollment ID..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
                 />
               </div>
               <select
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                className="px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
               >
                 <option value="All">All Departments</option>
                 <option value="CSE">CSE</option>
@@ -358,8 +358,8 @@ export default function CollegeStudentsPage() {
                   onClick={() => setStatusTab(t)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
                     statusTab === t
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                      ? "bg-[#0756D9] text-white border-[#0756D9]"
+                      : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
                   }`}
                 >
                   {t}
@@ -370,7 +370,7 @@ export default function CollegeStudentsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                  <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] uppercase">
                     <th className="py-2.5 px-3">#</th>
                     <th className="py-2.5 px-3">Student</th>
                     <th className="py-2.5 px-3">Department / Course</th>
@@ -388,9 +388,9 @@ export default function CollegeStudentsPage() {
                   ) : (
                     filteredStudents.map((s: any, idx: number) => (
                       <tr key={s.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
+                        <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
                         <td className="py-3 px-3">
-                          <div className="font-semibold text-slate-900">{s.full_name}</div>
+                          <div className="font-semibold text-[#14233B]">{s.full_name}</div>
                           <div className="text-[11px] text-slate-400">{s.enrollment_no}</div>
                         </td>
                         <td className="py-3 px-3">
@@ -416,7 +416,7 @@ export default function CollegeStudentsPage() {
                             <button
                               onClick={() => setViewStudent(s)}
                               title="View Profile & CV"
-                              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-blue-600"
+                              className="p-1.5 rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-[#0756D9]"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -446,31 +446,31 @@ export default function CollegeStudentsPage() {
                 setBulkMode(false);
                 setAddModalOpen(true);
               }}
-              className="p-4 rounded-2xl bg-white border border-slate-200 shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
+              className="p-4 rounded-2xl bg-white border border-[#D8E3F0] shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
             >
-              <span className="p-3 rounded-xl bg-blue-50 text-blue-600"><UserPlus className="w-5 h-5" /></span>
+              <span className="p-3 rounded-xl bg-[#DCEBFC]/60 text-[#0756D9]"><UserPlus className="w-5 h-5" /></span>
               <div>
-                <div className="font-bold text-sm text-slate-900">Add Students</div>
-                <div className="text-xs text-slate-500">Add new students to the system (manual or bulk upload)</div>
+                <div className="font-bold text-sm text-[#14233B]">Add Students</div>
+                <div className="text-xs text-[#64748B]">Add new students to the system (manual or bulk upload)</div>
               </div>
             </button>
             <button
               onClick={() => setRemoveModalOpen(true)}
-              className="p-4 rounded-2xl bg-white border border-slate-200 shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
+              className="p-4 rounded-2xl bg-white border border-[#D8E3F0] shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
             >
               <span className="p-3 rounded-xl bg-rose-50 text-rose-600"><UserMinus className="w-5 h-5" /></span>
               <div>
-                <div className="font-bold text-sm text-slate-900">Remove Students</div>
-                <div className="text-xs text-slate-500">Remove existing students from the college ({studentsList.length})</div>
+                <div className="font-bold text-sm text-[#14233B]">Remove Students</div>
+                <div className="text-xs text-[#64748B]">Remove existing students from the college ({studentsList.length})</div>
               </div>
             </button>
             <button
               onClick={() => cvBuilderRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 hover:border-blue-400 text-left flex items-center gap-3.5"
+              className="p-4 rounded-2xl bg-[#DCEBFC]/55 border border-[#BFD7F8] hover:border-blue-400 text-left flex items-center gap-3.5"
             >
-              <span className="p-3 rounded-xl bg-blue-600 text-white"><FileText className="w-5 h-5" /></span>
+              <span className="p-3 rounded-xl bg-[#0756D9] text-white"><FileText className="w-5 h-5" /></span>
               <div>
-                <div className="font-bold text-sm text-slate-900">Create Institutional CV</div>
+                <div className="font-bold text-sm text-[#14233B]">Create Institutional CV</div>
                 <div className="text-xs text-slate-600">Design and manage your college&apos;s CV format for students</div>
               </div>
             </button>
@@ -478,21 +478,21 @@ export default function CollegeStudentsPage() {
 
           <div ref={cvBuilderRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Required Student Details */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-900">Required Student Details</h3>
+                <h3 className="font-bold text-[#14233B]">Required Student Details</h3>
               </div>
               <div className="flex gap-2">
                 <input
                   value={newFieldName}
                   onChange={(e) => setNewFieldName(e.target.value)}
                   placeholder="New field name (e.g., LinkedIn URL)"
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
                 />
                 <select
                   value={newFieldType}
                   onChange={(e) => setNewFieldType(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
+                  className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] text-xs bg-white"
                 >
                   <option>Text</option>
                   <option>Dropdown</option>
@@ -508,13 +508,13 @@ export default function CollegeStudentsPage() {
                     ]);
                     setNewFieldName("");
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-[#0756D9] text-white text-xs font-semibold inline-flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Field
                 </button>
               </div>
 
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+              <div className="divide-y divide-slate-100 border border-[#D8E3F0] rounded-xl overflow-hidden text-xs">
                 {reqFields.map((f, idx) => (
                   <div key={f.id || idx} className="px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white">
                     <div>
@@ -522,7 +522,7 @@ export default function CollegeStudentsPage() {
                       <span className="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">{f.fieldType}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="flex items-center gap-1 text-[11px] text-slate-500">
+                      <label className="flex items-center gap-1 text-[11px] text-[#64748B]">
                         <input
                           type="checkbox"
                           checked={Boolean(f.required)}
@@ -545,15 +545,15 @@ export default function CollegeStudentsPage() {
             </div>
 
             {/* Create Institutional CV + Preview */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-card p-5 space-y-4">
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-900">Create Institutional CV Sections</h3>
+                <h3 className="font-bold text-[#14233B]">Create Institutional CV Sections</h3>
                 <div className="flex gap-2">
                   <input
                     value={newSectionTitle}
                     onChange={(e) => setNewSectionTitle(e.target.value)}
                     placeholder="Add custom section..."
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                    className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
                   />
                   <button
                     onClick={() => {
@@ -562,7 +562,7 @@ export default function CollegeStudentsPage() {
                       setCvSections([...cvSections, { id: `s-${Date.now()}`, key, title: newSectionTitle.trim(), enabled: true }]);
                       setNewSectionTitle("");
                     }}
-                    className="px-3 py-1.5 rounded-lg border border-blue-200 text-blue-700 text-xs font-semibold"
+                    className="px-3 py-1.5 rounded-lg border border-[#BFD7F8] text-[#0756D9] text-xs font-semibold"
                   >
                     + Add Section
                   </button>
@@ -574,7 +574,7 @@ export default function CollegeStudentsPage() {
                   {cvSections.map((sec, idx) => (
                     <div
                       key={sec.id || idx}
-                      className="px-3 py-2 rounded-xl border border-slate-200 flex items-center justify-between text-xs"
+                      className="px-3 py-2 rounded-xl border border-[#D8E3F0] flex items-center justify-between text-xs"
                     >
                       <span className="font-medium text-slate-800">{sec.title}</span>
                       <div className="flex items-center gap-2">
@@ -597,7 +597,7 @@ export default function CollegeStudentsPage() {
                 </div>
 
                 <div>
-                  <div className="text-xs font-semibold text-slate-500 mb-2">CV Preview (Institutional Format)</div>
+                  <div className="text-xs font-semibold text-[#64748B] mb-2">CV Preview (Institutional Format)</div>
                   <CvPreviewCard
                     sections={cvSections}
                     cvData={{
@@ -616,13 +616,13 @@ export default function CollegeStudentsPage() {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   onClick={loadData}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 inline-flex items-center gap-1"
+                  className="px-4 py-2 rounded-xl border border-[#D8E3F0] text-xs font-semibold text-slate-600 inline-flex items-center gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Reset to Default
                 </button>
                 <button
                   onClick={handleSaveCvConfig}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Save className="w-3.5 h-3.5" /> Save Changes
                 </button>
@@ -631,15 +631,15 @@ export default function CollegeStudentsPage() {
           </div>
 
           <div className="ph-card p-6 space-y-4">
-            <h3 className="font-bold text-[#0F172A]">Student Registration &amp; College Code Settings</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="font-bold text-[#14233B]">Student Registration &amp; College Code Settings</h3>
+            <p className="text-xs text-[#64748B]">
               Share this unique generated College Code with your students so they can connect to your college via{" "}
               <strong>College / Institute</strong>.
             </p>
-            <div className="p-4 rounded-xl bg-[#EDF4FF] border border-[#D6E4FF] flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#1D63ED]">Generated College Code</div>
-                <div className="text-2xl font-extrabold tracking-widest text-[#0F172A] mt-1">{data.collegeCode}</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0756D9]">Generated College Code</div>
+                <div className="text-2xl font-extrabold tracking-widest text-[#14233B] mt-1">{data.collegeCode}</div>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -648,7 +648,7 @@ export default function CollegeStudentsPage() {
                     navigator.clipboard.writeText(data.collegeCode);
                     toast(`Copied College Code: ${data.collegeCode}`);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-[#D6E4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-white border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Copy className="w-4 h-4" /> Copy Code
                 </button>
@@ -681,16 +681,16 @@ export default function CollegeStudentsPage() {
             value={removeSearch}
             onChange={(e) => setRemoveSearch(e.target.value)}
             placeholder="Search by student name or roll number..."
-            className="w-full px-3 py-2 rounded-lg border border-slate-200"
+            className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
           />
-          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-[#D8E3F0] rounded-xl">
             {studentsList
               .filter((s: any) => `${s.full_name} ${s.enrollment_no}`.toLowerCase().includes(removeSearch.toLowerCase()))
               .map((s: any) => (
                 <div key={s.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
                   <div>
-                    <div className="font-semibold text-slate-900">{s.full_name}</div>
-                    <div className="text-[11px] text-slate-500">{s.enrollment_no} • {s.department_code}</div>
+                    <div className="font-semibold text-[#14233B]">{s.full_name}</div>
+                    <div className="text-[11px] text-[#64748B]">{s.enrollment_no} • {s.department_code}</div>
                   </div>
                   <button
                     onClick={() => handleRemoveStudent(s.id)}
@@ -716,14 +716,14 @@ export default function CollegeStudentsPage() {
             <button
               type="button"
               onClick={() => setBulkMode(false)}
-              className={`px-3 py-1.5 rounded-lg font-semibold ${!bulkMode ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}
+              className={`px-3 py-1.5 rounded-lg font-semibold ${!bulkMode ? "bg-[#0756D9] text-white" : "bg-slate-100 text-slate-700"}`}
             >
               Single Student
             </button>
             <button
               type="button"
               onClick={() => setBulkMode(true)}
-              className={`px-3 py-1.5 rounded-lg font-semibold ${bulkMode ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}
+              className={`px-3 py-1.5 rounded-lg font-semibold ${bulkMode ? "bg-[#0756D9] text-white" : "bg-slate-100 text-slate-700"}`}
             >
               Bulk CSV Import
             </button>
@@ -740,7 +740,7 @@ export default function CollegeStudentsPage() {
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
                   placeholder="Full Name, Email, Roll No, Branch, CGPA"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono"
+                  className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] font-mono"
                 />
               </div>
             ) : (
@@ -751,7 +751,7 @@ export default function CollegeStudentsPage() {
                     required
                     value={newStudent.fullName}
                     onChange={(e) => setNewStudent({ ...newStudent, fullName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
                   />
                 </div>
                 <div>
@@ -761,7 +761,7 @@ export default function CollegeStudentsPage() {
                     required
                     value={newStudent.email}
                     onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
                   />
                 </div>
                 <div>
@@ -770,7 +770,7 @@ export default function CollegeStudentsPage() {
                     required
                     value={newStudent.enrollmentNo}
                     onChange={(e) => setNewStudent({ ...newStudent, enrollmentNo: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
                   />
                 </div>
                 <div>
@@ -778,7 +778,7 @@ export default function CollegeStudentsPage() {
                   <select
                     value={newStudent.departmentCode}
                     onChange={(e) => setNewStudent({ ...newStudent, departmentCode: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white"
                   >
                     <option>CSE</option>
                     <option>IT</option>
@@ -793,7 +793,7 @@ export default function CollegeStudentsPage() {
                   <input
                     value={newStudent.courseName}
                     onChange={(e) => setNewStudent({ ...newStudent, courseName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
                   />
                 </div>
                 <div>
@@ -801,16 +801,16 @@ export default function CollegeStudentsPage() {
                   <input
                     value={newStudent.cgpa}
                     onChange={(e) => setNewStudent({ ...newStudent, cgpa: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
                   />
                 </div>
               </div>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setAddModalOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 font-semibold">
+              <button type="button" onClick={() => setAddModalOpen(false)} className="px-4 py-2 rounded-lg border border-[#D8E3F0] font-semibold">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0756D9] text-white font-semibold">
                 Save Student
               </button>
             </div>
@@ -842,7 +842,7 @@ export default function CollegeStudentsPage() {
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                   placeholder="Optional rejection reason..."
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
                 />
               )}
               <div className="flex items-center gap-2 ml-auto">
@@ -856,7 +856,7 @@ export default function CollegeStudentsPage() {
                     </button>
                     <button
                       onClick={() => handleRespondJoinReq(viewJoinRequest.id, "Accept")}
-                      className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#0756D9] text-white text-xs font-semibold"
                     >
                       Accept Student
                     </button>
@@ -864,7 +864,7 @@ export default function CollegeStudentsPage() {
                 )}
                 <button
                   onClick={() => setViewJoinRequest(null)}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold"
+                  className="px-3.5 py-2 rounded-lg border border-[#D8E3F0] text-xs font-semibold"
                 >
                   Close
                 </button>
@@ -875,7 +875,7 @@ export default function CollegeStudentsPage() {
       >
         {viewJoinRequest && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+            <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-[#D8E3F0] text-xs">
               <div><strong>Enrollment No:</strong> {viewJoinRequest.enrollment_no}</div>
               <div><strong>Department:</strong> {viewJoinRequest.department_code}</div>
               <div><strong>Course:</strong> {viewJoinRequest.course_name}</div>

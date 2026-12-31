@@ -53,9 +53,9 @@ export function DecisionStatusBadge({
     return (
       <span
         title={roundName ? `Next Round: ${roundName}` : "Shortlisted"}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#E8F1FF] text-[#1D63ED] border border-[#CFE0FF] whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#DCEBFC] text-[#0756D9] border border-[#CFE0FF] whitespace-nowrap"
       >
-        <BadgeCheck className="w-3.5 h-3.5 text-[#1D63ED]" />
+        <BadgeCheck className="w-3.5 h-3.5 text-[#0756D9]" />
         {roundName ? `Shortlisted (${roundName})` : "Shortlisted"}
       </span>
     );
@@ -85,7 +85,7 @@ export function DecisionStatusBadge({
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-slate-600 border border-[#E2E8F0] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-slate-600 border border-[#D8E3F0] whitespace-nowrap">
       <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" />
       Applied
     </span>
@@ -187,22 +187,22 @@ export function CandidateReviewView({
       {/* Header with Breadcrumb + Previous / Next Pager */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+          <div className="ph-breadcrumb flex items-center gap-1.5">
             <button
               type="button"
               onClick={onBack}
-              className="hover:text-[#1D63ED] font-semibold transition"
+              className="hover:text-[#0756D9] font-semibold transition"
             >
               Resume Bank / Talent Pool
             </button>
             <span>/</span>
-            <span className="text-slate-700 font-semibold">Candidate Review</span>
+            <span className="text-[#14233B] font-semibold">Candidate Review</span>
           </div>
           <div className="flex items-center gap-2.5 mt-1">
-            <UserCheck className="w-6 h-6 text-[#1D63ED]" />
-            <h1 className="text-2xl font-bold text-[#0F172A]">Candidate Review</h1>
+            <UserCheck className="w-6 h-6 text-[#0756D9]" />
+            <h1 className="ph-page-title">Candidate Review</h1>
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-[14px] text-[#64748B] mt-1">
             Review candidate profile and take an action (shortlist, select or reject).
           </p>
         </div>
@@ -213,18 +213,18 @@ export function CandidateReviewView({
             type="button"
             disabled={currentIndex <= 0}
             onClick={onPrev}
-            className="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 disabled:opacity-45 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1 shadow-sm"
+            className="px-3.5 py-2 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF] disabled:opacity-45 text-[13px] font-semibold text-[#14233B] inline-flex items-center gap-1 shadow-sm"
           >
             <ChevronLeft className="w-4 h-4" /> Previous
           </button>
-          <span className="px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-slate-600">
+          <span className="px-3 py-2 rounded-[8px] border border-[#D8E3F0] bg-white text-[13px] font-semibold text-[#64748B]">
             {currentIndex + 1} of {Math.max(totalCount, 1)}
           </span>
           <button
             type="button"
             disabled={currentIndex >= totalCount - 1}
             onClick={onNext}
-            className="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 disabled:opacity-45 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1 shadow-sm"
+            className="px-3.5 py-2 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF] disabled:opacity-45 text-[13px] font-semibold text-[#14233B] inline-flex items-center gap-1 shadow-sm"
           >
             Next <ChevronRight className="w-4 h-4" />
           </button>
@@ -235,13 +235,13 @@ export function CandidateReviewView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Sidebar Profile + Navigation */}
         {!expanded && (
-          <div className="no-print lg:col-span-4 xl:col-span-3 bg-white rounded-2xl border border-[#E2E8F0] shadow-card overflow-hidden">
-            <div className="p-5 border-b border-[#E2E8F0] text-center space-y-2.5">
-              <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-[#0C2346] to-[#1D63ED] text-white font-bold text-2xl flex items-center justify-center ring-4 ring-[#EDF4FF] shadow-sm">
+          <div className="no-print lg:col-span-4 xl:col-span-3 ph-card overflow-hidden">
+            <div className="p-5 border-b border-[#D8E3F0] text-center space-y-2.5">
+              <div className="w-20 h-20 mx-auto rounded-full bg-[#082F63] text-white font-bold text-2xl flex items-center justify-center ring-4 ring-[#DCEBFC] shadow-sm">
                 {initials}
               </div>
               <div>
-                <h2 className="text-base font-bold text-[#0F172A]">{displayName}</h2>
+                <h2 className="ph-card-title">{displayName}</h2>
                 <div className="mt-1 inline-flex items-center justify-center">
                   <DecisionStatusBadge
                     status={candidate.decision_status}
@@ -250,18 +250,18 @@ export function CandidateReviewView({
                 </div>
               </div>
 
-              <div className="text-xs text-slate-600 space-y-1 text-left pt-2">
+              <div className="text-[13px] text-[#64748B] space-y-1 text-left pt-2">
                 <div className="flex items-center gap-2">
-                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <Building2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                   <span className="truncate">{candidate.college_name}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <GraduationCap className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <GraduationCap className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                   <span className="truncate">{courseLabel}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Award className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="font-semibold text-[#0F172A]">
+                  <Award className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                  <span className="font-semibold text-[#14233B]">
                     CGPA: {Number(candidate.cgpa || 8.0).toFixed(1)} / 10
                   </span>
                 </div>
@@ -270,7 +270,7 @@ export function CandidateReviewView({
               <button
                 type="button"
                 onClick={onContactCandidate}
-                className="w-full mt-2 py-2 px-3 rounded-xl border border-[#D6E4FF] bg-white hover:bg-[#EDF4FF] text-[#1D63ED] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                className="w-full mt-2 ph-btn-secondary py-2 px-3 text-[13px]"
               >
                 <Mail className="w-3.5 h-3.5" /> Contact Candidate
               </button>
@@ -284,13 +284,13 @@ export function CandidateReviewView({
                     key={item.key}
                     type="button"
                     onClick={() => setSection(item.key)}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition ${
+                    className={`w-full px-3.5 py-2.5 rounded-[10px] text-[13px] font-semibold flex items-center gap-2.5 transition ${
                       active
-                        ? "bg-[#EDF4FF] text-[#1D63ED] border border-[#D6E4FF]"
-                        : "text-slate-600 hover:bg-slate-50 border border-transparent"
+                        ? "bg-[#DCEBFC] text-[#0756D9]"
+                        : "text-[#14233B] hover:bg-[#EAF3FF]"
                     }`}
                   >
-                    <span className={active ? "text-[#1D63ED]" : "text-slate-400"}>{item.icon}</span>
+                    <span className={active ? "text-[#0756D9]" : "text-[#64748B]"}>{item.icon}</span>
                     <span>{item.label}</span>
                   </button>
                 );
@@ -303,24 +303,24 @@ export function CandidateReviewView({
         <div
           className={`${
             expanded ? "lg:col-span-12" : "lg:col-span-8 xl:col-span-9"
-          } bg-white rounded-2xl border border-[#E2E8F0] shadow-card overflow-hidden flex flex-col`}
+          } ph-card overflow-hidden flex flex-col`}
         >
           {/* Stage Toolbar */}
-          <div className="no-print px-5 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
-            <h3 className="text-sm font-bold text-[#0F172A]">{sectionTitleMap[section]}</h3>
+          <div className="no-print px-5 py-3.5 border-b border-[#D8E3F0] flex flex-wrap items-center justify-between gap-2 bg-[#EDF4FD]/60">
+            <h3 className="ph-card-title">{sectionTitleMap[section]}</h3>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#14233B] inline-flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-[#1D63ED]" /> Download PDF
+                <Download className="w-3.5 h-3.5 text-[#0756D9]" /> Download PDF
               </button>
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 title={expanded ? "Restore sidebar" : "Expand view"}
-                className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600"
+                className="p-1.5 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-slate-600"
               >
                 {expanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
@@ -330,24 +330,24 @@ export function CandidateReviewView({
           {/* Stage Body */}
           <div className="p-5 sm:p-7 bg-[#F1F5F9]/60 min-h-[460px]">
             {section === "resume" && (
-              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-5 text-xs text-slate-700">
+              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#D8E3F0] shadow-sm p-6 sm:p-8 space-y-5 text-xs text-slate-700">
                 {/* Resume Top Header */}
-                <div className="text-center border-b border-[#E2E8F0] pb-4 space-y-1.5">
-                  <h2 className="text-2xl font-bold text-[#0F172A]">{displayName}</h2>
+                <div className="text-center border-b border-[#D8E3F0] pb-4 space-y-1.5">
+                  <h2 className="text-2xl font-bold text-[#14233B]">{displayName}</h2>
                   <p className="text-sm font-semibold text-slate-700">{courseLabel}</p>
-                  <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500 pt-1">
+                  <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#64748B] pt-1">
                     <span className="inline-flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-[#1D63ED]" /> {email}
+                      <Mail className="w-3.5 h-3.5 text-[#0756D9]" /> {email}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-[#1D63ED]" /> {mobile}
+                      <Phone className="w-3.5 h-3.5 text-[#0756D9]" /> {mobile}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#1D63ED]" /> {cityState}
+                      <MapPin className="w-3.5 h-3.5 text-[#0756D9]" /> {cityState}
                     </span>
                   </div>
                   {(personal.linkedin || personal.github) && (
-                    <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#64748B]">
                       {personal.linkedin && (
                         <span className="inline-flex items-center gap-1">
                           <Globe className="w-3 h-3 text-slate-400" /> {personal.linkedin}
@@ -364,7 +364,7 @@ export function CandidateReviewView({
 
                 {/* PROFILE */}
                 <div>
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                     Profile
                   </h4>
                   <p className="leading-relaxed text-slate-600">
@@ -374,7 +374,7 @@ export function CandidateReviewView({
 
                 {/* EDUCATION */}
                 <div>
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                     Education
                   </h4>
                   {education.length === 0 ? (
@@ -384,11 +384,11 @@ export function CandidateReviewView({
                       {education.map((ed, i) => (
                         <div key={i} className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <div className="font-bold text-[#0F172A]">• {ed.qualification}</div>
-                            <div className="text-slate-500 pl-3">{ed.institute}</div>
+                            <div className="font-bold text-[#14233B]">• {ed.qualification}</div>
+                            <div className="text-[#64748B] pl-3">{ed.institute}</div>
                             {ed.score && <div className="text-slate-600 font-medium pl-3">{ed.score}</div>}
                           </div>
-                          <span className="font-semibold text-slate-500">{ed.year}</span>
+                          <span className="font-semibold text-[#64748B]">{ed.year}</span>
                         </div>
                       ))}
                     </div>
@@ -397,7 +397,7 @@ export function CandidateReviewView({
 
                 {/* SKILLS */}
                 <div>
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                     Skills
                   </h4>
                   {skills.length === 0 ? (
@@ -407,7 +407,7 @@ export function CandidateReviewView({
                       {skills.map((s) => (
                         <span
                           key={s}
-                          className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] font-medium text-[#0F172A]"
+                          className="px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#D8E3F0] font-medium text-[#14233B]"
                         >
                           {s}
                         </span>
@@ -418,7 +418,7 @@ export function CandidateReviewView({
 
                 {/* PROJECTS */}
                 <div>
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                     Projects
                   </h4>
                   {projects.length === 0 ? (
@@ -427,7 +427,7 @@ export function CandidateReviewView({
                     <div className="space-y-2">
                       {projects.map((p, i) => (
                         <div key={i}>
-                          <div className="font-bold text-[#0F172A]">▸ {p.title}</div>
+                          <div className="font-bold text-[#14233B]">▸ {p.title}</div>
                           <div className="text-slate-600 pl-3">{p.description}</div>
                         </div>
                       ))}
@@ -437,21 +437,21 @@ export function CandidateReviewView({
 
                 {internships.length > 0 && (
                   <div>
-                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                       Experience / Internships
                     </h4>
                     <div className="space-y-2">
                       {internships.map((it, i) => (
                         <div key={i} className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="font-bold text-[#0F172A]">
+                            <div className="font-bold text-[#14233B]">
                               • {it.role} — {it.company}
                             </div>
                             {it.description && (
                               <div className="text-slate-600 pl-3">{it.description}</div>
                             )}
                           </div>
-                          <span className="text-slate-500 font-medium shrink-0">{it.duration}</span>
+                          <span className="text-[#64748B] font-medium shrink-0">{it.duration}</span>
                         </div>
                       ))}
                     </div>
@@ -460,7 +460,7 @@ export function CandidateReviewView({
 
                 {certifications.length > 0 && (
                   <div>
-                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                       Certifications
                     </h4>
                     <div className="space-y-1">
@@ -476,7 +476,7 @@ export function CandidateReviewView({
 
                 {achievements.length > 0 && (
                   <div>
-                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#0F172A] border-b border-slate-200 pb-1 mb-2">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#14233B] border-b border-[#D8E3F0] pb-1 mb-2">
                       Achievements
                     </h4>
                     <div className="space-y-1">
@@ -490,42 +490,42 @@ export function CandidateReviewView({
             )}
 
             {section === "academic" && (
-              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#E2E8F0] p-6 space-y-4 text-xs">
+              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#D8E3F0] p-6 space-y-4 text-xs">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-3.5 rounded-xl bg-[#F2FBF5] border border-[#CBEFD8]">
-                    <div className="text-slate-500">Current CGPA</div>
+                    <div className="text-[#64748B]">Current CGPA</div>
                     <div className="text-lg font-bold text-[#15803D] mt-0.5">
                       {Number(candidate.cgpa || 0).toFixed(2)} / 10
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#D6E4FF]">
-                    <div className="text-slate-500">12th Percentage</div>
-                    <div className="text-lg font-bold text-[#1D63ED] mt-0.5">
+                  <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#D8E3F0]">
+                    <div className="text-[#64748B]">12th Percentage</div>
+                    <div className="text-lg font-bold text-[#0756D9] mt-0.5">
                       {Number(candidate.twelfth_percent || 0).toFixed(1)}%
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#D6E4FF]">
-                    <div className="text-slate-500">10th Percentage</div>
-                    <div className="text-lg font-bold text-[#1D63ED] mt-0.5">
+                  <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#D8E3F0]">
+                    <div className="text-[#64748B]">10th Percentage</div>
+                    <div className="text-lg font-bold text-[#0756D9] mt-0.5">
                       {Number(candidate.tenth_percent || 0).toFixed(1)}%
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                    <div className="text-slate-500">Passing Year</div>
-                    <div className="text-lg font-bold text-[#0F172A] mt-0.5">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#D8E3F0]">
+                    <div className="text-[#64748B]">Passing Year</div>
+                    <div className="text-lg font-bold text-[#14233B] mt-0.5">
                       {candidate.passing_year || 2026}
                     </div>
                   </div>
                 </div>
-                <div className="divide-y divide-slate-100 border border-[#E2E8F0] rounded-xl">
+                <div className="divide-y divide-slate-100 border border-[#D8E3F0] rounded-xl">
                   {education.map((ed, i) => (
                     <div key={i} className="p-3.5 flex items-center justify-between">
                       <div>
-                        <div className="font-bold text-[#0F172A]">{ed.qualification}</div>
-                        <div className="text-slate-500">{ed.institute}</div>
+                        <div className="font-bold text-[#14233B]">{ed.qualification}</div>
+                        <div className="text-[#64748B]">{ed.institute}</div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-[#1D63ED]">{ed.score}</div>
+                        <div className="font-bold text-[#0756D9]">{ed.score}</div>
                         <div className="text-slate-400">{ed.year}</div>
                       </div>
                     </div>
@@ -535,8 +535,8 @@ export function CandidateReviewView({
             )}
 
             {section === "skills" && (
-              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#E2E8F0] p-6 space-y-4 text-xs">
-                <h4 className="font-bold text-sm text-[#0F172A]">Technical &amp; Functional Skills</h4>
+              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#D8E3F0] p-6 space-y-4 text-xs">
+                <h4 className="font-bold text-sm text-[#14233B]">Technical &amp; Functional Skills</h4>
                 <div className="flex flex-wrap gap-2">
                   {skills.length === 0 ? (
                     <span className="text-slate-400">No skills recorded yet.</span>
@@ -544,7 +544,7 @@ export function CandidateReviewView({
                     skills.map((sk) => (
                       <span
                         key={sk}
-                        className="px-3.5 py-1.5 rounded-xl bg-[#E8F1FF] text-[#1D63ED] border border-[#D6E4FF] font-semibold"
+                        className="px-3.5 py-1.5 rounded-xl bg-[#DCEBFC] text-[#0756D9] border border-[#D8E3F0] font-semibold"
                       >
                         {sk}
                       </span>
@@ -557,8 +557,8 @@ export function CandidateReviewView({
             {section === "projects" && (
               <div className="max-w-3xl mx-auto space-y-3 text-xs">
                 {projects.map((p, i) => (
-                  <div key={i} className="bg-white rounded-xl border border-[#E2E8F0] p-4 space-y-1">
-                    <div className="font-bold text-sm text-[#0F172A]">{p.title}</div>
+                  <div key={i} className="bg-white rounded-xl border border-[#D8E3F0] p-4 space-y-1">
+                    <div className="font-bold text-sm text-[#14233B]">{p.title}</div>
                     <p className="text-slate-600 leading-relaxed">{p.description}</p>
                   </div>
                 ))}
@@ -567,24 +567,24 @@ export function CandidateReviewView({
 
             {section === "experience" && (
               <div className="max-w-3xl mx-auto space-y-3 text-xs">
-                <div className="bg-white rounded-xl border border-[#E2E8F0] p-4 flex items-center justify-between">
+                <div className="bg-white rounded-xl border border-[#D8E3F0] p-4 flex items-center justify-between">
                   <span className="font-semibold text-slate-600">Total Reported Experience</span>
-                  <span className="font-bold text-sm text-[#1D63ED]">
+                  <span className="font-bold text-sm text-[#0756D9]">
                     {candidate.experience_years || 0} Years
                   </span>
                 </div>
                 {internships.length === 0 ? (
-                  <div className="bg-white rounded-xl border border-[#E2E8F0] p-6 text-center text-slate-400">
+                  <div className="bg-white rounded-xl border border-[#D8E3F0] p-6 text-center text-slate-400">
                     No formal internship entries listed inside CV sections.
                   </div>
                 ) : (
                   internships.map((it, i) => (
-                    <div key={i} className="bg-white rounded-xl border border-[#E2E8F0] p-4 space-y-1">
-                      <div className="flex justify-between font-bold text-[#0F172A]">
+                    <div key={i} className="bg-white rounded-xl border border-[#D8E3F0] p-4 space-y-1">
+                      <div className="flex justify-between font-bold text-[#14233B]">
                         <span>
                           {it.role} — {it.company}
                         </span>
-                        <span className="text-slate-500">{it.duration}</span>
+                        <span className="text-[#64748B]">{it.duration}</span>
                       </div>
                       {it.description && <p className="text-slate-600">{it.description}</p>}
                     </div>
@@ -596,15 +596,15 @@ export function CandidateReviewView({
             {section === "certifications" && (
               <div className="max-w-3xl mx-auto space-y-2.5 text-xs">
                 {certifications.length === 0 ? (
-                  <div className="bg-white rounded-xl border border-[#E2E8F0] p-6 text-center text-slate-400">
+                  <div className="bg-white rounded-xl border border-[#D8E3F0] p-6 text-center text-slate-400">
                     No certifications added by candidate yet.
                   </div>
                 ) : (
                   certifications.map((cert, i) => (
-                    <div key={i} className="bg-white rounded-xl border border-[#E2E8F0] p-4 flex items-center justify-between">
+                    <div key={i} className="bg-white rounded-xl border border-[#D8E3F0] p-4 flex items-center justify-between">
                       <div>
-                        <div className="font-bold text-[#0F172A]">{cert.name || cert.title}</div>
-                        <div className="text-slate-500">{cert.issuer || "Verified Credential"}</div>
+                        <div className="font-bold text-[#14233B]">{cert.name || cert.title}</div>
+                        <div className="text-[#64748B]">{cert.issuer || "Verified Credential"}</div>
                       </div>
                       <BadgeCheck className="w-5 h-5 text-emerald-600" />
                     </div>
@@ -616,14 +616,14 @@ export function CandidateReviewView({
             {section === "achievements" && (
               <div className="max-w-3xl mx-auto space-y-2.5 text-xs">
                 {achievements.length === 0 ? (
-                  <div className="bg-white rounded-xl border border-[#E2E8F0] p-6 text-center text-slate-400">
+                  <div className="bg-white rounded-xl border border-[#D8E3F0] p-6 text-center text-slate-400">
                     No achievements recorded yet.
                   </div>
                 ) : (
                   achievements.map((ach, i) => (
-                    <div key={i} className="bg-white rounded-xl border border-[#E2E8F0] p-4 flex items-center gap-3">
+                    <div key={i} className="bg-white rounded-xl border border-[#D8E3F0] p-4 flex items-center gap-3">
                       <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
-                      <span className="font-medium text-[#0F172A]">{ach}</span>
+                      <span className="font-medium text-[#14233B]">{ach}</span>
                     </div>
                   ))
                 )}
@@ -631,39 +631,39 @@ export function CandidateReviewView({
             )}
 
             {section === "additional" && (
-              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#E2E8F0] p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="max-w-3xl mx-auto bg-white rounded-xl border border-[#D8E3F0] p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <div className="text-slate-400">Enrollment / Roll No</div>
-                  <div className="font-bold text-[#0F172A] mt-0.5">{candidate.enrollment_no}</div>
+                  <div className="font-bold text-[#14233B] mt-0.5">{candidate.enrollment_no}</div>
                 </div>
                 <div>
                   <div className="text-slate-400">Package Expectation</div>
-                  <div className="font-bold text-[#0F172A] mt-0.5">
+                  <div className="font-bold text-[#14233B] mt-0.5">
                     {candidate.package_expectation || "₹6 – 10 LPA"}
                   </div>
                 </div>
                 <div>
                   <div className="text-slate-400">Job Preference</div>
-                  <div className="font-bold text-[#0F172A] mt-0.5">
+                  <div className="font-bold text-[#14233B] mt-0.5">
                     {candidate.job_preference || "Software Engineer"}
                   </div>
                 </div>
                 <div>
                   <div className="text-slate-400">Location Preference</div>
-                  <div className="font-bold text-[#0F172A] mt-0.5">
+                  <div className="font-bold text-[#14233B] mt-0.5">
                     {candidate.location_preference || cityState}
                   </div>
                 </div>
                 <div>
                   <div className="text-slate-400">Availability</div>
-                  <div className="font-bold text-[#0F172A] mt-0.5">
+                  <div className="font-bold text-[#14233B] mt-0.5">
                     {candidate.availability || "Immediate"}
                   </div>
                 </div>
                 {candidate.next_round_name && (
                   <div>
                     <div className="text-slate-400">Scheduled Next Round</div>
-                    <div className="font-bold text-[#1D63ED] mt-0.5">
+                    <div className="font-bold text-[#0756D9] mt-0.5">
                       {candidate.next_round_name}
                       {candidate.round_mode ? ` • ${candidate.round_mode}` : ""}
                       {candidate.venue_location ? ` (${candidate.venue_location})` : ""}
@@ -677,14 +677,14 @@ export function CandidateReviewView({
       </div>
 
       {/* Bottom Sticky Decision Action Bar matching Screen 2 */}
-      <div className="no-print bg-white rounded-2xl border border-[#E2E8F0] shadow-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print ph-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           disabled={busy}
           onClick={onRevertDecision}
-          className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-2"
+          className="ph-btn-neutral px-4 py-2 text-[13px]"
         >
-          <RotateCcw className="w-4 h-4 text-slate-500" /> Revert Decision
+          <RotateCcw className="w-4 h-4 text-[#64748B]" /> Revert Decision
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -692,7 +692,7 @@ export function CandidateReviewView({
             type="button"
             disabled={busy}
             onClick={onOpenShortlist}
-            className="px-5 py-2.5 rounded-xl border border-[#C7DCFF] bg-[#EDF4FF] hover:bg-blue-100 text-[#1D63ED] text-xs font-bold inline-flex items-center gap-2 transition"
+            className="ph-btn-secondary px-5 py-2 text-[13px]"
           >
             <Calendar className="w-4 h-4" /> Shortlist
           </button>
@@ -701,7 +701,7 @@ export function CandidateReviewView({
             type="button"
             disabled={busy}
             onClick={onQuickSelect}
-            className="px-5 py-2.5 rounded-xl border border-[#A7E6C1] bg-[#E7F8EE] hover:bg-emerald-100 text-[#15803D] text-xs font-bold inline-flex items-center gap-2 transition"
+            className="px-5 py-2 rounded-[10px] border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-[#16A34A] text-[14px] font-semibold inline-flex items-center gap-2 transition"
           >
             <CheckCircle2 className="w-4 h-4" /> Select
           </button>
@@ -710,7 +710,7 @@ export function CandidateReviewView({
             type="button"
             disabled={busy}
             onClick={onQuickReject}
-            className="px-5 py-2.5 rounded-xl border border-[#F9C6C6] bg-[#FDECEC] hover:bg-rose-100 text-[#B91C1C] text-xs font-bold inline-flex items-center gap-2 transition"
+            className="px-5 py-2 rounded-[10px] border border-red-200 bg-red-50 hover:bg-red-100 text-[#DC2626] text-[14px] font-semibold inline-flex items-center gap-2 transition"
           >
             <XCircle className="w-4 h-4" /> Reject
           </button>
