@@ -600,7 +600,7 @@ export default function CollegeStudentsPage() {
               <div ref={cvBuilderRef} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left Card: Required Student Details */}
                 {manageTab === "required" && (
-                  <div className="lg:col-span-6 ph-card p-5 space-y-4">
+                  <div className="lg:col-span-5 ph-card p-4 sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -663,7 +663,7 @@ export default function CollegeStudentsPage() {
                     )}
 
                     <div className="overflow-x-auto rounded-[12px] border border-[#D8E3F0]">
-                      <table className="w-full min-w-[460px] text-left text-xs">
+                      <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="bg-[#EDF4FD] border-b border-[#D8E3F0] text-[11.5px] font-semibold text-[#14233B]">
                             <th className="py-2.5 px-3 w-12">#</th>
@@ -788,7 +788,7 @@ export default function CollegeStudentsPage() {
                 )}
 
                 {/* Right Card: Create Institutional CV */}
-                <div className={`${manageTab === "builder" ? "lg:col-span-12" : "lg:col-span-6"} ph-card p-5 space-y-4`}>
+                <div className={`${manageTab === "builder" ? "lg:col-span-12" : "lg:col-span-7"} ph-card p-5 space-y-4`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -808,9 +808,9 @@ export default function CollegeStudentsPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                     {/* Left Sub-column: CV Sections */}
-                    <div className="md:col-span-6 space-y-2.5">
+                    <div className={`${manageTab === "builder" ? "xl:col-span-4" : "xl:col-span-5"} space-y-2.5`}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14233B]">
                           CV Sections <Info className="w-3.5 h-3.5 text-[#64748B]" />
@@ -927,69 +927,69 @@ export default function CollegeStudentsPage() {
                       </div>
                     </div>
 
-                    {/* Right Sub-column: Miniature Institutional CV Preview matching Screenshot */}
-                    <div className="md:col-span-6 space-y-2">
-                      <div className="text-xs font-bold text-[#14233B]">CV Preview (Institutional Format)</div>
-                      <div className="rounded-[12px] border border-[#D8E3F0] bg-white shadow-sm overflow-hidden">
+                    {/* Right Sub-column: Enlarged Institutional CV Preview */}
+                    <div className={`${manageTab === "builder" ? "xl:col-span-8" : "xl:col-span-7"} space-y-2.5`}>
+                      <div className="text-[13px] font-bold text-[#14233B]">CV Preview (Institutional Format)</div>
+                      <div className="rounded-[14px] border border-[#D8E3F0] bg-white shadow-card overflow-hidden min-h-[540px] flex flex-col">
                         {/* Dark Navy Institutional CV Header Banner */}
-                        <div className="bg-[#082F63] text-white p-3 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-9 h-9 rounded-full bg-[#DCEBFC]/20 border border-white/30 flex items-center justify-center font-bold text-xs text-white shrink-0">
+                        <div className="bg-[#082F63] text-white p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#DCEBFC]/20 border border-white/30 flex items-center justify-center font-bold text-sm sm:text-base text-white shrink-0">
                               YN
                             </div>
                             <div className="min-w-0">
-                              <div className="text-[12px] font-bold leading-tight truncate">Your Name</div>
-                              <div className="text-[9.5px] text-[#DCEBFC]/90 leading-tight truncate">
+                              <div className="text-[16px] sm:text-[18px] font-bold leading-tight truncate">Your Name</div>
+                              <div className="text-[11.5px] sm:text-[12px] text-[#DCEBFC]/90 leading-snug mt-0.5 truncate">
                                 Course | Department
                               </div>
-                              <div className="text-[9px] text-[#DCEBFC]/75 leading-tight truncate">
+                              <div className="text-[11px] text-[#DCEBFC]/80 leading-snug truncate">
                                 {user?.profile?.college_name || "Your Institute"}
                               </div>
                             </div>
                           </div>
-                          <div className="text-right text-[8.5px] text-[#DCEBFC]/90 space-y-0.5 shrink-0">
-                            <div className="flex items-center justify-end gap-1">
-                              <Mail className="w-2.5 h-2.5" /> <span>student@college.edu</span>
+                          <div className="text-left sm:text-right text-[10.5px] sm:text-[11px] text-[#DCEBFC]/90 space-y-1 shrink-0">
+                            <div className="flex items-center sm:justify-end gap-1.5">
+                              <Mail className="w-3 h-3 shrink-0" /> <span>student@college.edu</span>
                             </div>
-                            <div className="flex items-center justify-end gap-1">
-                              <Phone className="w-2.5 h-2.5" /> <span>+91 98765 43210</span>
+                            <div className="flex items-center sm:justify-end gap-1.5">
+                              <Phone className="w-3 h-3 shrink-0" /> <span>+91 98765 43210</span>
                             </div>
-                            <div className="flex items-center justify-end gap-1">
-                              <MapPin className="w-2.5 h-2.5" /> <span>City, State</span>
+                            <div className="flex items-center sm:justify-end gap-1.5">
+                              <MapPin className="w-3 h-3 shrink-0" /> <span>City, State</span>
                             </div>
                           </div>
                         </div>
 
                         {/* Live Preview Sections Skeleton */}
-                        <div className="p-3 space-y-2.5 bg-white">
+                        <div className="p-4 sm:p-6 space-y-4 bg-white flex-1">
                           {cvSections.filter((s) => s.enabled).length === 0 ? (
-                            <div className="py-8 text-center text-[11px] text-[#64748B]">
+                            <div className="py-12 text-center text-xs text-[#64748B]">
                               Enable at least one CV section to preview format.
                             </div>
                           ) : (
                             cvSections
                               .filter((s) => s.enabled)
                               .map((sec) => (
-                                <div key={sec.id || sec.key} className="space-y-1">
-                                  <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#082F63]">
-                                    <span className="w-1.5 h-1.5 rotate-45 bg-[#0756D9] inline-block shrink-0" />
+                                <div key={sec.id || sec.key} className="space-y-2 pb-1 border-b border-[#D8E3F0]/45 last:border-b-0">
+                                  <div className="flex items-center gap-2 text-[12.5px] sm:text-[13px] font-bold text-[#082F63]">
+                                    <span className="w-2 h-2 rotate-45 bg-[#0756D9] inline-block shrink-0" />
                                     <span>{sec.title}</span>
                                   </div>
                                   {sec.key === "education" ? (
-                                    <div className="grid grid-cols-4 gap-1.5 pl-3">
-                                      <div className="h-2 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2 rounded bg-[#D8E3F0]" />
-                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
-                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
-                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
-                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
+                                    <div className="grid grid-cols-4 gap-2 pl-4">
+                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2 rounded bg-[#EAF3FF]" />
+                                      <div className="h-2 rounded bg-[#EAF3FF]" />
+                                      <div className="h-2 rounded bg-[#EAF3FF]" />
+                                      <div className="h-2 rounded bg-[#EAF3FF]" />
                                     </div>
                                   ) : (
-                                    <div className="space-y-1 pl-3">
-                                      <div className="h-2 w-11/12 rounded bg-[#E2E8F0]" />
-                                      <div className="h-1.5 w-3/4 rounded bg-[#EDF4FD]" />
+                                    <div className="space-y-1.5 pl-4">
+                                      <div className="h-2.5 w-11/12 rounded bg-[#E2E8F0]" />
+                                      <div className="h-2 w-4/5 rounded bg-[#EDF4FD]" />
                                     </div>
                                   )}
                                 </div>
