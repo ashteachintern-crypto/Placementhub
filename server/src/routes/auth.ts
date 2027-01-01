@@ -5,7 +5,21 @@ import { AuthedRequest, requireAuth, signAuthToken, UserRole } from "../middlewa
 
 const router = Router();
 
+let authCompanyLogoColPromise: Promise<void> | null = null;
+async function ensureAuthCompanyLogoColumn() {
+  if (!authCompanyLogoColPromise) {
+    authCompanyLogoColPromise = (async () => {
+      await pool.query(`ALTER TABLE companies ADD COLUMN IF NOT EXISTS logo_url TEXT`);
+    })().catch((err) => {
+      authCompanyLogoColPromise = null;
+      throw err;
+    });
+  }
+  return authCompanyLogoColPromise;
+}
+
 async function buildUserSession(userRow: any) {
+  await ensureAuthCompanyLogoColumn();
   let entity: any = null;
   let collegeId: number | null = null;
   let companyId: number | null = null;

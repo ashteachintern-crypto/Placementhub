@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS companies (
   rep_designation VARCHAR(150) DEFAULT '',
   rep_mobile VARCHAR(40),
   rep_email VARCHAR(255),
+  logo_url TEXT,
   status VARCHAR(30) NOT NULL DEFAULT 'Active',
   registered_date DATE DEFAULT CURRENT_DATE,
   meeting_settings JSONB NOT NULL DEFAULT '{"defaultMode":"Online","autoReminder":true,"allowStudentQuestions":true}'::jsonb,
@@ -106,6 +107,8 @@ CREATE TABLE IF NOT EXISTS companies (
   notification_settings JSONB NOT NULL DEFAULT '{"emailAlerts":true,"applicationAlerts":true,"meetingReminders":true}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS logo_url TEXT;
 
 CREATE TABLE IF NOT EXISTS students (
   id SERIAL PRIMARY KEY,
@@ -188,9 +191,16 @@ CREATE TABLE IF NOT EXISTS placement_requests (
   selection_rounds TEXT[] DEFAULT '{}',
   status VARCHAR(30) NOT NULL DEFAULT 'Pending' CHECK (status IN ('Draft', 'Pending', 'Accepted', 'Rejected')),
   rejection_reason TEXT,
+  published_to_students BOOLEAN NOT NULL DEFAULT FALSE,
+  published_audience VARCHAR(150) DEFAULT 'All Eligible Students',
+  published_at TIMESTAMPTZ,
   request_date DATE NOT NULL DEFAULT CURRENT_DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_to_students BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_audience VARCHAR(150) DEFAULT 'All Eligible Students';
+ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS applications (
   id SERIAL PRIMARY KEY,
@@ -236,9 +246,12 @@ CREATE TABLE IF NOT EXISTS meeting_attendance (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'Invited' CHECK (status IN ('Invited', 'Attended', 'Missed')),
+  hand_raised BOOLEAN NOT NULL DEFAULT FALSE,
   joined_at TIMESTAMPTZ,
   UNIQUE (meeting_id, user_id)
 );
+
+ALTER TABLE meeting_attendance ADD COLUMN IF NOT EXISTS hand_raised BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS interviews (
   id SERIAL PRIMARY KEY,

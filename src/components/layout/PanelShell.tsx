@@ -147,6 +147,12 @@ export function PanelShell({
       : role === "company"
       ? user.profile?.company_name || user.fullName
       : user.profile?.full_name || user.fullName;
+  const profilePhoto =
+    role === "college"
+      ? user.profile?.banner_image_url
+      : role === "company"
+      ? user.profile?.logo_url
+      : null;
   const studentNotConnected = role === "student" && !user.collegeId;
 
   return (
@@ -230,9 +236,17 @@ export function PanelShell({
               }}
               className="flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-full hover:bg-white/10 transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-[#DCEBFC] text-[#082F63] font-bold text-xs flex items-center justify-center shrink-0">
-                {displayTitle.slice(0, 1).toUpperCase()}
-              </div>
+              {profilePhoto ? (
+                <img
+                  src={profilePhoto}
+                  alt={displayTitle}
+                  className="w-8 h-8 rounded-full object-cover border border-white/30 shrink-0"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-[#DCEBFC] text-[#082F63] font-bold text-xs flex items-center justify-center shrink-0">
+                  {displayTitle.slice(0, 1).toUpperCase()}
+                </div>
+              )}
               <span className="hidden sm:inline text-[14px] font-semibold text-white max-w-[190px] truncate">{displayTitle}</span>
               <ChevronDown className="w-4 h-4 text-[#DCEBFC]" />
             </button>

@@ -20,6 +20,21 @@ async function ensureCollegeCvTemplateColumn() {
   return cvTemplateColPromise;
 }
 
+let placementPublishColPromise: Promise<void> | null = null;
+async function ensurePlacementRequestPublishColumns() {
+  if (!placementPublishColPromise) {
+    placementPublishColPromise = (async () => {
+      await pool.query(`ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_to_students BOOLEAN NOT NULL DEFAULT FALSE`);
+      await pool.query(`ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_audience VARCHAR(150) DEFAULT 'All Eligible Students'`);
+      await pool.query(`ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ`);
+    })().catch((err) => {
+      placementPublishColPromise = null;
+      throw err;
+    });
+  }
+  return placementPublishColPromise;
+}
+
 // GET /api/college/profile
 router.get("/profile", async (req: AuthedRequest, res: Response) => {
   try {
@@ -54,7 +69,13 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
       officerMobile,
       officerAlternateNumber,
       programsSummary,
+      bannerImageUrl,
     } = req.body;
+
+    if (typeof bannerImageUrl === "string" && bannerImageUrl.length > 2_000_000) {
+      return res.status(400).json({ error: "Profile photo is too large (max ~1.5 MB encoded)." });
+    }
+    const hasBannerUpdate = bannerImageUrl !== undefined;
 
     const upd = await pool.query(
       `UPDATE colleges SET
@@ -76,7 +97,8 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
         officer_email = COALESCE($17, officer_email),
         officer_mobile = COALESCE($18, officer_mobile),
         officer_alternate_number = COALESCE($19, officer_alternate_number),
-        programs_summary = COALESCE($20, programs_summary)
+        programs_summary = COALESCE($20, programs_summary),
+        banner_image_url = CASE WHEN $21::boolean THEN $22 ELSE banner_image_url END
        WHERE id = $1 RETURNING *`,
       [
         req.user!.collegeId,
@@ -99,6 +121,8 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
         officerMobile,
         officerAlternateNumber,
         programsSummary,
+        hasBannerUpdate,
+        hasBannerUpdate ? bannerImageUrl || null : null,
       ]
     );
     return res.json({ college: upd.rows[0] });
@@ -567,6 +591,7 @@ router.put("/cv-config", async (req: AuthedRequest, res: Response) => {
 // GET /api/college/companies (Company Management + Requests + Hiring Overview + Publishable Tests & Interview Schedule)
 router.get("/companies", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensurePlacementRequestPublishColumns();
     const collegeId = req.user!.collegeId!;
 
     const requestsRes = await pool.query(
@@ -680,16 +705,23 @@ router.get("/requests", async (req: AuthedRequest, res: Response) => {
 // POST /api/college/placement-requests/:id/respond
 router.post("/placement-requests/:id/respond", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensurePlacementRequestPublishColumns();
     const reqId = Number(req.params.id);
     const { action, rejectionReason } = req.body as { action: "Accept" | "Reject"; rejectionReason?: string };
     const collegeId = req.user!.collegeId!;
     const status = action === "Accept" ? "Accepted" : "Rejected";
+    const reasonText =
+      action === "Reject"
+        ? (typeof rejectionReason === "string" && rejectionReason.trim()
+            ? rejectionReason.trim()
+            : "Declined by placement cell")
+        : null;
 
     const upd = await pool.query(
       `UPDATE placement_requests
        SET status = $1, rejection_reason = $2
        WHERE id = $3 AND college_id = $4 RETURNING *`,
-      [status, action === "Reject" ? rejectionReason || "Declined by placement cell" : null, reqId, collegeId]
+      [status, reasonText, reqId, collegeId]
     );
     if (upd.rows.length === 0) return res.status(404).json({ error: "Placement request not found" });
     const pr = upd.rows[0];
@@ -699,13 +731,14 @@ router.post("/placement-requests/:id/respond", async (req: AuthedRequest, res: R
     const colName = col.rows[0]?.college_name || "College";
     if (comp.rows[0]) {
       const compUserId = comp.rows[0].user_id;
+      const reasonSuffix = action === "Reject" && reasonText ? ` Reason: ${reasonText}` : "";
       await pool.query(
         `INSERT INTO notifications (user_id, title, message, category, link_url)
          VALUES ($1, $2, $3, 'request', '/company/colleges')`,
         [
           compUserId,
           `Placement Request ${status}`,
-          `${colName} ${status.toLowerCase()} your placement request for ${pr.job_title}.`,
+          `${colName} ${status.toLowerCase()} your placement request for ${pr.job_title}.${reasonSuffix}`,
         ]
       );
 
@@ -724,7 +757,7 @@ router.post("/placement-requests/:id/respond", async (req: AuthedRequest, res: R
           [
             convQ.rows[0].id,
             req.user!.userId,
-            `Placement Request for "${pr.job_title}" (${pr.package_ctc}) has been ${status} by ${colName}.`,
+            `Placement Request for "${pr.job_title}" (${pr.package_ctc}) has been ${status} by ${colName}.${reasonSuffix}`,
           ]
         );
       }
@@ -734,6 +767,64 @@ router.post("/placement-requests/:id/respond", async (req: AuthedRequest, res: R
   } catch (err) {
     console.error("Placement request respond error:", err);
     return res.status(500).json({ error: "Failed to respond to placement request" });
+  }
+});
+
+// POST /api/college/placement-requests/:id/publish
+router.post("/placement-requests/:id/publish", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensurePlacementRequestPublishColumns();
+    const reqId = Number(req.params.id);
+    const collegeId = req.user!.collegeId!;
+    const { published, audience } = req.body as { published?: boolean; audience?: string };
+    const nextPublished = published !== false;
+
+    const existing = await pool.query(
+      `SELECT pr.*, comp.company_name
+       FROM placement_requests pr
+       JOIN companies comp ON comp.id = pr.company_id
+       WHERE pr.id = $1 AND pr.college_id = $2`,
+      [reqId, collegeId]
+    );
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ error: "Placement request not found" });
+    }
+    const pr = existing.rows[0];
+    if (pr.status !== "Accepted") {
+      return res.status(400).json({ error: "Only accepted placement requests can be published to students" });
+    }
+
+    const upd = await pool.query(
+      `UPDATE placement_requests
+       SET published_to_students = $1,
+           published_audience = COALESCE($2, published_audience),
+           published_at = CASE WHEN $1 THEN NOW() ELSE NULL END
+       WHERE id = $3 AND college_id = $4 RETURNING *`,
+      [nextPublished, audience || "All Eligible Students", reqId, collegeId]
+    );
+
+    if (nextPublished) {
+      const studentsRes = await pool.query(
+        "SELECT user_id FROM students WHERE college_id = $1 AND user_id IS NOT NULL",
+        [collegeId]
+      );
+      for (const s of studentsRes.rows) {
+        await pool.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, $2, $3, 'job', '/student/college')`,
+          [
+            s.user_id,
+            `New Opportunity: ${pr.company_name}`,
+            `${pr.company_name} — ${pr.job_title} (${pr.package_ctc}) has been published to students.`,
+          ]
+        );
+      }
+    }
+
+    return res.json({ placementRequest: upd.rows[0] });
+  } catch (err) {
+    console.error("Placement request publish error:", err);
+    return res.status(500).json({ error: "Failed to publish placement request" });
   }
 });
 

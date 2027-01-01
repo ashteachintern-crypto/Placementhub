@@ -35,7 +35,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { KpiCard, Modal, StatusBadge, useToast } from "@/components/ui";
+import { KpiCard, Modal, StatusBadge, useConfirm, useToast } from "@/components/ui";
 import { CvPreviewCard } from "@/components/cv/CvPreviewCard";
 
 interface SubFieldNode {
@@ -117,6 +117,7 @@ function PillToggle({
 export default function CollegeStudentsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [viewMode, setViewMode] = useState<"directory" | "cvBuilder">("directory");
   const [data, setData] = useState<any>({
     students: [],
@@ -258,6 +259,13 @@ export default function CollegeStudentsPage() {
   };
 
   const handleRemoveStudent = async (id: number) => {
+    const ok = await confirm({
+      title: "Remove Student?",
+      message: "Are you sure you want to remove this student from your college?",
+      confirmText: "Yes, Remove",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/college/students/${id}`, { method: "DELETE" });
       toast("Student removed from college");
@@ -268,6 +276,16 @@ export default function CollegeStudentsPage() {
   };
 
   const handleRespondJoinReq = async (id: number, action: "Accept" | "Reject") => {
+    const ok = await confirm({
+      title: action === "Accept" ? "Accept Student Join Request?" : "Reject Student Join Request?",
+      message:
+        action === "Accept"
+          ? "Are you sure you want to accept this student into your college?"
+          : "Are you sure you want to reject this student's request to join your college?",
+      confirmText: action === "Accept" ? "Yes, Accept" : "Yes, Reject",
+      tone: action === "Accept" ? "primary" : "danger",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/college/student-requests/${id}/respond`, {
         method: "POST",
@@ -1461,7 +1479,14 @@ export default function CollegeStudentsPage() {
                                 </a>
                                 <button
                                   type="button"
-                                  onClick={() => {
+                                  onClick={async () => {
+                                    const ok = await confirm({
+                                      title: "Remove Uploaded Resume Format?",
+                                      message: "Are you sure you want to remove the uploaded institutional resume format?",
+                                      confirmText: "Yes, Remove",
+                                      tone: "danger",
+                                    });
+                                    if (!ok) return;
                                     setCvTemplate(null);
                                     setPreviewFormatMode("sections");
                                     toast("Uploaded resume removed. Click Save Changes to update.");
@@ -1612,7 +1637,14 @@ export default function CollegeStudentsPage() {
               <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: "Reset to Default?",
+                      message: "Are you sure you want to reset Required Student Details & CV sections back to default?",
+                      confirmText: "Yes, Reset",
+                      tone: "warning",
+                    });
+                    if (!ok) return;
                     setReqFields(DEFAULT_REQUIRED_FIELDS);
                     setCvSections(DEFAULT_CV_SECTIONS);
                     setCvTemplate(null);
@@ -1660,6 +1692,13 @@ export default function CollegeStudentsPage() {
                   <button
                     type="button"
                     onClick={async () => {
+                      const ok = await confirm({
+                        title: "Regenerate College Code?",
+                        message: `Are you sure you want to regenerate your College Code (${data.collegeCode})? New students must use the new code.`,
+                        confirmText: "Yes, Regenerate",
+                        tone: "warning",
+                      });
+                      if (!ok) return;
                       const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", { method: "POST" });
                       setData((prev: any) => ({ ...prev, collegeCode: res.college.college_code }));
                       toast(`Regenerated College Code: ${res.college.college_code}`);

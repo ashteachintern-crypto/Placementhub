@@ -18,14 +18,19 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { KpiCard, Modal, StatusBadge, useToast } from "@/components/ui";
+import { KpiCard, Modal, StatusBadge, useConfirm, useToast } from "@/components/ui";
 
 export default function CollegeCompaniesPage() {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [data, setData] = useState<any>({ kpis: {}, placementRequests: [], hiringOverview: [], schedules: [] });
   const [loading, setLoading] = useState(true);
   const [detailRequest, setDetailRequest] = useState<any>(null);
+  const [rejectModalRequest, setRejectModalRequest] = useState<any>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [publishRequestModal, setPublishRequestModal] = useState<any>(null);
+  const [publishRequestAudience, setPublishRequestAudience] = useState("All Eligible Students");
+  const [actionSubmitting, setActionSubmitting] = useState(false);
   const [publishScheduleModal, setPublishScheduleModal] = useState<any>(null);
   const [publishAudience, setPublishAudience] = useState("All Eligible Students");
 
@@ -45,32 +50,103 @@ export default function CollegeCompaniesPage() {
     loadData();
   }, [loadData]);
 
-  const handleRequestAction = async (id: number, action: "Accept" | "Reject") => {
+  const openRejectPopup = (reqItem: any) => {
+    setDetailRequest(null);
+    setRejectReason("");
+    setRejectModalRequest(reqItem);
+  };
+
+  const handleRequestAction = async (id: number, action: "Accept" | "Reject", reasonOverride?: string) => {
+    setActionSubmitting(true);
     try {
       await apiFetch(`/college/placement-requests/${id}/respond`, {
         method: "POST",
-        body: JSON.stringify({ action, rejectionReason: rejectReason || undefined }),
+        body: JSON.stringify({
+          action,
+          rejectionReason: action === "Reject" ? (reasonOverride ?? rejectReason).trim() || undefined : undefined,
+        }),
       });
       toast(`Placement request ${action === "Accept" ? "accepted" : "rejected"}!`);
       setDetailRequest(null);
+      setRejectModalRequest(null);
       setRejectReason("");
-      loadData();
+      await loadData();
     } catch (err: any) {
       toast(err.message || "Action failed", "error");
+    } finally {
+      setActionSubmitting(false);
+    }
+  };
+
+  const handleAcceptWithConfirm = async (reqItem: any) => {
+    const ok = await confirm({
+      title: "Accept Placement Request?",
+      message: `Are you sure you want to accept the placement request from ${reqItem.company_name} for "${reqItem.job_title}" (${reqItem.package_ctc})? You can publish it to students right after.`,
+      confirmText: "Yes, Accept Request",
+      cancelText: "Cancel",
+      tone: "primary",
+    });
+    if (!ok) return;
+    await handleRequestAction(reqItem.id, "Accept");
+  };
+
+  const handlePublishPlacementRequest = async (reqItem: any, published: boolean) => {
+    if (!published) {
+      const ok = await confirm({
+        title: "Unpublish Placement Opportunity?",
+        message: `Are you sure you want to unpublish "${reqItem.job_title}" by ${reqItem.company_name} from students?`,
+        confirmText: "Yes, Unpublish",
+        cancelText: "Cancel",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
+    setActionSubmitting(true);
+    try {
+      await apiFetch(`/college/placement-requests/${reqItem.id}/publish`, {
+        method: "POST",
+        body: JSON.stringify({
+          published,
+          audience: publishRequestAudience,
+        }),
+      });
+      toast(
+        published
+          ? `${reqItem.company_name} (${reqItem.job_title}) published to students!`
+          : "Placement opportunity unpublished from students."
+      );
+      setPublishRequestModal(null);
+      setDetailRequest(null);
+      await loadData();
+    } catch (err: any) {
+      toast(err.message || "Failed to update publish status", "error");
+    } finally {
+      setActionSubmitting(false);
     }
   };
 
   const handlePublishSchedule = async (schedule: any, forceVal?: boolean) => {
+    const nextVal = forceVal !== undefined ? forceVal : !schedule.published_to_students;
+    if (!nextVal) {
+      const ok = await confirm({
+        title: "Unpublish Schedule?",
+        message: `Are you sure you want to unpublish "${schedule.round_title}" (${schedule.company_name}) from students?`,
+        confirmText: "Yes, Unpublish",
+        cancelText: "Cancel",
+        tone: "warning",
+      });
+      if (!ok) return;
+    }
     try {
       await apiFetch(`/college/schedules/${schedule.id}/publish`, {
         method: "POST",
         body: JSON.stringify({
-          published: forceVal !== undefined ? forceVal : !schedule.published_to_students,
+          published: nextVal,
           audience: publishAudience,
         }),
       });
       toast(
-        forceVal === false
+        nextVal === false
           ? "Schedule unpublished from students"
           : "Test & Interview schedule published to students!"
       );
@@ -162,26 +238,68 @@ export default function CollegeCompaniesPage() {
                     </td>
                     <td className="py-3 px-3">
                       <StatusBadge status={req.status} />
+                      {req.status === "Accepted" && (
+                        <div
+                          className={`text-[11px] font-semibold mt-1 ${
+                            req.published_to_students ? "text-emerald-700" : "text-[#64748B]"
+                          }`}
+                        >
+                          {req.published_to_students ? "• Published to Students" : "• Not Published Yet"}
+                        </div>
+                      )}
+                      {req.status === "Rejected" && req.rejection_reason && (
+                        <div className="text-[11px] text-[#DC2626] mt-1 max-w-[180px] truncate" title={req.rejection_reason}>
+                          {req.rejection_reason}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
                         {req.status === "Pending" ? (
                           <>
                             <button
-                              onClick={() => handleRequestAction(req.id, "Accept")}
-                              className="px-3 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1"
+                              type="button"
+                              disabled={actionSubmitting}
+                              onClick={() => handleAcceptWithConfirm(req)}
+                              className="px-3 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                             >
                               <Check className="w-3.5 h-3.5" /> Accept
                             </button>
                             <button
-                              onClick={() => handleRequestAction(req.id, "Reject")}
-                              className="px-3 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold inline-flex items-center gap-1"
+                              type="button"
+                              disabled={actionSubmitting}
+                              onClick={() => openRejectPopup(req)}
+                              className="px-3 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                             >
                               <X className="w-3.5 h-3.5" /> Reject
                             </button>
                           </>
+                        ) : req.status === "Accepted" ? (
+                          req.published_to_students ? (
+                            <button
+                              type="button"
+                              disabled={actionSubmitting}
+                              onClick={() => handlePublishPlacementRequest(req, false)}
+                              className="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                            >
+                              Unpublish
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={actionSubmitting}
+                              onClick={() => {
+                                setPublishRequestAudience(req.published_audience || "All Eligible Students");
+                                setPublishRequestModal(req);
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                            >
+                              <Upload className="w-3.5 h-3.5" /> Publish
+                            </button>
+                          )
                         ) : null}
                         <button
+                          type="button"
                           onClick={() => setDetailRequest(req)}
                           className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-slate-700 font-semibold"
                         >
@@ -329,7 +447,7 @@ export default function CollegeCompaniesPage() {
         </div>
       </div>
 
-      {/* Placement Request Details Modal (with Accept & Reject at bottom!) */}
+      {/* Placement Request Details Modal (with Accept & Reject Popup Trigger) */}
       <Modal
         open={Boolean(detailRequest)}
         onClose={() => {
@@ -341,35 +459,57 @@ export default function CollegeCompaniesPage() {
         footer={
           detailRequest && (
             <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 flex-1">
+              <div className="flex items-center gap-2">
                 <StatusBadge status={detailRequest.status} />
-                {detailRequest.status === "Pending" && (
-                  <input
-                    value={rejectReason}
-                    onChange={(e) => setRejectReason(e.target.value)}
-                    placeholder="Optional rejection reason..."
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
-                  />
-                )}
               </div>
               <div className="flex items-center gap-2">
                 {detailRequest.status === "Pending" && (
                   <>
                     <button
-                      onClick={() => handleRequestAction(detailRequest.id, "Reject")}
+                      type="button"
+                      disabled={actionSubmitting}
+                      onClick={() => openRejectPopup(detailRequest)}
                       className="px-4 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold"
                     >
                       Reject Request
                     </button>
                     <button
-                      onClick={() => handleRequestAction(detailRequest.id, "Accept")}
+                      type="button"
+                      disabled={actionSubmitting}
+                      onClick={() => handleAcceptWithConfirm(detailRequest)}
                       className="px-4 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold"
                     >
                       Accept Request
                     </button>
                   </>
                 )}
+                {detailRequest.status === "Accepted" && (
+                  detailRequest.published_to_students ? (
+                    <button
+                      type="button"
+                      disabled={actionSubmitting}
+                      onClick={() => handlePublishPlacementRequest(detailRequest, false)}
+                      className="px-4 py-2 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold"
+                    >
+                      Unpublish from Students
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={actionSubmitting}
+                      onClick={() => {
+                        setPublishRequestAudience(detailRequest.published_audience || "All Eligible Students");
+                        setPublishRequestModal(detailRequest);
+                        setDetailRequest(null);
+                      }}
+                      className="px-4 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Upload className="w-3.5 h-3.5" /> Publish to Students
+                    </button>
+                  )
+                )}
                 <button
+                  type="button"
                   onClick={() => {
                     setDetailRequest(null);
                     setRejectReason("");
@@ -385,6 +525,11 @@ export default function CollegeCompaniesPage() {
       >
         {detailRequest && (
           <div className="space-y-3 text-xs text-slate-700">
+            {detailRequest.status === "Rejected" && detailRequest.rejection_reason && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">
+                <strong>Rejection Reason:</strong> {detailRequest.rejection_reason}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-[#D8E3F0]">
               <div><strong>Package (CTC):</strong> {detailRequest.package_ctc}</div>
               <div><strong>Openings:</strong> {detailRequest.num_openings}</div>
@@ -404,6 +549,105 @@ export default function CollegeCompaniesPage() {
             </div>
             <div>
               <strong>Representative:</strong> {detailRequest.rep_name} ({detailRequest.rep_designation})
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Reject Placement Request Popup */}
+      <Modal
+        open={Boolean(rejectModalRequest)}
+        onClose={() => {
+          if (actionSubmitting) return;
+          setRejectModalRequest(null);
+          setRejectReason("");
+        }}
+        title="Reject Placement Request"
+        subtitle={
+          rejectModalRequest
+            ? `${rejectModalRequest.company_name} • ${rejectModalRequest.job_title}`
+            : ""
+        }
+        maxWidth="max-w-lg"
+        footer={
+          rejectModalRequest && (
+            <>
+              <button
+                type="button"
+                disabled={actionSubmitting}
+                onClick={() => {
+                  setRejectModalRequest(null);
+                  setRejectReason("");
+                }}
+                className="px-4 py-2 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionSubmitting}
+                onClick={() => handleRequestAction(rejectModalRequest.id, "Reject", rejectReason)}
+                className="px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                {actionSubmitting ? "Rejecting..." : "Confirm Reject"}
+              </button>
+            </>
+          )
+        }
+      >
+        {rejectModalRequest && (
+          <div className="space-y-4 text-xs text-slate-700">
+            <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-[#14233B] truncate">{rejectModalRequest.company_name}</div>
+                <div className="text-[11px] text-[#64748B] truncate">
+                  {rejectModalRequest.job_title} • CTC: {rejectModalRequest.package_ctc}
+                </div>
+              </div>
+              <StatusBadge status={rejectModalRequest.status} />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="font-semibold text-[#14233B]">Quick Reasons</div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "Package below institute policy",
+                  "Eligibility criteria mismatch",
+                  "Placement quota already filled",
+                  "Schedule conflicts with academic calendar",
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRejectReason(preset)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
+                      rejectReason === preset
+                        ? "bg-rose-50 border-rose-300 text-[#DC2626]"
+                        : "bg-white border-[#D8E3F0] text-[#64748B] hover:border-[#0756D9] hover:text-[#14233B]"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-[#14233B] mb-1.5">
+                Rejection Reason
+              </label>
+              <textarea
+                rows={3}
+                autoFocus
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Write a reason for rejecting this company placement request..."
+                className="w-full px-3 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs text-[#14233B] focus:outline-none focus:border-[#0756D9]"
+              />
+              <p className="text-[11px] text-[#64748B] mt-1">
+                This reason will be shared with the company in their notifications and Messenger thread.
+              </p>
             </div>
           </div>
         )}
@@ -451,6 +695,71 @@ export default function CollegeCompaniesPage() {
             Connected students will receive an immediate notification and see this test/interview schedule in their dashboard.
           </p>
         </div>
+      </Modal>
+
+      {/* Publish Accepted Placement Request Confirmation Popup */}
+      <Modal
+        open={Boolean(publishRequestModal)}
+        onClose={() => {
+          if (actionSubmitting) return;
+          setPublishRequestModal(null);
+        }}
+        title="Publish Placement Request to Students?"
+        subtitle={
+          publishRequestModal
+            ? `${publishRequestModal.company_name} – ${publishRequestModal.job_title} (${publishRequestModal.package_ctc})`
+            : ""
+        }
+        maxWidth="max-w-lg"
+        footer={
+          publishRequestModal && (
+            <>
+              <button
+                type="button"
+                disabled={actionSubmitting}
+                onClick={() => setPublishRequestModal(null)}
+                className="px-4 py-2 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#14233B]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionSubmitting}
+                onClick={() => handlePublishPlacementRequest(publishRequestModal, true)}
+                className="px-4 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                {actionSubmitting ? "Publishing..." : "Yes, Publish Now"}
+              </button>
+            </>
+          )
+        }
+      >
+        {publishRequestModal && (
+          <div className="space-y-3.5 text-xs text-slate-700">
+            <div className="p-3 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0]">
+              <div className="font-bold text-[#14233B]">{publishRequestModal.company_name}</div>
+              <div className="text-[#64748B] mt-0.5">
+                Role: {publishRequestModal.job_title} • CTC: {publishRequestModal.package_ctc}
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold text-[#14233B] mb-1.5">Target Student Audience</label>
+              <select
+                value={publishRequestAudience}
+                onChange={(e) => setPublishRequestAudience(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] bg-white text-xs"
+              >
+                <option>All Eligible Students</option>
+                <option>All Connected Students</option>
+                <option>Final Year Batch Students</option>
+              </select>
+            </div>
+            <p className="text-[#64748B]">
+              Are you sure you want to publish this placement opportunity? Connected students will immediately see it under Available Opportunities and be able to apply.
+            </p>
+          </div>
+        )}
       </Modal>
     </div>
   );

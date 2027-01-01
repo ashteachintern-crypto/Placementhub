@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { KpiCard, Modal, StatusBadge, useToast } from "@/components/ui";
+import { KpiCard, Modal, StatusBadge, useConfirm, useToast } from "@/components/ui";
 import { CvPreviewCard } from "@/components/cv/CvPreviewCard";
 
 const DEFAULT_DEPARTMENTS = [
@@ -36,6 +36,7 @@ const DEFAULT_DEPARTMENTS = [
 export default function StudentCollegePage() {
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const formRef = useRef<HTMLFormElement | null>(null);
   const enrollmentInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -242,6 +243,13 @@ export default function StudentCollegePage() {
   };
 
   const handleApplyJob = async (prId: number) => {
+    const ok = await confirm({
+      title: "Confirm Application?",
+      message: "Are you sure you want to apply for this placement opportunity using your profile & CV?",
+      confirmText: "Yes, Apply Now",
+      tone: "primary",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/student/jobs/${prId}/apply`, { method: "POST" });
       toast("Applied successfully!");

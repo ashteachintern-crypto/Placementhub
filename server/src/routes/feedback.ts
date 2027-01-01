@@ -133,13 +133,16 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
     if (!title) return res.status(400).json({ error: "Form title is required" });
     const audience = ["students", "companies", "both"].includes(targetAudience) ? targetAudience : "students";
 
+    const effectiveStatus = status || "Draft";
+    const publishedAtValue = effectiveStatus === "Published" ? new Date() : null;
+
     await client.query("BEGIN");
     const ins = await client.query(
       `INSERT INTO feedback_forms (
         college_id, company_id, created_by_role, target_audience, title, description, form_type,
         department_filter, target_company_name, questions, deadline, one_response_per_student,
         show_response_summary, send_notification, status, published_at
-      ) VALUES ($1,$2,'college',$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14, CASE WHEN $14 = 'Published' THEN NOW() ELSE NULL END)
+      ) VALUES ($1,$2,'college',$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15)
       RETURNING *`,
       [
         collegeId,
@@ -155,7 +158,8 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
         oneResponsePerStudent ?? true,
         showResponseSummary ?? false,
         sendNotification ?? true,
-        status || "Draft",
+        effectiveStatus,
+        publishedAtValue,
       ]
     );
     const form = ins.rows[0];
@@ -168,7 +172,10 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
         );
       }
       if (form.status === "Published" && form.send_notification) {
-        const stuUsers = await client.query(`SELECT user_id FROM students WHERE id = ANY($1::int[])`, [assignedStudentIds]);
+        const stuUsers = await client.query(
+          `SELECT user_id FROM students WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
+          [assignedStudentIds]
+        );
         for (const su of stuUsers.rows) {
           await client.query(
             `INSERT INTO notifications (user_id, title, message, category, link_url)
@@ -187,7 +194,10 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
         );
       }
       if (form.status === "Published" && form.send_notification) {
-        const compUsers = await client.query(`SELECT user_id FROM companies WHERE id = ANY($1::int[])`, [assignedCompanyIds]);
+        const compUsers = await client.query(
+          `SELECT user_id FROM companies WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
+          [assignedCompanyIds]
+        );
         for (const cu of compUsers.rows) {
           await client.query(
             `INSERT INTO notifications (user_id, title, message, category, link_url)
@@ -248,8 +258,8 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
         one_response_per_student = COALESCE($11, one_response_per_student),
         show_response_summary = COALESCE($12, show_response_summary),
         send_notification = COALESCE($13, send_notification),
-        status = COALESCE($14, status),
-        published_at = CASE WHEN $14 = 'Published' AND published_at IS NULL THEN NOW() ELSE published_at END
+        status = COALESCE($14::varchar, status),
+        published_at = CASE WHEN $14::varchar = 'Published' AND published_at IS NULL THEN NOW() ELSE published_at END
        WHERE id = $1 AND college_id = $2 RETURNING *`,
       [
         formId,

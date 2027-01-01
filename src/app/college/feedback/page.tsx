@@ -43,6 +43,7 @@ import {
   StatusBadge,
   SvgDonutChart,
   exportRowsToCsv,
+  useConfirm,
   useToast,
 } from "@/components/ui";
 
@@ -80,6 +81,7 @@ function ToggleSwitch({
 
 export default function CollegeFeedbackPage() {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [step, setStep] = useState<BuilderStep>("list");
   const [listTab, setListTab] = useState<"forms" | "direct">("forms");
   const [forms, setForms] = useState<any[]>([]);
@@ -209,6 +211,16 @@ export default function CollegeFeedbackPage() {
   const toggleFormStatus = async (f: any) => {
     setOpenMenuId(null);
     const nextStatus = f.status === "Closed" ? "Published" : "Closed";
+    const ok = await confirm({
+      title: nextStatus === "Closed" ? "Close Feedback Form?" : "Reopen Feedback Form?",
+      message:
+        nextStatus === "Closed"
+          ? `Are you sure you want to close "${f.title}" so no new responses are accepted?`
+          : `Are you sure you want to reopen "${f.title}" for responses?`,
+      confirmText: nextStatus === "Closed" ? "Yes, Close" : "Yes, Reopen",
+      tone: nextStatus === "Closed" ? "warning" : "primary",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/feedback/forms/${f.id}`, {
         method: "PUT",
@@ -237,6 +249,15 @@ export default function CollegeFeedbackPage() {
   };
 
   const saveOrPublishForm = async (status: "Draft" | "Published") => {
+    if (status === "Published") {
+      const ok = await confirm({
+        title: "Publish Feedback Form?",
+        message: `Are you sure you want to publish "${title || "this feedback form"}" to the selected ${targetAudience}?`,
+        confirmText: "Yes, Publish",
+        tone: "primary",
+      });
+      if (!ok) return;
+    }
     try {
       let sIds = selectedStudentIds;
       let cIds = selectedCompanyIds;

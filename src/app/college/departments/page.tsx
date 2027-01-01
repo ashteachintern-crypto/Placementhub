@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { Layers, Plus, Edit3, Trash2, Users, Mail, Phone } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { Modal, StatusBadge, useToast } from "@/components/ui";
+import { Modal, StatusBadge, useConfirm, useToast } from "@/components/ui";
 
 export default function CollegeDepartmentsPage() {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [departments, setDepartments] = useState<any[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -84,6 +85,13 @@ export default function CollegeDepartmentsPage() {
   };
 
   const handleDelete = async (id: number) => {
+    const ok = await confirm({
+      title: "Delete Department?",
+      message: "Are you sure you want to delete this department and sub-admin?",
+      confirmText: "Yes, Delete",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/college/departments/${id}`, { method: "DELETE" });
       toast("Department removed");

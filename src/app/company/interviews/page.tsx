@@ -35,7 +35,7 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { exportRowsToCsv, useToast } from "@/components/ui";
+import { exportRowsToCsv, useConfirm, useToast } from "@/components/ui";
 import {
   EditDriveModal,
   RoundFormModal,
@@ -122,6 +122,7 @@ const AVATAR_TONES = [
 export default function CompanyInterviewsPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -408,6 +409,13 @@ export default function CompanyInterviewsPage() {
       toast("At least one round must remain in the interview pipeline.", "info");
       return;
     }
+    const ok = await confirm({
+      title: "Delete Interview Round?",
+      message: `Are you sure you want to delete "${round.title}" and remove its round progress?`,
+      confirmText: "Yes, Delete Round",
+      tone: "danger",
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await apiFetch(`/company/interview-pipeline/rounds/${round.id}`, {
@@ -442,6 +450,17 @@ export default function CompanyInterviewsPage() {
       toast("You are on the last round. Add another round first using '+ Add Next Round'.", "info");
       setRoundModalState({ open: true, round: null });
       return;
+    }
+    if (action === "Select" || action === "Reject") {
+      const ok = await confirm({
+        title: action === "Select" ? "Confirm Final Selection?" : "Confirm Candidate Rejection?",
+        message: `Are you sure you want to mark ${studentIds.length} candidate(s) as ${
+          action === "Select" ? "Selected (Final)" : "Rejected"
+        }?`,
+        confirmText: action === "Select" ? "Yes, Select" : "Yes, Reject",
+        tone: action === "Select" ? "primary" : "danger",
+      });
+      if (!ok) return;
     }
     setBusy(true);
     try {

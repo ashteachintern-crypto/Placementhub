@@ -63,6 +63,108 @@ export function useToast() {
   return ctx;
 }
 
+/* ---------------- Global Confirmation Popup ("Are you sure?") ---------------- */
+export interface ConfirmOptions {
+  title: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  tone?: "primary" | "danger" | "warning";
+}
+
+interface PendingConfirm extends ConfirmOptions {
+  resolve: (confirmed: boolean) => void;
+}
+
+const ConfirmContext = createContext<((opts: ConfirmOptions) => Promise<boolean>) | null>(null);
+
+export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const [pending, setPending] = useState<PendingConfirm | null>(null);
+
+  const confirm = useCallback((opts: ConfirmOptions) => {
+    return new Promise<boolean>((resolve) => {
+      setPending({ ...opts, resolve });
+    });
+  }, []);
+
+  const finish = (result: boolean) => {
+    if (!pending) return;
+    pending.resolve(result);
+    setPending(null);
+  };
+
+  const tone = pending?.tone || "primary";
+  const iconCls =
+    tone === "danger"
+      ? "bg-rose-50 text-[#DC2626] border-rose-200"
+      : tone === "warning"
+      ? "bg-amber-50 text-amber-600 border-amber-200"
+      : "bg-[#DCEBFC] text-[#0756D9] border-[#BFD7F8]";
+  const confirmBtnCls =
+    tone === "danger"
+      ? "bg-[#DC2626] hover:bg-red-700 text-white"
+      : tone === "warning"
+      ? "bg-amber-600 hover:bg-amber-700 text-white"
+      : "bg-[#0756D9] hover:bg-[#0649BA] text-white";
+
+  return (
+    <ConfirmContext.Provider value={confirm}>
+      {children}
+      {pending && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-[#14233B]/45 backdrop-blur-[2px]">
+          <div className="bg-white rounded-[16px] shadow-xl border border-[#D8E3F0] w-full max-w-md overflow-hidden">
+            <div className="px-5 pt-5 pb-4 flex items-start gap-3.5">
+              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${iconCls}`}>
+                {tone === "danger" ? (
+                  <AlertCircle className="w-5 h-5" />
+                ) : tone === "warning" ? (
+                  <AlertCircle className="w-5 h-5" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[16px] font-bold text-[#082F63]">{pending.title}</h3>
+                <p className="text-[13px] text-[#64748B] mt-1 leading-relaxed">{pending.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => finish(false)}
+                className="p-1 rounded-lg text-[#64748B] hover:text-[#14233B] hover:bg-[#EAF3FF]"
+                aria-label="Close confirmation"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="px-5 py-3.5 bg-[#F8FBFF] border-t border-[#D8E3F0] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => finish(false)}
+                className="px-4 py-2 rounded-lg border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#14233B]"
+              >
+                {pending.cancelText || "Cancel"}
+              </button>
+              <button
+                type="button"
+                onClick={() => finish(true)}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${confirmBtnCls}`}
+              >
+                {pending.confirmText || "Yes, Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ConfirmContext.Provider>
+  );
+}
+
+export function useConfirm() {
+  const ctx = useContext(ConfirmContext);
+  if (!ctx) throw new Error("useConfirm must be used within ConfirmProvider");
+  return ctx;
+}
+
 /* ---------------- KPI Card ---------------- */
 export function KpiCard({
   icon,

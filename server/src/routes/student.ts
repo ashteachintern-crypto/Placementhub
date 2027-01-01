@@ -87,6 +87,9 @@ async function ensureStudentCollegeCvTemplateColumn() {
   if (!studentCvTemplateColPromise) {
     studentCvTemplateColPromise = (async () => {
       await pool.query(`ALTER TABLE colleges ADD COLUMN IF NOT EXISTS institutional_cv_template JSONB`);
+      await pool.query(`ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_to_students BOOLEAN NOT NULL DEFAULT FALSE`);
+      await pool.query(`ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_audience VARCHAR(150) DEFAULT 'All Eligible Students'`);
+      await pool.query(`ALTER TABLE placement_requests ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ`);
     })().catch((err) => {
       studentCvTemplateColPromise = null;
       throw err;
@@ -345,6 +348,7 @@ router.post("/college-request", async (req: AuthedRequest, res: Response) => {
 // GET /api/student/college-dashboard
 router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureStudentCollegeCvTemplateColumn();
     const studentId = req.user!.studentId!;
     const sRes = await pool.query(
       `SELECT s.*, col.college_name, col.college_code, col.city AS college_city, col.state AS college_state
@@ -377,7 +381,7 @@ router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
               EXISTS(SELECT 1 FROM applications a WHERE a.placement_request_id = pr.id AND a.student_id = $2) AS already_applied
        FROM placement_requests pr
        JOIN companies comp ON comp.id = pr.company_id
-       WHERE pr.college_id = $1 AND pr.status = 'Accepted'
+       WHERE pr.college_id = $1 AND pr.status = 'Accepted' AND pr.published_to_students = true
        ORDER BY pr.request_date DESC, pr.id DESC`,
       [student.college_id, studentId]
     );
@@ -426,6 +430,7 @@ router.get("/college-dashboard", async (req: AuthedRequest, res: Response) => {
 // GET /api/student/jobs
 router.get("/jobs", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureStudentCollegeCvTemplateColumn();
     const studentId = req.user!.studentId!;
     const sRes = await pool.query("SELECT * FROM students WHERE id = $1", [studentId]);
     const student = sRes.rows[0];
@@ -446,7 +451,7 @@ router.get("/jobs", async (req: AuthedRequest, res: Response) => {
        FROM placement_requests pr
        JOIN companies comp ON comp.id = pr.company_id
        LEFT JOIN applications a ON a.placement_request_id = pr.id AND a.student_id = $2
-       WHERE pr.college_id = $1 AND pr.status = 'Accepted'
+       WHERE pr.college_id = $1 AND pr.status = 'Accepted' AND pr.published_to_students = true
        ORDER BY pr.request_date DESC, pr.id DESC`,
       [student.college_id, studentId]
     );
@@ -460,10 +465,11 @@ router.get("/jobs", async (req: AuthedRequest, res: Response) => {
 // POST /api/student/jobs/:requestId/apply
 router.post("/jobs/:requestId/apply", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureStudentCollegeCvTemplateColumn();
     const studentId = req.user!.studentId!;
     const requestId = Number(req.params.requestId);
     const prRes = await pool.query(
-      "SELECT * FROM placement_requests WHERE id = $1 AND status = 'Accepted'",
+      "SELECT * FROM placement_requests WHERE id = $1 AND status = 'Accepted' AND published_to_students = true",
       [requestId]
     );
     if (prRes.rows.length === 0) return res.status(404).json({ error: "Job opportunity not found" });

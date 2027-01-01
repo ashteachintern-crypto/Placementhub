@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Building2,
   MapPin,
@@ -12,17 +12,23 @@ import {
   Mail,
   Phone,
   Calendar,
+  Camera,
+  Trash2,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { useToast } from "@/components/ui";
+import { readAndResizeImageFile } from "@/lib/image-upload";
+import { useConfirm, useToast } from "@/components/ui";
 
 export default function CompanyProfilePage() {
   const { refreshUser } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [company, setCompany] = useState<any>(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<any>({});
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     apiFetch<{ company: any }>("/company/profile")
@@ -66,6 +72,51 @@ export default function CompanyProfilePage() {
     }
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await readAndResizeImageFile(file);
+      const res = await apiFetch<{ company: any }>("/company/profile", {
+        method: "PUT",
+        body: JSON.stringify({ logoUrl: dataUrl }),
+      });
+      setCompany(res.company);
+      await refreshUser();
+      toast("Company profile photo uploaded!");
+    } catch (err: any) {
+      toast(err.message || "Failed to upload photo", "error");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handlePhotoRemove = async () => {
+    const ok = await confirm({
+      title: "Remove Company Photo?",
+      message: "Are you sure you want to remove your uploaded company profile photo?",
+      confirmText: "Yes, Remove",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setUploadingPhoto(true);
+    try {
+      const res = await apiFetch<{ company: any }>("/company/profile", {
+        method: "PUT",
+        body: JSON.stringify({ logoUrl: null }),
+      });
+      setCompany(res.company);
+      await refreshUser();
+      toast("Company profile photo removed");
+    } catch (err: any) {
+      toast(err.message || "Failed to remove photo", "error");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   if (!company) return <div className="p-8 text-sm text-slate-400">Loading company profile...</div>;
 
   return (
@@ -91,9 +142,50 @@ export default function CompanyProfilePage() {
 
       {/* Header Card */}
       <div className="ph-card p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-        <div className="w-24 h-24 rounded-[14px] bg-[#082F63] text-white flex flex-col items-center justify-center shrink-0 p-2 text-center shadow-sm">
-          <span className="text-2xl font-bold">{company.short_code || company.company_name.slice(0, 1)}</span>
-          <span className="text-[11px] text-[#DCEBFC] truncate w-full">{company.company_name.split(" ")[0]}</span>
+        <div className="flex flex-col items-start sm:items-center gap-2 shrink-0">
+          <div className="w-24 h-24 rounded-[14px] overflow-hidden border border-[#D8E3F0] bg-[#082F63] text-white flex flex-col items-center justify-center shadow-sm">
+            {company.logo_url ? (
+              <img
+                src={company.logo_url}
+                alt={company.company_name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="p-2 text-center w-full">
+                <span className="text-2xl font-bold block">{company.short_code || company.company_name.slice(0, 1)}</span>
+                <span className="text-[11px] text-[#DCEBFC] truncate block">{company.company_name.split(" ")[0]}</span>
+              </div>
+            )}
+          </div>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            className="hidden"
+          />
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={uploadingPhoto}
+              onClick={() => photoInputRef.current?.click()}
+              className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] bg-[#F8FBFF] hover:bg-[#DCEBFC]/60 text-[#0756D9] text-[11.5px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-60"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              {uploadingPhoto ? "Uploading..." : company.logo_url ? "Change Photo" : "Upload Photo"}
+            </button>
+            {company.logo_url && (
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={handlePhotoRemove}
+                title="Remove custom photo"
+                className="p-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[#DC2626] transition disabled:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
         <div className="space-y-2 flex-1">
           <h2 className="ph-section-title">{company.company_name}</h2>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Landmark,
   MapPin,
@@ -18,10 +18,13 @@ import {
   Mail,
   Phone,
   ArrowUpRight,
+  Camera,
+  Trash2,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { useToast } from "@/components/ui";
+import { readAndResizeImageFile } from "@/lib/image-upload";
+import { useConfirm, useToast } from "@/components/ui";
 
 const ACCREDITATION_OPTIONS = ["NAAC A", "NAAC A+", "NAAC A++", "NAAC B+", "NAAC B", "NBA Accredited"];
 const STATE_OPTIONS = [
@@ -41,10 +44,13 @@ const COUNTRY_OPTIONS = ["India", "United States", "United Kingdom", "Canada", "
 export default function CollegeProfilePage() {
   const { refreshUser } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [college, setCollege] = useState<any>(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<any>({});
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = async () => {
     const res = await apiFetch<{ college: any }>("/college/profile");
@@ -97,6 +103,13 @@ export default function CollegeProfilePage() {
   };
 
   const regenerateCode = async () => {
+    const ok = await confirm({
+      title: "Regenerate College Code?",
+      message: `Are you sure you want to regenerate your College Code (${college?.college_code})? New students will need the new code to join.`,
+      confirmText: "Yes, Regenerate",
+      tone: "warning",
+    });
+    if (!ok) return;
     try {
       const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", {
         method: "POST",
@@ -112,6 +125,51 @@ export default function CollegeProfilePage() {
     if (!college?.college_code) return;
     navigator.clipboard.writeText(college.college_code);
     toast(`Copied College Code: ${college.college_code}`);
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await readAndResizeImageFile(file);
+      const res = await apiFetch<{ college: any }>("/college/profile", {
+        method: "PUT",
+        body: JSON.stringify({ bannerImageUrl: dataUrl }),
+      });
+      setCollege(res.college);
+      await refreshUser();
+      toast("College profile photo uploaded!");
+    } catch (err: any) {
+      toast(err.message || "Failed to upload photo", "error");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handlePhotoRemove = async () => {
+    const ok = await confirm({
+      title: "Remove College Photo?",
+      message: "Are you sure you want to remove the uploaded college profile photo?",
+      confirmText: "Yes, Remove",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setUploadingPhoto(true);
+    try {
+      const res = await apiFetch<{ college: any }>("/college/profile", {
+        method: "PUT",
+        body: JSON.stringify({ bannerImageUrl: null }),
+      });
+      setCollege(res.college);
+      await refreshUser();
+      toast("College profile photo removed");
+    } catch (err: any) {
+      toast(err.message || "Failed to remove photo", "error");
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   if (!college) {
@@ -176,12 +234,43 @@ export default function CollegeProfilePage() {
 
       {/* Overview Hero Card matching screenshot */}
       <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 flex flex-col md:flex-row md:items-center gap-5">
-        <div className="w-full md:w-48 h-28 rounded-xl overflow-hidden border border-[#D8E3F0] bg-[#EBF3FF] shrink-0">
-          <img
-            src="/images/college-campus.jpg"
-            alt={college.college_name}
-            className="w-full h-full object-cover"
+        <div className="w-full md:w-48 shrink-0 space-y-2">
+          <div className="w-full h-28 rounded-xl overflow-hidden border border-[#D8E3F0] bg-[#EBF3FF]">
+            <img
+              src={college.banner_image_url || "/images/college-campus.jpg"}
+              alt={college.college_name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoUpload}
+            className="hidden"
           />
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={uploadingPhoto}
+              onClick={() => photoInputRef.current?.click()}
+              className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] bg-[#F8FBFF] hover:bg-[#DCEBFC]/60 text-[#0756D9] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              {uploadingPhoto ? "Uploading..." : college.banner_image_url ? "Change Photo" : "Upload Photo"}
+            </button>
+            {college.banner_image_url && (
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={handlePhotoRemove}
+                title="Remove custom photo"
+                className="p-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[#DC2626] transition disabled:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex-1 min-w-0">

@@ -4,6 +4,19 @@ import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
 
 const router = Router();
 
+let meetingHandRaiseColPromise: Promise<void> | null = null;
+async function ensureMeetingHandRaiseColumn() {
+  if (!meetingHandRaiseColPromise) {
+    meetingHandRaiseColPromise = (async () => {
+      await pool.query(`ALTER TABLE meeting_attendance ADD COLUMN IF NOT EXISTS hand_raised BOOLEAN NOT NULL DEFAULT FALSE`);
+    })().catch((err) => {
+      meetingHandRaiseColPromise = null;
+      throw err;
+    });
+  }
+  return meetingHandRaiseColPromise;
+}
+
 // GET /api/meetings
 router.get("/", requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
@@ -127,6 +140,7 @@ router.get("/", requireAuth, async (req: AuthedRequest, res: Response) => {
 // GET /api/meetings/:id
 router.get("/:id", requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureMeetingHandRaiseColumn();
     const meetingId = Number(req.params.id);
     const mRes = await pool.query("SELECT * FROM meetings WHERE id = $1", [meetingId]);
     if (mRes.rows.length === 0) {
@@ -266,39 +280,47 @@ router.post("/", requireAuth, requireRole("college", "company"), async (req: Aut
   }
 });
 
-// POST /api/meetings/:id/publish (College publishes company invitation or college meeting to students)
+// POST /api/meetings/:id/publish (College publishes or unpublishes a meeting for students)
 router.post("/:id/publish", requireAuth, requireRole("college"), async (req: AuthedRequest, res: Response) => {
   try {
     const meetingId = Number(req.params.id);
-    const { departments } = req.body as { departments?: string[] };
+    const { departments, published } = req.body as { departments?: string[]; published?: boolean };
     const { collegeId } = req.user!;
+    const nextPublished = published !== false;
 
     const depts = departments && departments.length > 0 ? departments : undefined;
     const upd = await pool.query(
-      `UPDATE meetings
-       SET published_to_students = true,
-           college_status = CASE WHEN college_status = 'Invitation' THEN 'Scheduled' ELSE 'Published' END,
-           target_departments = COALESCE($2, target_departments),
-           audience_label = COALESCE($3, audience_label)
-       WHERE id = $1 RETURNING *`,
-      [meetingId, depts || null, depts ? depts.join(", ") : null]
+      nextPublished
+        ? `UPDATE meetings
+           SET published_to_students = true,
+               college_status = CASE WHEN college_status = 'Invitation' THEN 'Scheduled' ELSE 'Published' END,
+               target_departments = COALESCE($2, target_departments),
+               audience_label = COALESCE($3, audience_label)
+           WHERE id = $1 RETURNING *`
+        : `UPDATE meetings
+           SET published_to_students = false,
+               college_status = CASE WHEN organizer_role = 'company' THEN 'Invitation' ELSE 'Scheduled' END
+           WHERE id = $1 RETURNING *`,
+      nextPublished ? [meetingId, depts || null, depts ? depts.join(", ") : null] : [meetingId]
     );
     if (upd.rows.length === 0) return res.status(404).json({ error: "Meeting not found" });
 
     const m = upd.rows[0];
-    const stuUsers = await pool.query("SELECT user_id FROM students WHERE college_id = $1", [collegeId]);
-    for (const su of stuUsers.rows) {
-      await pool.query(
-        `INSERT INTO notifications (user_id, title, message, category, link_url)
-         VALUES ($1, 'Meeting Published', $2, 'meeting', '/student/meetings')`,
-        [su.user_id, `"${m.title}" hosted by ${m.organizer_name} is now open for students.`]
-      );
+    if (nextPublished) {
+      const stuUsers = await pool.query("SELECT user_id FROM students WHERE college_id = $1", [collegeId]);
+      for (const su of stuUsers.rows) {
+        await pool.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, 'Meeting Published', $2, 'meeting', '/student/meetings')`,
+          [su.user_id, `"${m.title}" hosted by ${m.organizer_name} is now open for students.`]
+        );
+      }
     }
 
     return res.json({ meeting: m });
   } catch (err) {
     console.error("Publish meeting error:", err);
-    return res.status(500).json({ error: "Failed to publish meeting" });
+    return res.status(500).json({ error: "Failed to update meeting publish status" });
   }
 });
 
@@ -340,6 +362,7 @@ router.patch("/:id", requireAuth, requireRole("college", "company"), async (req:
 // POST /api/meetings/:id/join (Records live join & attendance)
 router.post("/:id/join", requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureMeetingHandRaiseColumn();
     const meetingId = Number(req.params.id);
     const { userId, studentId } = req.user!;
     await pool.query(
@@ -354,6 +377,27 @@ router.post("/:id/join", requireAuth, async (req: AuthedRequest, res: Response) 
   } catch (err) {
     console.error("Join meeting error:", err);
     return res.status(500).json({ error: "Failed to join meeting" });
+  }
+});
+
+// POST /api/meetings/:id/hand-raise
+router.post("/:id/hand-raise", requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureMeetingHandRaiseColumn();
+    const meetingId = Number(req.params.id);
+    const { userId, studentId } = req.user!;
+    const handRaised = Boolean(req.body?.handRaised);
+    await pool.query(
+      `INSERT INTO meeting_attendance (meeting_id, user_id, student_id, status, hand_raised, joined_at)
+       VALUES ($1, $2, $3, 'Attended', $4, NOW())
+       ON CONFLICT (meeting_id, user_id)
+       DO UPDATE SET hand_raised = $4, status = 'Attended', joined_at = COALESCE(meeting_attendance.joined_at, NOW())`,
+      [meetingId, userId, studentId || null, handRaised]
+    );
+    return res.json({ handRaised });
+  } catch (err) {
+    console.error("Hand raise error:", err);
+    return res.status(500).json({ error: "Failed to update hand raise status" });
   }
 });
 

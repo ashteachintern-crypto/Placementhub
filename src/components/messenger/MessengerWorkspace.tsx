@@ -27,12 +27,13 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth, UserRole } from "@/lib/auth-context";
-import { Modal, StatusBadge, CollegeGateCard, useToast } from "@/components/ui";
+import { Modal, StatusBadge, CollegeGateCard, useConfirm, useToast } from "@/components/ui";
 import { ActiveMessengerCall, CallOverlay } from "./CallOverlay";
 
 export function MessengerWorkspace({ role }: { role: UserRole }) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [loaded, setLoaded] = useState(false);
   const [connected, setConnected] = useState(true);
@@ -188,6 +189,16 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
 
   // Accept or Reject Placement Request directly from Messenger!
   const handlePlacementRequestDecision = async (requestId: number, action: "Accept" | "Reject") => {
+    const ok = await confirm({
+      title: action === "Accept" ? "Accept Placement Request?" : "Reject Placement Request?",
+      message:
+        action === "Accept"
+          ? "Are you sure you want to accept this company's placement request?"
+          : "Are you sure you want to reject this company's placement request?",
+      confirmText: action === "Accept" ? "Yes, Accept" : "Yes, Reject",
+      tone: action === "Accept" ? "primary" : "danger",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/messenger/requests/${requestId}/respond`, {
         method: "POST",
@@ -203,6 +214,16 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
 
   // Accept or Reject Student Join Request directly from Messenger!
   const handleStudentJoinDecision = async (joinReqId: number, action: "Accept" | "Reject") => {
+    const ok = await confirm({
+      title: action === "Accept" ? "Accept Student Join Request?" : "Reject Student Join Request?",
+      message:
+        action === "Accept"
+          ? "Are you sure you want to accept this student into your college?"
+          : "Are you sure you want to reject this student's join request?",
+      confirmText: action === "Accept" ? "Yes, Accept" : "Yes, Reject",
+      tone: action === "Accept" ? "primary" : "danger",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/college/student-requests/${joinReqId}/respond`, {
         method: "POST",
@@ -218,6 +239,25 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
 
   const updatePref = async (prefs: Record<string, any>) => {
     if (!activeId) return;
+    if (prefs.clearChat) {
+      const ok = await confirm({
+        title: "Clear Chat Messages?",
+        message: "Are you sure you want to clear all messages from your chat view?",
+        confirmText: "Yes, Clear Chat",
+        tone: "danger",
+      });
+      if (!ok) return;
+    } else if (typeof prefs.isBlocked === "boolean") {
+      const ok = await confirm({
+        title: prefs.isBlocked ? "Block Contact?" : "Unblock Contact?",
+        message: prefs.isBlocked
+          ? "Are you sure you want to block this contact in Messenger?"
+          : "Are you sure you want to unblock this contact?",
+        confirmText: prefs.isBlocked ? "Yes, Block" : "Yes, Unblock",
+        tone: prefs.isBlocked ? "danger" : "primary",
+      });
+      if (!ok) return;
+    }
     try {
       await apiFetch(`/messenger/conversations/${activeId}/preferences`, {
         method: "PATCH",

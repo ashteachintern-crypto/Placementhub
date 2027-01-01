@@ -20,10 +20,11 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { UserRole } from "@/lib/auth-context";
-import { KpiCard, Modal, PaginationBar, StatusBadge, SvgDonutChart, CollegeGateCard, useToast } from "@/components/ui";
+import { KpiCard, Modal, PaginationBar, StatusBadge, SvgDonutChart, CollegeGateCard, useConfirm, useToast } from "@/components/ui";
 
 export function MeetingsWorkspace({ role }: { role: UserRole }) {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [meetings, setMeetings] = useState<any[]>([]);
   const [counts, setCounts] = useState<any>({});
   const [settings, setSettings] = useState<any>({});
@@ -155,20 +156,59 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
 
   const handlePublish = async () => {
     if (!publishMeeting) return;
+    const ok = await confirm({
+      title: "Publish Meeting to Students?",
+      message: `Are you sure you want to publish "${publishMeeting.title}" to ${publishDepts.join(", ")} students?`,
+      confirmText: "Yes, Publish",
+      tone: "primary",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/meetings/${publishMeeting.id}/publish`, {
         method: "POST",
-        body: JSON.stringify({ departments: publishDepts }),
+        body: JSON.stringify({ departments: publishDepts, published: true }),
       });
       toast("Meeting published to selected students!");
       setPublishMeeting(null);
+      setDetailMeeting(null);
       loadData();
     } catch (err: any) {
       toast(err.message || "Failed to publish meeting", "error");
     }
   };
 
+  const handleUnpublishMeeting = async (meetingItem: any) => {
+    const ok = await confirm({
+      title: "Unpublish Meeting?",
+      message: `Are you sure you want to unpublish "${meetingItem.title}" from students?`,
+      confirmText: "Yes, Unpublish",
+      tone: "warning",
+    });
+    if (!ok) return;
+    try {
+      await apiFetch(`/meetings/${meetingItem.id}/publish`, {
+        method: "POST",
+        body: JSON.stringify({ published: false }),
+      });
+      toast("Meeting unpublished from students.");
+      setDetailMeeting(null);
+      loadData();
+    } catch (err: any) {
+      toast(err.message || "Failed to unpublish meeting", "error");
+    }
+  };
+
   const handleCancelOrComplete = async (id: number, status: "Completed" | "Cancelled") => {
+    const ok = await confirm({
+      title: status === "Cancelled" ? "Cancel Meeting?" : "Mark Meeting Completed?",
+      message:
+        status === "Cancelled"
+          ? "Are you sure you want to cancel this meeting for all participants?"
+          : "Are you sure you want to mark this meeting as Completed?",
+      confirmText: status === "Cancelled" ? "Yes, Cancel Meeting" : "Yes, Mark Completed",
+      tone: status === "Cancelled" ? "danger" : "primary",
+    });
+    if (!ok) return;
     try {
       await apiFetch(`/meetings/${id}`, {
         method: "PATCH",
@@ -461,19 +501,39 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                       </td>
                       <td className="py-3.5 px-3">
                         <StatusBadge status={st} />
+                        {role === "college" && st !== "Completed" && st !== "Cancelled" && (
+                          <div
+                            className={`text-[11px] font-semibold mt-1 ${
+                              m.published_to_students ? "text-emerald-700" : "text-[#64748B]"
+                            }`}
+                          >
+                            {m.published_to_students ? "• Published to Students" : "• Not Published"}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {role === "college" && st === "Invitation" && (
-                            <button
-                              onClick={() => {
-                                setPublishMeeting(m);
-                                setPublishDepts(m.target_departments || ["All Departments"]);
-                              }}
-                              className="px-3 py-1.5 rounded-[8px] bg-[#0756D9] hover:bg-[#0649BA] text-white text-[13px] font-semibold"
-                            >
-                              View &amp; Publish
-                            </button>
+                        <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
+                          {role === "college" && st !== "Completed" && st !== "Cancelled" && (
+                            m.published_to_students ? (
+                              <button
+                                type="button"
+                                onClick={() => handleUnpublishMeeting(m)}
+                                className="px-3 py-1.5 rounded-[8px] border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[13px] font-semibold inline-flex items-center gap-1"
+                              >
+                                Unpublish
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPublishMeeting(m);
+                                  setPublishDepts(m.target_departments || ["All Departments"]);
+                                }}
+                                className="px-3 py-1.5 rounded-[8px] bg-[#0756D9] hover:bg-[#0649BA] text-white text-[13px] font-semibold inline-flex items-center gap-1"
+                              >
+                                <Upload className="w-3.5 h-3.5" /> Publish
+                              </button>
+                            )
                           )}
                           {((role === "college" && (st === "Scheduled" || st === "Published")) ||
                             (role === "company" && st === "Upcoming") ||
@@ -485,22 +545,13 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
                               <Video className="w-3.5 h-3.5" /> Join
                             </Link>
                           )}
-                          {role === "college" && m.organizer_role === "college" && st === "Scheduled" && (
-                            <button
-                              onClick={() => setDetailMeeting(m)}
-                              className="px-3 py-1.5 rounded-[8px] border border-[#0756D9] bg-white hover:bg-[#DCEBFC]/40 text-[#0756D9] text-[13px] font-semibold"
-                            >
-                              Manage
-                            </button>
-                          )}
-                          {(st === "Completed" || st === "Cancelled" || st === "Attended" || st === "Missed" || (role === "college" && st === "Published")) && (
-                            <button
-                              onClick={() => setDetailMeeting(m)}
-                              className="px-3 py-1.5 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF] text-[#14233B] text-[13px] font-semibold inline-flex items-center gap-1"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> View Details
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => setDetailMeeting(m)}
+                            className="px-3 py-1.5 rounded-[8px] border border-[#D8E3F0] bg-white hover:bg-[#EAF3FF] text-[#14233B] text-[13px] font-semibold inline-flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> View Details
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -920,6 +971,31 @@ export function MeetingsWorkspace({ role }: { role: UserRole }) {
         footer={
           detailMeeting && (
             <>
+              {role === "college" &&
+                statusForRole(detailMeeting) !== "Completed" &&
+                statusForRole(detailMeeting) !== "Cancelled" &&
+                (detailMeeting.published_to_students ? (
+                  <button
+                    type="button"
+                    onClick={() => handleUnpublishMeeting(detailMeeting)}
+                    className="px-3.5 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100"
+                  >
+                    Unpublish
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const mItem = detailMeeting;
+                      setDetailMeeting(null);
+                      setPublishMeeting(mItem);
+                      setPublishDepts(mItem.target_departments || ["All Departments"]);
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#0756D9] text-white text-xs font-semibold hover:bg-[#0649BA] inline-flex items-center gap-1"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> Publish
+                  </button>
+                ))}
               {role !== "student" && statusForRole(detailMeeting) !== "Completed" && statusForRole(detailMeeting) !== "Cancelled" && (
                 <>
                   <button

@@ -27,7 +27,7 @@ import {
   Mail,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { PaginationBar, useToast } from "@/components/ui";
+import { PaginationBar, useConfirm, useToast } from "@/components/ui";
 import {
   CandidateReviewView,
   DecisionStatusBadge,
@@ -42,6 +42,7 @@ import {
 export default function CompanyTalentPoolPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const confirm = useConfirm();
 
   const [candidates, setCandidates] = useState<any[]>([]);
   const [kpis, setKpis] = useState<any>({});
@@ -257,6 +258,20 @@ export default function CompanyTalentPoolPage() {
     if (ids.length === 0) {
       toast("Select at least one candidate first.", "info");
       return;
+    }
+    if (!extra && !editDecisionCandidate && (status === "Rejected" || status === "Selected" || status === "Applied")) {
+      const ok = await confirm({
+        title:
+          status === "Selected"
+            ? "Mark Candidate Selected?"
+            : status === "Rejected"
+            ? "Reject Candidate?"
+            : "Revert Candidate Decision?",
+        message: `Are you sure you want to change ${ids.length} candidate(s) status to "${status}"?`,
+        confirmText: status === "Rejected" ? "Yes, Reject" : "Yes, Confirm",
+        tone: status === "Rejected" ? "danger" : status === "Applied" ? "warning" : "primary",
+      });
+      if (!ok) return;
     }
     setActionBusy(true);
     try {

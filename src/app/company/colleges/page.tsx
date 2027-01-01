@@ -899,7 +899,12 @@ export default function CompanyCollegesPage() {
                   <td className="py-2.5 px-3">{r.job_title}</td>
                   <td className="py-2.5 px-3">{r.package_ctc}</td>
                   <td className="py-2.5 px-3">{new Date(r.request_date).toLocaleDateString("en-GB")}</td>
-                  <td className="py-2.5 px-3"><StatusBadge status={r.status} /></td>
+                  <td className="py-2.5 px-3">
+                    <StatusBadge status={r.status} />
+                    {r.status === "Rejected" && r.rejection_reason && (
+                      <div className="text-[11px] text-[#DC2626] mt-1">{r.rejection_reason}</div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

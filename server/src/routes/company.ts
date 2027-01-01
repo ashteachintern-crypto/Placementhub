@@ -91,9 +91,23 @@ async function ensureTalentDecisionSchema() {
   return talentSchemaPromise;
 }
 
+let companyLogoColPromise: Promise<void> | null = null;
+async function ensureCompanyLogoColumn() {
+  if (!companyLogoColPromise) {
+    companyLogoColPromise = (async () => {
+      await pool.query(`ALTER TABLE companies ADD COLUMN IF NOT EXISTS logo_url TEXT`);
+    })().catch((err) => {
+      companyLogoColPromise = null;
+      throw err;
+    });
+  }
+  return companyLogoColPromise;
+}
+
 // GET /api/company/profile
 router.get("/profile", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureCompanyLogoColumn();
     const q = await pool.query("SELECT * FROM companies WHERE id = $1", [req.user!.companyId]);
     return res.json({ company: q.rows[0] || null });
   } catch (err) {
@@ -105,6 +119,7 @@ router.get("/profile", async (req: AuthedRequest, res: Response) => {
 // PUT /api/company/profile
 router.put("/profile", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureCompanyLogoColumn();
     const {
       companyName,
       businessType,
@@ -120,7 +135,13 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
       repDesignation,
       repMobile,
       repEmail,
+      logoUrl,
     } = req.body;
+
+    if (typeof logoUrl === "string" && logoUrl.length > 2_000_000) {
+      return res.status(400).json({ error: "Profile photo is too large (max ~1.5 MB encoded)." });
+    }
+    const hasLogoUpdate = logoUrl !== undefined;
 
     const upd = await pool.query(
       `UPDATE companies SET
@@ -137,7 +158,8 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
         rep_name = COALESCE($12, rep_name),
         rep_designation = COALESCE($13, rep_designation),
         rep_mobile = COALESCE($14, rep_mobile),
-        rep_email = COALESCE($15, rep_email)
+        rep_email = COALESCE($15, rep_email),
+        logo_url = CASE WHEN $16::boolean THEN $17 ELSE logo_url END
        WHERE id = $1 RETURNING *`,
       [
         req.user!.companyId,
@@ -155,6 +177,8 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
         repDesignation,
         repMobile,
         repEmail,
+        hasLogoUpdate,
+        hasLogoUpdate ? logoUrl || null : null,
       ]
     );
     return res.json({ company: upd.rows[0] });
