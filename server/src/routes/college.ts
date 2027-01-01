@@ -1,10 +1,24 @@
 import { Router, Response } from "express";
 import crypto from "crypto";
+import { metric } from "@vercel/functions";
 import { pool } from "../db/pool";
 import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
 
 const router = Router();
 router.use(requireAuth, requireRole("college"));
+
+let cvTemplateColPromise: Promise<void> | null = null;
+async function ensureCollegeCvTemplateColumn() {
+  if (!cvTemplateColPromise) {
+    cvTemplateColPromise = (async () => {
+      await pool.query(`ALTER TABLE colleges ADD COLUMN IF NOT EXISTS institutional_cv_template JSONB`);
+    })().catch((err) => {
+      cvTemplateColPromise = null;
+      throw err;
+    });
+  }
+  return cvTemplateColPromise;
+}
 
 // GET /api/college/profile
 router.get("/profile", async (req: AuthedRequest, res: Response) => {
@@ -212,6 +226,7 @@ router.delete("/departments/:id", async (req: AuthedRequest, res: Response) => {
 // GET /api/college/students
 router.get("/students", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureCollegeCvTemplateColumn();
     const collegeId = req.user!.collegeId!;
     const studentsRes = await pool.query(
       `SELECT s.*,
@@ -261,7 +276,7 @@ router.get("/students", async (req: AuthedRequest, res: Response) => {
     );
 
     const colRes = await pool.query(
-      "SELECT college_code, required_student_fields, institutional_cv_sections FROM colleges WHERE id = $1",
+      "SELECT college_code, required_student_fields, institutional_cv_sections, institutional_cv_template FROM colleges WHERE id = $1",
       [collegeId]
     );
 
@@ -282,6 +297,7 @@ router.get("/students", async (req: AuthedRequest, res: Response) => {
       collegeCode: colRes.rows[0]?.college_code || "",
       requiredStudentFields: colRes.rows[0]?.required_student_fields || [],
       institutionalCvSections: colRes.rows[0]?.institutional_cv_sections || [],
+      institutionalCvTemplate: colRes.rows[0]?.institutional_cv_template || null,
     });
   } catch (err) {
     console.error("College students error:", err);
@@ -494,21 +510,53 @@ router.post("/student-requests/:id/respond", async (req: AuthedRequest, res: Res
   }
 });
 
-// PUT /api/college/cv-config (Save Required Student Details & Institutional CV Sections)
+// PUT /api/college/cv-config (Save Required Student Details, Institutional CV Sections & Uploaded Resume Format)
 router.put("/cv-config", async (req: AuthedRequest, res: Response) => {
   try {
-    const { requiredStudentFields, institutionalCvSections } = req.body;
+    await ensureCollegeCvTemplateColumn();
+    const { requiredStudentFields, institutionalCvSections, institutionalCvTemplate } = req.body;
+
+    if (institutionalCvTemplate && typeof institutionalCvTemplate === "object") {
+      const dataUrlLen = String(institutionalCvTemplate.dataUrl || "").length;
+      if (dataUrlLen > 6_000_000) {
+        return res.status(400).json({ error: "Uploaded resume format is too large (max 3 MB file)." });
+      }
+    }
+
+    const hasTemplateField = institutionalCvTemplate !== undefined;
+    const templateJson = hasTemplateField
+      ? institutionalCvTemplate
+        ? JSON.stringify(institutionalCvTemplate)
+        : null
+      : undefined;
+
     const upd = await pool.query(
-      `UPDATE colleges SET
-        required_student_fields = COALESCE($2::jsonb, required_student_fields),
-        institutional_cv_sections = COALESCE($3::jsonb, institutional_cv_sections)
-       WHERE id = $1 RETURNING required_student_fields, institutional_cv_sections`,
-      [
-        req.user!.collegeId,
-        requiredStudentFields ? JSON.stringify(requiredStudentFields) : null,
-        institutionalCvSections ? JSON.stringify(institutionalCvSections) : null,
-      ]
+      hasTemplateField
+        ? `UPDATE colleges SET
+            required_student_fields = COALESCE($2::jsonb, required_student_fields),
+            institutional_cv_sections = COALESCE($3::jsonb, institutional_cv_sections),
+            institutional_cv_template = $4::jsonb
+           WHERE id = $1 RETURNING required_student_fields, institutional_cv_sections, institutional_cv_template`
+        : `UPDATE colleges SET
+            required_student_fields = COALESCE($2::jsonb, required_student_fields),
+            institutional_cv_sections = COALESCE($3::jsonb, institutional_cv_sections)
+           WHERE id = $1 RETURNING required_student_fields, institutional_cv_sections, institutional_cv_template`,
+      hasTemplateField
+        ? [
+            req.user!.collegeId,
+            requiredStudentFields ? JSON.stringify(requiredStudentFields) : null,
+            institutionalCvSections ? JSON.stringify(institutionalCvSections) : null,
+            templateJson ?? null,
+          ]
+        : [
+            req.user!.collegeId,
+            requiredStudentFields ? JSON.stringify(requiredStudentFields) : null,
+            institutionalCvSections ? JSON.stringify(institutionalCvSections) : null,
+          ]
     );
+    metric("college.cv_config_saved", 1, {
+      has_template: upd.rows[0]?.institutional_cv_template ? "true" : "false",
+    });
     return res.json(upd.rows[0]);
   } catch (err) {
     console.error("CV config error:", err);

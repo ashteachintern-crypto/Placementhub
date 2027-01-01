@@ -47,6 +47,9 @@ export default function StudentCvPage() {
     additionalInfo: "",
   });
   const [sectionsConfig, setSectionsConfig] = useState<any[]>([]);
+  const [collegeTemplate, setCollegeTemplate] = useState<any>(null);
+  const [collegeName, setCollegeName] = useState("");
+  const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
   const [completion, setCompletion] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [skillInput, setSkillInput] = useState("");
@@ -58,6 +61,8 @@ export default function StudentCvPage() {
         if (res.cvData) setCvData({ ...cvData, ...res.cvData });
         setCompletion(res.cvCompletion ?? 0);
         setSectionsConfig(res.institutionalCvSections || []);
+        setCollegeTemplate(res.institutionalCvTemplate || null);
+        setCollegeName(res.student?.college_name || "");
       })
       .catch((e) => toast(e.message || "Failed to load CV", "error"));
   }, []);
@@ -124,6 +129,41 @@ export default function StudentCvPage() {
           </div>
         </div>
       </div>
+
+      {/* Optional College Resume Format Template Banner */}
+      {collegeTemplate?.dataUrl && (
+        <div className="no-print ph-card p-3.5 sm:p-4 bg-[#EDF4FD]/75 border-[#BFD7F8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-[10px] bg-[#0756D9] text-white flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-bold text-[#14233B] truncate">
+                College Resume Format ({collegeName || "Your Institute"})
+              </div>
+              <div className="text-xs text-[#64748B] truncate">
+                Uploaded format: <span className="font-medium text-[#14233B]">{collegeTemplate.fileName}</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTemplatePreviewOpen(true)}
+              className="ph-btn-secondary px-3 py-1.5 text-xs"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> View Format
+            </button>
+            <a
+              href={collegeTemplate.dataUrl}
+              download={collegeTemplate.fileName}
+              className="ph-btn-primary px-3 py-1.5 text-xs"
+            >
+              <Download className="w-3.5 h-3.5" /> Download Format
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Icon-Card Section Strip matching Reference Screenshot 1 */}
       <div className="no-print lg:hidden flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -547,6 +587,46 @@ export default function StudentCvPage() {
 
       <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} title="Institutional CV Preview" maxWidth="max-w-3xl">
         <CvPreviewCard cvData={cvData} sections={sectionsConfig} />
+      </Modal>
+
+      <Modal
+        open={templatePreviewOpen}
+        onClose={() => setTemplatePreviewOpen(false)}
+        title={`College Resume Format – ${collegeTemplate?.fileName || "Template"}`}
+        maxWidth="max-w-3xl"
+      >
+        {collegeTemplate?.dataUrl && (
+          <div className="space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0]">
+              <span className="font-semibold text-[#14233B]">{collegeName} • {collegeTemplate.fileName}</span>
+              <a
+                href={collegeTemplate.dataUrl}
+                download={collegeTemplate.fileName}
+                className="ph-btn-primary px-3.5 py-1.5 text-xs"
+              >
+                <Download className="w-3.5 h-3.5" /> Download
+              </a>
+            </div>
+            {String(collegeTemplate.mimeType || "").includes("pdf") ||
+            String(collegeTemplate.fileName || "").toLowerCase().endsWith(".pdf") ? (
+              <iframe
+                src={collegeTemplate.dataUrl}
+                title={collegeTemplate.fileName}
+                className="w-full h-[65vh] rounded-xl border border-[#D8E3F0] bg-white"
+              />
+            ) : String(collegeTemplate.mimeType || "").startsWith("image/") ? (
+              <img
+                src={collegeTemplate.dataUrl}
+                alt={collegeTemplate.fileName}
+                className="max-h-[65vh] w-full object-contain rounded-xl border border-[#D8E3F0] bg-white"
+              />
+            ) : (
+              <div className="p-8 rounded-xl border border-[#D8E3F0] text-center text-[#64748B]">
+                Click <strong>Download</strong> above to view this resume format in Microsoft Word / Docs.
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

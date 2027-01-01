@@ -58,10 +58,13 @@ CREATE TABLE IF NOT EXISTS colleges (
     {"id":"s8","key":"extracurricular","title":"Extracurricular Activities","enabled":false},
     {"id":"s9","key":"references","title":"References","enabled":false}
   ]'::jsonb,
+  institutional_cv_template JSONB,
   meeting_settings JSONB NOT NULL DEFAULT '{"allowRecording":true,"autoPublishNotifications":true,"defaultDurationMinutes":60,"requireApprovalToPublish":true}'::jsonb,
   notification_settings JSONB NOT NULL DEFAULT '{"emailAlerts":true,"messengerAlerts":true,"meetingReminders":true}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE colleges ADD COLUMN IF NOT EXISTS institutional_cv_template JSONB;
 
 CREATE TABLE IF NOT EXISTS departments (
   id SERIAL PRIMARY KEY,

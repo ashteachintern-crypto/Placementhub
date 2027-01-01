@@ -97,7 +97,7 @@ export default function CollegeDepartmentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="ph-breadcrumb">College Panel / Department Management</div>
+          <div className="ph-breadcrumb">College Panel / Sub Admin</div>
           <div className="flex items-center gap-2.5 mt-1">
             <Layers className="w-6 h-6 text-[#0756D9]" />
             <h1 className="ph-page-title">Departments &amp; Sub Admins</h1>

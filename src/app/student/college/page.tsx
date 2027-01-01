@@ -49,7 +49,6 @@ export default function StudentCollegePage() {
   const [departmentCode, setDepartmentCode] = useState("");
   const [courseName, setCourseName] = useState("");
   const [admissionYear, setAdmissionYear] = useState("");
-  const [semester, setSemester] = useState("");
   const [collegeQuery, setCollegeQuery] = useState("");
   const [lookupColleges, setLookupColleges] = useState<any[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -75,8 +74,8 @@ export default function StudentCollegePage() {
         setStudentName((prev) => prev || jr.student_name || "");
         setEnrollmentNo((prev) => prev || jr.enrollment_no || "");
         setDepartmentCode((prev) => prev || jr.department_code || "");
+        setCourseName((prev) => prev || jr.course_name || "");
         setAdmissionYear((prev) => prev || (jr.admission_year ? String(jr.admission_year) : ""));
-        setSemester((prev) => prev || jr.semester || "");
         setCollegeQuery((prev) => prev || `${jr.college_name} (${jr.college_code})`);
         if (jr.custom_details && typeof jr.custom_details === "object") {
           setCustomDetails((prev) => (Object.keys(prev).length > 0 ? prev : jr.custom_details));
@@ -112,16 +111,56 @@ export default function StudentCollegePage() {
     return () => clearTimeout(t);
   }, [collegeQuery]);
 
-  const departmentOptions = useMemo(() => {
-    if (selectedCollege?.departments && selectedCollege.departments.length > 0) {
-      return selectedCollege.departments.map((d: any) => ({
-        code: d.code,
-        name: `${d.name} (${d.code})`,
-        degree: d.degree_program,
-      }));
-    }
-    return DEFAULT_DEPARTMENTS.map((d) => ({ ...d, degree: "B.Tech" }));
+  const deptConfigField = useMemo(() => {
+    const fields: any[] = selectedCollege?.required_student_fields || [];
+    return fields.find(
+      (f) => String(f.label || f.fieldName || f.name || "").trim().toLowerCase() === "department"
+    );
   }, [selectedCollege]);
+
+  const courseConfigField = useMemo(() => {
+    const fields: any[] = selectedCollege?.required_student_fields || [];
+    return fields.find(
+      (f) => String(f.label || f.fieldName || f.name || "").trim().toLowerCase() === "course"
+    );
+  }, [selectedCollege]);
+
+  const departmentOptions = useMemo(() => {
+    const configuredSubFields: any[] = Array.isArray(deptConfigField?.subFields)
+      ? deptConfigField.subFields
+      : [];
+    const fromTable = Array.isArray(selectedCollege?.departments)
+      ? selectedCollege.departments.map((d: any) => ({
+          code: d.code,
+          name: `${d.name} (${d.code})`,
+          degree: d.degree_program,
+          subFields: [] as any[],
+        }))
+      : [];
+
+    if (configuredSubFields.length > 0) {
+      const subOpts = configuredSubFields.map((sf: any) => ({
+        code: sf.name,
+        name: sf.name,
+        degree: sf.name,
+        subFields: Array.isArray(sf.subFields) ? sf.subFields : [],
+      }));
+      const seen = new Set(subOpts.map((o) => o.code.toLowerCase()));
+      const merged = [
+        ...subOpts,
+        ...fromTable.filter((d: any) => !seen.has(String(d.code || "").toLowerCase())),
+      ];
+      return merged;
+    }
+
+    if (fromTable.length > 0) return fromTable;
+    return DEFAULT_DEPARTMENTS.map((d) => ({ ...d, degree: "B.Tech", subFields: [] as any[] }));
+  }, [deptConfigField, selectedCollege]);
+
+  const activeDepartmentSubFields = useMemo(() => {
+    const found = departmentOptions.find((d: any) => d.code === departmentCode);
+    return Array.isArray(found?.subFields) ? found.subFields : [];
+  }, [departmentOptions, departmentCode]);
 
   const extraRequiredFields = useMemo(() => {
     const fields: any[] = selectedCollege?.required_student_fields || [];
@@ -171,13 +210,12 @@ export default function StudentCollegePage() {
 
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!departmentCode || !admissionYear || !semester) {
-      toast("Please select Department, Admission Year, and Semester", "error");
+    if (!departmentCode || !courseName.trim() || !admissionYear) {
+      toast("Please fill Department, Course, and Admission Year", "error");
       return;
     }
     setSubmitting(true);
     try {
-      const matchedDept = departmentOptions.find((d: any) => d.code === departmentCode);
       const res = await apiFetch<{ joinRequest: any; matchedCollege: any }>("/student/college-request", {
         method: "POST",
         body: JSON.stringify({
@@ -186,9 +224,8 @@ export default function StudentCollegePage() {
           studentName,
           enrollmentNo,
           departmentCode,
-          courseName: matchedDept?.degree ? `${matchedDept.degree} (${Number(admissionYear) + 4})` : courseName,
+          courseName: courseName.trim(),
           admissionYear: Number(admissionYear),
-          semester,
           customDetails,
           includeBuiltCv,
           cvFileName: uploadedCvName || undefined,
@@ -308,20 +345,28 @@ export default function StudentCollegePage() {
 
             <div>
               <label className="block font-semibold text-slate-800 mb-1.5">
-                Department / Course <span className="text-rose-500">*</span>
+                Department <span className="text-rose-500">*</span>
               </label>
               <select
                 required
                 value={departmentCode}
                 onChange={(e) => {
                   const val = e.target.value;
+                  const oldPrefix = departmentCode ? `${departmentCode} - ` : "";
                   setDepartmentCode(val);
-                  const found = departmentOptions.find((d: any) => d.code === val);
-                  if (found?.degree) setCourseName(`${found.degree} (2026)`);
+                  if (oldPrefix) {
+                    setCustomDetails((prev) => {
+                      const next = { ...prev };
+                      for (const k of Object.keys(next)) {
+                        if (k.startsWith(oldPrefix)) delete next[k];
+                      }
+                      return next;
+                    });
+                  }
                 }}
                 className="ph-input bg-white"
               >
-                <option value="">Select department / course</option>
+                <option value="">Select department</option>
                 {departmentOptions.map((d: any) => (
                   <option key={d.code} value={d.code}>
                     {d.name}
@@ -329,6 +374,133 @@ export default function StudentCollegePage() {
                 ))}
               </select>
             </div>
+
+            {activeDepartmentSubFields.map((sub: any) => {
+              const subKey = String(sub.name || "").trim();
+              if (!subKey) return null;
+              const detailKey = `${departmentCode} - ${subKey}`;
+              const opts: any[] = Array.isArray(sub.subFields) ? sub.subFields : [];
+              return (
+                <div key={`dept-sub-${sub.id || subKey}`}>
+                  <label className="block font-semibold text-slate-800 mb-1.5">
+                    {departmentCode} – {subKey}{" "}
+                    {deptConfigField?.required !== false && <span className="text-rose-500">*</span>}
+                  </label>
+                  {opts.length > 0 ? (
+                    <select
+                      required={deptConfigField?.required !== false}
+                      value={customDetails[detailKey] || ""}
+                      onChange={(e) =>
+                        setCustomDetails((prev) => ({ ...prev, [detailKey]: e.target.value }))
+                      }
+                      className="ph-input bg-white"
+                    >
+                      <option value="">Select {subKey.toLowerCase()}</option>
+                      {opts.map((o: any) => (
+                        <option key={o.id || o.name} value={o.name}>
+                          {o.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      required={deptConfigField?.required !== false}
+                      value={customDetails[detailKey] || ""}
+                      onChange={(e) =>
+                        setCustomDetails((prev) => ({ ...prev, [detailKey]: e.target.value }))
+                      }
+                      placeholder={`Enter ${subKey.toLowerCase()}`}
+                      className="ph-input"
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {(() => {
+              const courseSubList: any[] = Array.isArray(courseConfigField?.subFields)
+                ? courseConfigField.subFields
+                : [];
+              const selectedCourseSub = courseSubList.find((sf: any) => sf.name === courseName);
+              const nestedCourseChildren: any[] = Array.isArray(selectedCourseSub?.subFields)
+                ? selectedCourseSub.subFields
+                : [];
+              return (
+                <>
+                  <div>
+                    <label className="block font-semibold text-slate-800 mb-1.5">
+                      Course <span className="text-rose-500">*</span>
+                    </label>
+                    {courseSubList.length > 0 ? (
+                      <select
+                        required
+                        value={courseName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCourseName(val);
+                          setCustomDetails((prev) => ({ ...prev, Course: val }));
+                        }}
+                        className="ph-input bg-white"
+                      >
+                        <option value="">Select course</option>
+                        {courseSubList.map((sf: any) => (
+                          <option key={sf.id || sf.name} value={sf.name}>
+                            {sf.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        required
+                        value={courseName}
+                        onChange={(e) => setCourseName(e.target.value)}
+                        placeholder="Enter your course (e.g., B.Tech, MBA)"
+                        className="ph-input"
+                      />
+                    )}
+                  </div>
+                  {nestedCourseChildren.map((child: any) => {
+                    const childKey = `Course - ${child.name}`;
+                    const opts: any[] = Array.isArray(child.subFields) ? child.subFields : [];
+                    return (
+                      <div key={`course-sub-${child.id || child.name}`}>
+                        <label className="block font-semibold text-slate-800 mb-1.5">
+                          {selectedCourseSub.name} – {child.name}{" "}
+                          {courseConfigField?.required && <span className="text-rose-500">*</span>}
+                        </label>
+                        {opts.length > 0 ? (
+                          <select
+                            required={Boolean(courseConfigField?.required)}
+                            value={customDetails[childKey] || ""}
+                            onChange={(e) =>
+                              setCustomDetails((prev) => ({ ...prev, [childKey]: e.target.value }))
+                            }
+                            className="ph-input bg-white"
+                          >
+                            <option value="">Select {child.name.toLowerCase()}</option>
+                            {opts.map((o: any) => (
+                              <option key={o.id || o.name} value={o.name}>
+                                {o.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            required={Boolean(courseConfigField?.required)}
+                            value={customDetails[childKey] || ""}
+                            onChange={(e) =>
+                              setCustomDetails((prev) => ({ ...prev, [childKey]: e.target.value }))
+                            }
+                            placeholder={`Enter ${child.name.toLowerCase()}`}
+                            className="ph-input"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              );
+            })()}
 
             <div>
               <label className="block font-semibold text-slate-800 mb-1.5">
@@ -346,28 +518,6 @@ export default function StudentCollegePage() {
                 <option value="2024">2024</option>
                 <option value="2025">2025</option>
                 <option value="2026">2026</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-800 mb-1.5">
-                Semester <span className="text-rose-500">*</span>
-              </label>
-              <select
-                required
-                value={semester}
-                onChange={(e) => setSemester(e.target.value)}
-                className="ph-input bg-white"
-              >
-                <option value="">Select semester</option>
-                <option value="1st Semester">1st Semester</option>
-                <option value="2nd Semester">2nd Semester</option>
-                <option value="3rd Semester">3rd Semester</option>
-                <option value="4th Semester">4th Semester</option>
-                <option value="5th Semester">5th Semester</option>
-                <option value="6th Semester">6th Semester</option>
-                <option value="7th Semester">7th Semester</option>
-                <option value="8th Semester">8th Semester</option>
               </select>
             </div>
 
@@ -433,21 +583,91 @@ export default function StudentCollegePage() {
             {/* Extra college-specific required fields if configured by that college */}
             {extraRequiredFields.map((field: any) => {
               const fieldKey = field.id || field.key || field.displayLabel;
+              const subList: any[] = Array.isArray(field.subFields) ? field.subFields : [];
+              const selectedSubVal = customDetails[field.displayLabel] ?? customDetails[fieldKey] ?? "";
+              const matchedSub = subList.find((sf: any) => sf.name === selectedSubVal);
+              const nestedChildren: any[] = Array.isArray(matchedSub?.subFields)
+                ? matchedSub.subFields
+                : [];
               return (
-                <div key={fieldKey}>
-                  <label className="block font-semibold text-slate-800 mb-1.5">
-                    {field.displayLabel} {field.required && <span className="text-rose-500">*</span>}
-                  </label>
-                  <input
-                    required={Boolean(field.required)}
-                    value={customDetails[fieldKey] || ""}
-                    onChange={(e) =>
-                      setCustomDetails((prev) => ({ ...prev, [fieldKey]: e.target.value }))
-                    }
-                    placeholder={`Enter ${field.displayLabel.toLowerCase()}`}
-                    className="ph-input"
-                  />
-                </div>
+                <React.Fragment key={fieldKey}>
+                  <div>
+                    <label className="block font-semibold text-slate-800 mb-1.5">
+                      {field.displayLabel} {field.required && <span className="text-rose-500">*</span>}
+                    </label>
+                    {subList.length > 0 ? (
+                      <select
+                        required={Boolean(field.required)}
+                        value={selectedSubVal}
+                        onChange={(e) =>
+                          setCustomDetails((prev) => ({
+                            ...prev,
+                            [field.displayLabel]: e.target.value,
+                          }))
+                        }
+                        className="ph-input bg-white"
+                      >
+                        <option value="">Select {field.displayLabel.toLowerCase()}</option>
+                        {subList.map((sf: any) => (
+                          <option key={sf.id || sf.name} value={sf.name}>
+                            {sf.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        required={Boolean(field.required)}
+                        type={field.fieldType === "Number" || field.fieldType === "Year" ? "number" : "text"}
+                        value={customDetails[fieldKey] || ""}
+                        onChange={(e) =>
+                          setCustomDetails((prev) => ({ ...prev, [fieldKey]: e.target.value }))
+                        }
+                        placeholder={`Enter ${field.displayLabel.toLowerCase()}`}
+                        className="ph-input"
+                      />
+                    )}
+                  </div>
+
+                  {nestedChildren.map((child: any) => {
+                    const childKey = `${field.displayLabel} - ${child.name}`;
+                    const opts: any[] = Array.isArray(child.subFields) ? child.subFields : [];
+                    return (
+                      <div key={`${fieldKey}-${child.id || child.name}`}>
+                        <label className="block font-semibold text-slate-800 mb-1.5">
+                          {matchedSub.name} – {child.name}{" "}
+                          {field.required && <span className="text-rose-500">*</span>}
+                        </label>
+                        {opts.length > 0 ? (
+                          <select
+                            required={Boolean(field.required)}
+                            value={customDetails[childKey] || ""}
+                            onChange={(e) =>
+                              setCustomDetails((prev) => ({ ...prev, [childKey]: e.target.value }))
+                            }
+                            className="ph-input bg-white"
+                          >
+                            <option value="">Select {child.name.toLowerCase()}</option>
+                            {opts.map((o: any) => (
+                              <option key={o.id || o.name} value={o.name}>
+                                {o.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            required={Boolean(field.required)}
+                            value={customDetails[childKey] || ""}
+                            onChange={(e) =>
+                              setCustomDetails((prev) => ({ ...prev, [childKey]: e.target.value }))
+                            }
+                            placeholder={`Enter ${child.name.toLowerCase()}`}
+                            className="ph-input"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
               );
             })}
           </div>
@@ -571,7 +791,8 @@ export default function StudentCollegePage() {
                 <div className="text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
                   <span>Roll No: <strong>{item.enrollment_no}</strong></span>
                   <span>Department: <strong>{item.department_code}</strong></span>
-                  <span>Semester: <strong>{item.semester}</strong></span>
+                  <span>Course: <strong>{item.course_name}</strong></span>
+                  <span>Admission Year: <strong>{item.admission_year}</strong></span>
                   <span>CV: <strong>{item.cv_file_name || "Included"}</strong></span>
                 </div>
                 {item.status === "Pending" && (
@@ -655,7 +876,7 @@ export default function StudentCollegePage() {
               {s.department_code} • {s.course_name}
             </div>
             <div className="text-[12px] text-[#64748B] mt-0.5">
-              Enrollment ID: <span className="font-medium text-[#14233B]">{s.enrollment_no}</span> {s.semester ? `• ${s.semester}` : ""}
+              Enrollment ID: <span className="font-medium text-[#14233B]">{s.enrollment_no}</span>
             </div>
           </div>
         </div>

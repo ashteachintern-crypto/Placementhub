@@ -40,7 +40,7 @@ const NAV_CONFIG: Record<UserRole, { title: string; accountType: string; items: 
     items: [
       { label: "My Profile", href: "/college/profile", icon: <User className="w-[18px] h-[18px]" /> },
       { label: "Student Management", href: "/college/students", icon: <Users className="w-[18px] h-[18px]" /> },
-      { label: "Department Management", href: "/college/departments", icon: <Layers className="w-[18px] h-[18px]" /> },
+      { label: "Sub Admin", href: "/college/departments", icon: <Layers className="w-[18px] h-[18px]" /> },
       { label: "Company Management", href: "/college/companies", icon: <Building2 className="w-[18px] h-[18px]" /> },
       { label: "Meetings", href: "/college/meetings", icon: <Video className="w-[18px] h-[18px]" /> },
       { label: "Messenger", href: "/college/messenger", icon: <MessageSquare className="w-[18px] h-[18px]" /> },

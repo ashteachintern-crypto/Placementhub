@@ -82,11 +82,25 @@ router.put("/profile", async (req: AuthedRequest, res: Response) => {
   }
 });
 
+let studentCvTemplateColPromise: Promise<void> | null = null;
+async function ensureStudentCollegeCvTemplateColumn() {
+  if (!studentCvTemplateColPromise) {
+    studentCvTemplateColPromise = (async () => {
+      await pool.query(`ALTER TABLE colleges ADD COLUMN IF NOT EXISTS institutional_cv_template JSONB`);
+    })().catch((err) => {
+      studentCvTemplateColPromise = null;
+      throw err;
+    });
+  }
+  return studentCvTemplateColPromise;
+}
+
 // GET /api/student/cv
 router.get("/cv", async (req: AuthedRequest, res: Response) => {
   try {
+    await ensureStudentCollegeCvTemplateColumn();
     const q = await pool.query(
-      `SELECT s.*, col.college_name, col.college_code, col.institutional_cv_sections, col.required_student_fields
+      `SELECT s.*, col.college_name, col.college_code, col.institutional_cv_sections, col.institutional_cv_template, col.required_student_fields
        FROM students s
        LEFT JOIN colleges col ON col.id = s.college_id
        WHERE s.id = $1`,
@@ -97,6 +111,7 @@ router.get("/cv", async (req: AuthedRequest, res: Response) => {
       student: s,
       cvData: s?.cv_data || {},
       cvCompletion: s?.cv_completion ?? 0,
+      institutionalCvTemplate: s?.institutional_cv_template || null,
       institutionalCvSections: s?.institutional_cv_sections || [
         { id: "s1", key: "personal", title: "Personal Information", enabled: true },
         { id: "s2", key: "education", title: "Education", enabled: true },
@@ -184,7 +199,7 @@ router.post("/college-request", async (req: AuthedRequest, res: Response) => {
       cvFileDataUrl,
     } = req.body;
 
-    if (!studentName || !enrollmentNo || !departmentCode || !admissionYear || !semester || (!collegeId && !collegeQuery)) {
+    if (!studentName || !enrollmentNo || !departmentCode || !courseName || !admissionYear || (!collegeId && !collegeQuery)) {
       return res.status(400).json({ error: "All required join fields and College Name / College Code are required" });
     }
 
@@ -242,9 +257,9 @@ router.post("/college-request", async (req: AuthedRequest, res: Response) => {
           studentName,
           enrollmentNo,
           departmentCode,
-          courseName || "B.Tech",
+          String(courseName || "").trim(),
           Number(admissionYear),
-          semester,
+          String(semester || ""),
           JSON.stringify(customDetails || {}),
           Boolean(includeBuiltCv !== false || cvFileName),
           JSON.stringify(cvSnapshot),
@@ -266,9 +281,9 @@ router.post("/college-request", async (req: AuthedRequest, res: Response) => {
           studentName,
           enrollmentNo,
           departmentCode,
-          courseName || "B.Tech",
+          String(courseName || "").trim(),
           Number(admissionYear),
-          semester,
+          String(semester || ""),
           JSON.stringify(customDetails || {}),
           Boolean(includeBuiltCv !== false || cvFileName),
           JSON.stringify(cvSnapshot),

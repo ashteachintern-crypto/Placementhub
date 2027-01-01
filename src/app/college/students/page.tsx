@@ -30,17 +30,46 @@ import {
   Phone,
   Mail,
   MapPin,
+  Upload,
+  Download,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { KpiCard, Modal, StatusBadge, useToast } from "@/components/ui";
 import { CvPreviewCard } from "@/components/cv/CvPreviewCard";
 
+interface SubFieldNode {
+  id: string;
+  name: string;
+  inputType?: "Text" | "Dropdown";
+  subFields?: SubFieldNode[];
+}
+
+function updateSubFieldTree(
+  list: SubFieldNode[],
+  targetId: string,
+  updater: (item: SubFieldNode) => SubFieldNode | null
+): SubFieldNode[] {
+  const next: SubFieldNode[] = [];
+  for (const item of list) {
+    if (item.id === targetId) {
+      const updated = updater(item);
+      if (updated) next.push(updated);
+    } else {
+      next.push({
+        ...item,
+        subFields: item.subFields ? updateSubFieldTree(item.subFields, targetId, updater) : undefined,
+      });
+    }
+  }
+  return next;
+}
+
 const DEFAULT_REQUIRED_FIELDS = [
   { id: "f1", fieldName: "Student Name", fieldType: "Text", required: true },
-  { id: "f2", fieldName: "Department", fieldType: "Dropdown", required: true },
+  { id: "f2", fieldName: "Department", fieldType: "Dropdown", required: true, subFields: [] as SubFieldNode[] },
   { id: "f3", fieldName: "Roll Number", fieldType: "Text", required: true },
-  { id: "f4", fieldName: "Course", fieldType: "Dropdown", required: true },
+  { id: "f4", fieldName: "Course", fieldType: "Dropdown", required: true, subFields: [] as SubFieldNode[] },
   { id: "f5", fieldName: "Admission Year", fieldType: "Year", required: true },
 ];
 
@@ -126,15 +155,28 @@ export default function CollegeStudentsPage() {
   const [reqFields, setReqFields] = useState<any[]>([]);
   const [cvSections, setCvSections] = useState<any[]>([]);
   const [newFieldName, setNewFieldName] = useState("");
-  const [newFieldType, setNewFieldType] = useState("Text");
+  const [newFieldType, setNewFieldType] = useState("Sub-Field");
   const [addFieldOpen, setAddFieldOpen] = useState(false);
   const [editingFieldIdx, setEditingFieldIdx] = useState<number | null>(null);
+  const [selectedSubParentId, setSelectedSubParentId] = useState<string>("");
+  const [newSubFieldName, setNewSubFieldName] = useState("");
+  const [nestedSubDrafts, setNestedSubDrafts] = useState<Record<string, string>>({});
+  const [editingSubId, setEditingSubId] = useState<string | null>(null);
   const [newSectionTitle, setNewSectionTitle] = useState("");
   const [addSectionOpen, setAddSectionOpen] = useState(false);
   const [editingSectionIdx, setEditingSectionIdx] = useState<number | null>(null);
   const [dragFieldIdx, setDragFieldIdx] = useState<number | null>(null);
   const [dragSectionIdx, setDragSectionIdx] = useState<number | null>(null);
   const [cvPreviewModalOpen, setCvPreviewModalOpen] = useState(false);
+  const [cvTemplate, setCvTemplate] = useState<{
+    fileName: string;
+    mimeType: string;
+    fileSize: number;
+    dataUrl: string;
+    uploadedAt?: string;
+  } | null>(null);
+  const [previewFormatMode, setPreviewFormatMode] = useState<"sections" | "uploaded">("sections");
+  const cvUploadInputRef = useRef<HTMLInputElement | null>(null);
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [removeSearch, setRemoveSearch] = useState("");
   const cvBuilderRef = useRef<HTMLDivElement | null>(null);
@@ -146,6 +188,13 @@ export default function CollegeStudentsPage() {
       setData(res);
       setReqFields(res.requiredStudentFields || []);
       setCvSections(res.institutionalCvSections || []);
+      const tpl = res.institutionalCvTemplate || null;
+      setCvTemplate(tpl);
+      if (tpl?.dataUrl) {
+        setPreviewFormatMode("uploaded");
+      } else {
+        setPreviewFormatMode("sections");
+      }
     } catch (err: any) {
       toast(err.message || "Failed to load students", "error");
     } finally {
@@ -240,6 +289,7 @@ export default function CollegeStudentsPage() {
         body: JSON.stringify({
           requiredStudentFields: reqFields,
           institutionalCvSections: cvSections,
+          institutionalCvTemplate: cvTemplate,
         }),
       });
       toast("Required Student Details & Institutional CV saved!");
@@ -249,8 +299,96 @@ export default function CollegeStudentsPage() {
     }
   };
 
+  const handleUploadCvTemplate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      toast("Please choose a file up to 3 MB (PDF, DOCX, or Image).", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      setCvTemplate({
+        fileName: file.name,
+        mimeType: file.type || "application/octet-stream",
+        fileSize: file.size,
+        dataUrl,
+        uploadedAt: new Date().toISOString(),
+      });
+      setPreviewFormatMode("uploaded");
+      toast(`Loaded "${file.name}". Click Save Changes to save this format for students.`);
+    };
+    reader.onerror = () => {
+      toast("Could not read the selected file.", "error");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const formatFileSize = (bytes?: number) => {
+    if (!bytes) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
   const kpis = data.kpis || {};
   const studentsList = data.students || [];
+
+  const activeSubParentField = useMemo(() => {
+    if (selectedSubParentId) {
+      const found = reqFields.find((f) => f.id === selectedSubParentId);
+      if (found) return found;
+    }
+    return (
+      reqFields.find((f) => String(f.fieldName || "").toLowerCase() === "department") ||
+      reqFields.find((f) => f.fieldType === "Sub-Field" || f.fieldType === "Dropdown") ||
+      reqFields[0] ||
+      null
+    );
+  }, [reqFields, selectedSubParentId]);
+
+  const mutateParentSubFields = (
+    parentId: string,
+    updater: (current: SubFieldNode[]) => SubFieldNode[]
+  ) => {
+    setReqFields((prev) =>
+      prev.map((f) =>
+        f.id === parentId
+          ? { ...f, subFields: updater(Array.isArray(f.subFields) ? f.subFields : []) }
+          : f
+      )
+    );
+  };
+
+  const handleAddLevel1SubField = () => {
+    const trimmed = newSubFieldName.trim();
+    if (!trimmed || !activeSubParentField) return;
+    mutateParentSubFields(activeSubParentField.id, (curr) => [
+      ...curr,
+      { id: `sf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: trimmed, subFields: [] },
+    ]);
+    setNewSubFieldName("");
+  };
+
+  const handleAddChildSubField = (targetId: string, defaultInputType: "Text" | "Dropdown" = "Text") => {
+    const trimmed = (nestedSubDrafts[targetId] || "").trim();
+    if (!trimmed || !activeSubParentField) return;
+    const newNode: SubFieldNode = {
+      id: `sf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: trimmed,
+      inputType: defaultInputType,
+      subFields: [],
+    };
+    mutateParentSubFields(activeSubParentField.id, (curr) =>
+      updateSubFieldTree(curr, targetId, (node) => ({
+        ...node,
+        subFields: [...(node.subFields || []), newNode],
+      }))
+    );
+    setNestedSubDrafts((prev) => ({ ...prev, [targetId]: "" }));
+  };
 
   return (
     <div className="space-y-6">
@@ -626,32 +764,38 @@ export default function CollegeStudentsPage() {
                         <input
                           value={newFieldName}
                           onChange={(e) => setNewFieldName(e.target.value)}
-                          placeholder="Field name (e.g., LinkedIn URL)"
-                          className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white text-xs"
+                          placeholder="Field name (e.g., Department, Specialization)"
+                          className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white text-xs"
                         />
                         <select
                           value={newFieldType}
                           onChange={(e) => setNewFieldType(e.target.value)}
                           className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] text-xs bg-white"
                         >
-                          <option>Text</option>
-                          <option>Dropdown</option>
-                          <option>Year</option>
-                          <option>Number</option>
+                          <option value="Sub-Field">Sub-Field</option>
+                          <option value="Dropdown">Dropdown</option>
+                          <option value="Year">Year</option>
+                          <option value="Number">Number</option>
+                          <option value="Text">Text</option>
                         </select>
                         <button
                           type="button"
                           onClick={() => {
                             if (!newFieldName.trim()) return;
+                            const newId = `f-${Date.now()}`;
                             setReqFields([
                               ...reqFields,
                               {
-                                id: `f-${Date.now()}`,
+                                id: newId,
                                 fieldName: newFieldName.trim(),
                                 fieldType: newFieldType,
                                 required: true,
+                                subFields: [],
                               },
                             ]);
+                            if (newFieldType === "Sub-Field" || newFieldType === "Dropdown") {
+                              setSelectedSubParentId(newId);
+                            }
                             setNewFieldName("");
                             setAddFieldOpen(false);
                           }}
@@ -659,6 +803,295 @@ export default function CollegeStudentsPage() {
                         >
                           Add
                         </button>
+                      </div>
+                    )}
+
+                    {/* Upper Sub-Field Builder (no standalone Text field bar here — select parent field & type sub-fields + nested items inside) */}
+                    {activeSubParentField && (
+                      <div className="p-3.5 rounded-xl bg-[#EDF4FD]/80 border border-[#D8E3F0] space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Layers className="w-4 h-4 text-[#0756D9] shrink-0" />
+                            <span className="text-xs font-bold text-[#14233B]">Sub-Fields</span>
+                            <select
+                              aria-label="Select parent field for sub-fields"
+                              value={activeSubParentField.id}
+                              onChange={(e) => setSelectedSubParentId(e.target.value)}
+                              className="px-2.5 py-1 rounded-lg border border-[#D8E3F0] bg-white text-xs font-semibold text-[#0756D9]"
+                            >
+                              {reqFields.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.fieldName}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <span className="text-[11px] font-semibold text-[#0756D9] bg-[#DCEBFC] px-2 py-0.5 rounded-full">
+                            {(activeSubParentField.subFields || []).length} sub-field
+                            {(activeSubParentField.subFields || []).length === 1 ? "" : "s"}
+                          </span>
+                        </div>
+
+                        <div className="flex gap-2">
+                          <input
+                            value={newSubFieldName}
+                            onChange={(e) => setNewSubFieldName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddLevel1SubField();
+                              }
+                            }}
+                            placeholder={`Add sub-field in ${activeSubParentField.fieldName} (e.g., Engineering, MBA)`}
+                            className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white text-xs text-[#14233B]"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleAddLevel1SubField}
+                            className="ph-btn-primary px-3.5 py-1.5 text-xs shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" /> Add
+                          </button>
+                        </div>
+
+                        {(activeSubParentField.subFields || []).length === 0 ? (
+                          <p className="text-[11px] text-[#64748B]">
+                            Add sub-fields inside <strong>{activeSubParentField.fieldName}</strong> (e.g., Engineering, MBA), then add nested fields like <strong>Subject</strong> inside each.
+                          </p>
+                        ) : (
+                          <div className="space-y-2.5 max-h-72 overflow-y-auto pr-0.5">
+                            {(activeSubParentField.subFields || []).map((sf: SubFieldNode) => (
+                              <div
+                                key={sf.id}
+                                className="p-2.5 rounded-xl bg-white border border-[#D8E3F0] space-y-2"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                                    <span className="w-2 h-2 rounded-full bg-[#0756D9] shrink-0" />
+                                    {editingSubId === sf.id ? (
+                                      <input
+                                        autoFocus
+                                        value={sf.name}
+                                        onChange={(e) =>
+                                          mutateParentSubFields(activeSubParentField.id, (curr) =>
+                                            updateSubFieldTree(curr, sf.id, (node) => ({
+                                              ...node,
+                                              name: e.target.value,
+                                            }))
+                                          )
+                                        }
+                                        onBlur={() => setEditingSubId(null)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            setEditingSubId(null);
+                                          }
+                                        }}
+                                        className="flex-1 min-w-0 px-2 py-0.5 rounded border border-[#0756D9] text-xs font-semibold text-[#14233B]"
+                                      />
+                                    ) : (
+                                      <span className="text-xs font-bold text-[#14233B] truncate">
+                                        {sf.name}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                      type="button"
+                                      title="Edit sub-field"
+                                      onClick={() => setEditingSubId(editingSubId === sf.id ? null : sf.id)}
+                                      className="text-[#14233B] hover:text-[#0756D9]"
+                                    >
+                                      <Pencil className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Delete sub-field"
+                                      onClick={() =>
+                                        mutateParentSubFields(activeSubParentField.id, (curr) =>
+                                          updateSubFieldTree(curr, sf.id, () => null)
+                                        )
+                                      }
+                                      className="text-[#DC2626] hover:text-red-700"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Text field inside sub-field (e.g., inside Engineering / MBA -> Subject) */}
+                                <div className="flex gap-1.5 pl-3">
+                                  <input
+                                    value={nestedSubDrafts[sf.id] || ""}
+                                    onChange={(e) =>
+                                      setNestedSubDrafts((prev) => ({ ...prev, [sf.id]: e.target.value }))
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        handleAddChildSubField(sf.id, "Text");
+                                      }
+                                    }}
+                                    placeholder={`Add inside ${sf.name} (e.g., Subject)`}
+                                    className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-[#D8E3F0] bg-[#F8FAFC] text-[11.5px] text-[#14233B]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddChildSubField(sf.id, "Text")}
+                                    className="px-2.5 py-1 rounded-lg bg-[#DCEBFC] text-[#0756D9] hover:bg-[#0756D9] hover:text-white text-[11px] font-semibold transition shrink-0"
+                                  >
+                                    + Add
+                                  </button>
+                                </div>
+
+                                {/* Nested Level-2 Sub-Fields (e.g., Subject) */}
+                                {(sf.subFields || []).length > 0 && (
+                                  <div className="pl-3 space-y-1.5">
+                                    {(sf.subFields || []).map((child: SubFieldNode) => (
+                                      <div
+                                        key={child.id}
+                                        className="p-2 rounded-lg bg-[#F8FAFC] border border-[#D8E3F0]/80 space-y-1.5"
+                                      >
+                                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                            <span className="text-[#0756D9] text-[11px] font-bold">↳</span>
+                                            {editingSubId === child.id ? (
+                                              <input
+                                                autoFocus
+                                                value={child.name}
+                                                onChange={(e) =>
+                                                  mutateParentSubFields(activeSubParentField.id, (curr) =>
+                                                    updateSubFieldTree(curr, child.id, (node) => ({
+                                                      ...node,
+                                                      name: e.target.value,
+                                                    }))
+                                                  )
+                                                }
+                                                onBlur={() => setEditingSubId(null)}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === "Enter") {
+                                                    e.preventDefault();
+                                                    setEditingSubId(null);
+                                                  }
+                                                }}
+                                                className="flex-1 min-w-0 px-1.5 py-0.5 rounded border border-[#0756D9] text-[11.5px] font-semibold text-[#14233B]"
+                                              />
+                                            ) : (
+                                              <span className="text-[11.5px] font-semibold text-[#14233B] truncate">
+                                                {child.name}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-1.5 shrink-0">
+                                            <select
+                                              aria-label={`Student input type for ${child.name}`}
+                                              value={
+                                                (child.subFields || []).length > 0
+                                                  ? "Dropdown"
+                                                  : child.inputType || "Text"
+                                              }
+                                              onChange={(e) => {
+                                                const val = e.target.value as "Text" | "Dropdown";
+                                                mutateParentSubFields(activeSubParentField.id, (curr) =>
+                                                  updateSubFieldTree(curr, child.id, (node) => ({
+                                                    ...node,
+                                                    inputType: val,
+                                                  }))
+                                                );
+                                              }}
+                                              className="px-1.5 py-0.5 rounded border border-[#D8E3F0] bg-white text-[10.5px] font-medium text-[#14233B]"
+                                            >
+                                              <option value="Text">Text Field</option>
+                                              <option value="Dropdown">Options</option>
+                                            </select>
+                                            <button
+                                              type="button"
+                                              title="Edit"
+                                              onClick={() =>
+                                                setEditingSubId(editingSubId === child.id ? null : child.id)
+                                              }
+                                              className="text-[#14233B] hover:text-[#0756D9]"
+                                            >
+                                              <Pencil className="w-3 h-3" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              title="Delete"
+                                              onClick={() =>
+                                                mutateParentSubFields(activeSubParentField.id, (curr) =>
+                                                  updateSubFieldTree(curr, child.id, () => null)
+                                                )
+                                              }
+                                              className="text-[#DC2626] hover:text-red-700"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        {(child.inputType === "Dropdown" ||
+                                          (child.subFields || []).length > 0) && (
+                                          <div className="pl-3 space-y-1.5">
+                                            <div className="flex gap-1.5">
+                                              <input
+                                                value={nestedSubDrafts[child.id] || ""}
+                                                onChange={(e) =>
+                                                  setNestedSubDrafts((prev) => ({
+                                                    ...prev,
+                                                    [child.id]: e.target.value,
+                                                  }))
+                                                }
+                                                onKeyDown={(e) => {
+                                                  if (e.key === "Enter") {
+                                                    e.preventDefault();
+                                                    handleAddChildSubField(child.id, "Text");
+                                                  }
+                                                }}
+                                                placeholder={`Add ${child.name} item (e.g., CSE, Finance)`}
+                                                className="flex-1 min-w-0 px-2 py-1 rounded border border-[#D8E3F0] bg-white text-[11px]"
+                                              />
+                                              <button
+                                                type="button"
+                                                onClick={() => handleAddChildSubField(child.id, "Text")}
+                                                className="px-2 py-1 rounded bg-[#DCEBFC] text-[#0756D9] text-[10.5px] font-semibold shrink-0"
+                                              >
+                                                + Add
+                                              </button>
+                                            </div>
+                                            {(child.subFields || []).length > 0 && (
+                                              <div className="flex flex-wrap gap-1">
+                                                {(child.subFields || []).map((opt: SubFieldNode) => (
+                                                  <span
+                                                    key={opt.id}
+                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DCEBFC] text-[#0756D9] text-[10.5px] font-semibold"
+                                                  >
+                                                    {opt.name}
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        mutateParentSubFields(activeSubParentField.id, (curr) =>
+                                                          updateSubFieldTree(curr, opt.id, () => null)
+                                                        )
+                                                      }
+                                                      className="hover:text-[#DC2626]"
+                                                      title={`Remove ${opt.name}`}
+                                                    >
+                                                      <X className="w-2.5 h-2.5" />
+                                                    </button>
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -718,12 +1151,36 @@ export default function CollegeStudentsPage() {
                                     className="w-full px-2 py-1 rounded border border-[#0756D9] text-xs font-semibold text-[#14233B]"
                                   />
                                 ) : (
-                                  <span className="font-semibold text-[#14233B]">{f.fieldName}</span>
+                                  <div className="space-y-1">
+                                    <span className="font-semibold text-[#14233B] block">{f.fieldName}</span>
+                                    {Array.isArray(f.subFields) && f.subFields.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedSubParentId(f.id)}
+                                        className="flex flex-wrap gap-1 text-left"
+                                        title="Click to edit sub-fields"
+                                      >
+                                        {f.subFields.map((sf: SubFieldNode) => (
+                                          <span
+                                            key={sf.id}
+                                            className="px-1.5 py-0.5 rounded bg-[#EDF4FD] text-[#0756D9] text-[10px] font-semibold border border-[#D8E3F0]"
+                                          >
+                                            {sf.name}
+                                            {sf.subFields && sf.subFields.length > 0
+                                              ? ` → ${sf.subFields.map((c) => c.name).join(", ")}`
+                                              : ""}
+                                          </span>
+                                        ))}
+                                      </button>
+                                    )}
+                                  </div>
                                 )}
                               </td>
                               <td className="py-2.5 px-2">
                                 <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#D8E3F0] bg-[#F8FAFC] text-[#14233B] text-[11px] font-medium">
-                                  {f.fieldType === "Dropdown" ? (
+                                  {f.fieldType === "Sub-Field" ? (
+                                    <Layers className="w-3 h-3 text-[#0756D9]" />
+                                  ) : f.fieldType === "Dropdown" ? (
                                     <ChevronDown className="w-3 h-3 text-[#64748B]" />
                                   ) : f.fieldType === "Year" ? (
                                     <Calendar className="w-3 h-3 text-[#64748B]" />
@@ -732,17 +1189,22 @@ export default function CollegeStudentsPage() {
                                   )}
                                   <select
                                     value={f.fieldType || "Text"}
-                                    onChange={(e) =>
+                                    onChange={(e) => {
+                                      const val = e.target.value;
                                       setReqFields(
                                         reqFields.map((x, i) =>
-                                          i === idx ? { ...x, fieldType: e.target.value } : x
+                                          i === idx ? { ...x, fieldType: val } : x
                                         )
-                                      )
-                                    }
+                                      );
+                                      if (val === "Sub-Field" || val === "Dropdown") {
+                                        setSelectedSubParentId(f.id);
+                                      }
+                                    }}
                                     className="bg-transparent border-0 p-0 text-[11px] font-medium text-[#14233B] focus:ring-0"
                                   >
-                                    <option value="Text">Text</option>
+                                    <option value="Sub-Field">Sub-Field</option>
                                     <option value="Dropdown">Dropdown</option>
+                                    <option value="Text">Text</option>
                                     <option value="Year">Year</option>
                                     <option value="Number">Number</option>
                                   </select>
@@ -799,13 +1261,30 @@ export default function CollegeStudentsPage() {
                         Customize your college&apos;s CV format by adding, removing, and reordering sections.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setCvPreviewModalOpen(true)}
-                      className="ph-btn-neutral px-3 py-1.5 text-xs shrink-0"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> Preview CV
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <input
+                        ref={cvUploadInputRef}
+                        type="file"
+                        accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                        onChange={handleUploadCvTemplate}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => cvUploadInputRef.current?.click()}
+                        className="ph-btn-secondary px-3 py-1.5 text-xs"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-[#0756D9]" />
+                        {cvTemplate ? "Replace Resume" : "Upload Resume"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCvPreviewModalOpen(true)}
+                        className="ph-btn-neutral px-3 py-1.5 text-xs"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> Preview CV
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -929,73 +1408,200 @@ export default function CollegeStudentsPage() {
 
                     {/* Right Sub-column: Enlarged Institutional CV Preview */}
                     <div className={`${manageTab === "builder" ? "xl:col-span-8" : "xl:col-span-7"} space-y-2.5`}>
-                      <div className="text-[13px] font-bold text-[#14233B]">CV Preview (Institutional Format)</div>
-                      <div className="rounded-[14px] border border-[#D8E3F0] bg-white shadow-card overflow-hidden min-h-[540px] flex flex-col">
-                        {/* Dark Navy Institutional CV Header Banner */}
-                        <div className="bg-[#082F63] text-white p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#DCEBFC]/20 border border-white/30 flex items-center justify-center font-bold text-sm sm:text-base text-white shrink-0">
-                              YN
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-[16px] sm:text-[18px] font-bold leading-tight truncate">Your Name</div>
-                              <div className="text-[11.5px] sm:text-[12px] text-[#DCEBFC]/90 leading-snug mt-0.5 truncate">
-                                Course | Department
-                              </div>
-                              <div className="text-[11px] text-[#DCEBFC]/80 leading-snug truncate">
-                                {user?.profile?.college_name || "Your Institute"}
-                              </div>
-                            </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[13px] font-bold text-[#14233B]">CV Preview (Institutional Format)</div>
+                        {cvTemplate?.dataUrl && (
+                          <div className="inline-flex rounded-[8px] border border-[#D8E3F0] bg-[#EAF3FF] p-0.5 text-[11px] font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewFormatMode("uploaded")}
+                              className={`px-2.5 py-1 rounded-[6px] transition ${
+                                previewFormatMode === "uploaded"
+                                  ? "bg-[#0756D9] text-white"
+                                  : "text-[#14233B] hover:text-[#0756D9]"
+                              }`}
+                            >
+                              Uploaded Resume
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewFormatMode("sections")}
+                              className={`px-2.5 py-1 rounded-[6px] transition ${
+                                previewFormatMode === "sections"
+                                  ? "bg-[#0756D9] text-white"
+                                  : "text-[#14233B] hover:text-[#0756D9]"
+                              }`}
+                            >
+                              Section Format
+                            </button>
                           </div>
-                          <div className="text-left sm:text-right text-[10.5px] sm:text-[11px] text-[#DCEBFC]/90 space-y-1 shrink-0">
-                            <div className="flex items-center sm:justify-end gap-1.5">
-                              <Mail className="w-3 h-3 shrink-0" /> <span>student@college.edu</span>
-                            </div>
-                            <div className="flex items-center sm:justify-end gap-1.5">
-                              <Phone className="w-3 h-3 shrink-0" /> <span>+91 98765 43210</span>
-                            </div>
-                            <div className="flex items-center sm:justify-end gap-1.5">
-                              <MapPin className="w-3 h-3 shrink-0" /> <span>City, State</span>
-                            </div>
-                          </div>
-                        </div>
+                        )}
+                      </div>
 
-                        {/* Live Preview Sections Skeleton */}
-                        <div className="p-4 sm:p-6 space-y-4 bg-white flex-1">
-                          {cvSections.filter((s) => s.enabled).length === 0 ? (
-                            <div className="py-12 text-center text-xs text-[#64748B]">
-                              Enable at least one CV section to preview format.
-                            </div>
-                          ) : (
-                            cvSections
-                              .filter((s) => s.enabled)
-                              .map((sec) => (
-                                <div key={sec.id || sec.key} className="space-y-2 pb-1 border-b border-[#D8E3F0]/45 last:border-b-0">
-                                  <div className="flex items-center gap-2 text-[12.5px] sm:text-[13px] font-bold text-[#082F63]">
-                                    <span className="w-2 h-2 rotate-45 bg-[#0756D9] inline-block shrink-0" />
-                                    <span>{sec.title}</span>
+                      <div className="rounded-[14px] border border-[#D8E3F0] bg-white shadow-card overflow-hidden min-h-[540px] flex flex-col">
+                        {cvTemplate?.dataUrl && previewFormatMode === "uploaded" ? (
+                          <div className="flex flex-col flex-1">
+                            <div className="px-4 py-3 bg-[#EDF4FD] border-b border-[#D8E3F0] flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <FileText className="w-4 h-4 text-[#0756D9] shrink-0" />
+                                <div className="min-w-0">
+                                  <div className="font-bold text-[#14233B] truncate">{cvTemplate.fileName}</div>
+                                  <div className="text-[11px] text-[#64748B]">
+                                    College Resume Format • {formatFileSize(cvTemplate.fileSize)}
                                   </div>
-                                  {sec.key === "education" ? (
-                                    <div className="grid grid-cols-4 gap-2 pl-4">
-                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2.5 rounded bg-[#D8E3F0]" />
-                                      <div className="h-2 rounded bg-[#EAF3FF]" />
-                                      <div className="h-2 rounded bg-[#EAF3FF]" />
-                                      <div className="h-2 rounded bg-[#EAF3FF]" />
-                                      <div className="h-2 rounded bg-[#EAF3FF]" />
-                                    </div>
-                                  ) : (
-                                    <div className="space-y-1.5 pl-4">
-                                      <div className="h-2.5 w-11/12 rounded bg-[#E2E8F0]" />
-                                      <div className="h-2 w-4/5 rounded bg-[#EDF4FD]" />
-                                    </div>
-                                  )}
                                 </div>
-                              ))
-                          )}
-                        </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <a
+                                  href={cvTemplate.dataUrl}
+                                  download={cvTemplate.fileName}
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-[#D8E3F0] text-[#0756D9] font-semibold inline-flex items-center gap-1 hover:bg-[#DCEBFC]/50"
+                                >
+                                  <Download className="w-3.5 h-3.5" /> Download
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCvTemplate(null);
+                                    setPreviewFormatMode("sections");
+                                    toast("Uploaded resume removed. Click Save Changes to update.");
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-red-200 text-[#DC2626] font-semibold inline-flex items-center gap-1 hover:bg-red-50"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Remove
+                                </button>
+                              </div>
+                            </div>
+
+                            {cvTemplate.mimeType.includes("pdf") ||
+                            cvTemplate.fileName.toLowerCase().endsWith(".pdf") ? (
+                              <iframe
+                                src={cvTemplate.dataUrl}
+                                title={cvTemplate.fileName}
+                                className="w-full flex-1 min-h-[480px] border-0 bg-white"
+                              />
+                            ) : cvTemplate.mimeType.startsWith("image/") ? (
+                              <div className="p-4 flex-1 flex items-center justify-center bg-[#F8FBFF]">
+                                <img
+                                  src={cvTemplate.dataUrl}
+                                  alt={cvTemplate.fileName}
+                                  className="max-h-[490px] w-full object-contain rounded-lg border border-[#D8E3F0] bg-white"
+                                />
+                              </div>
+                            ) : (
+                              <div className="p-8 flex-1 flex flex-col items-center justify-center text-center space-y-3 bg-[#F8FBFF]">
+                                <div className="w-14 h-14 rounded-2xl bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center">
+                                  <FileText className="w-7 h-7" />
+                                </div>
+                                <div>
+                                  <div className="font-bold text-sm text-[#14233B]">{cvTemplate.fileName}</div>
+                                  <p className="text-xs text-[#64748B] mt-1 max-w-sm">
+                                    Custom Word/document format uploaded for students ({formatFileSize(cvTemplate.fileSize)}). Click Download to view or Save Changes to publish.
+                                  </p>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                                  <a
+                                    href={cvTemplate.dataUrl}
+                                    download={cvTemplate.fileName}
+                                    className="ph-btn-primary px-4 py-2 text-xs"
+                                  >
+                                    <Download className="w-3.5 h-3.5" /> Download Format
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => cvUploadInputRef.current?.click()}
+                                    className="ph-btn-secondary px-4 py-2 text-xs"
+                                  >
+                                    <Upload className="w-3.5 h-3.5" /> Replace File
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            {/* Dark Navy Institutional CV Header Banner */}
+                            <div className="bg-[#082F63] text-white p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#DCEBFC]/20 border border-white/30 flex items-center justify-center font-bold text-sm sm:text-base text-white shrink-0">
+                                  YN
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-[16px] sm:text-[18px] font-bold leading-tight truncate">Your Name</div>
+                                  <div className="text-[11.5px] sm:text-[12px] text-[#DCEBFC]/90 leading-snug mt-0.5 truncate">
+                                    Course | Department
+                                  </div>
+                                  <div className="text-[11px] text-[#DCEBFC]/80 leading-snug truncate">
+                                    {user?.profile?.college_name || "Your Institute"}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="text-left sm:text-right text-[10.5px] sm:text-[11px] text-[#DCEBFC]/90 space-y-1 shrink-0">
+                                <div className="flex items-center sm:justify-end gap-1.5">
+                                  <Mail className="w-3 h-3 shrink-0" /> <span>student@college.edu</span>
+                                </div>
+                                <div className="flex items-center sm:justify-end gap-1.5">
+                                  <Phone className="w-3 h-3 shrink-0" /> <span>+91 98765 43210</span>
+                                </div>
+                                <div className="flex items-center sm:justify-end gap-1.5">
+                                  <MapPin className="w-3 h-3 shrink-0" /> <span>City, State</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Live Preview Sections Skeleton */}
+                            <div className="p-4 sm:p-6 space-y-4 bg-white flex-1">
+                              {cvSections.filter((s) => s.enabled).length === 0 ? (
+                                <div className="py-12 text-center text-xs text-[#64748B]">
+                                  Enable at least one CV section to preview format.
+                                </div>
+                              ) : (
+                                cvSections
+                                  .filter((s) => s.enabled)
+                                  .map((sec) => (
+                                    <div key={sec.id || sec.key} className="space-y-2 pb-1 border-b border-[#D8E3F0]/45 last:border-b-0">
+                                      <div className="flex items-center gap-2 text-[12.5px] sm:text-[13px] font-bold text-[#082F63]">
+                                        <span className="w-2 h-2 rotate-45 bg-[#0756D9] inline-block shrink-0" />
+                                        <span>{sec.title}</span>
+                                      </div>
+                                      {sec.key === "education" ? (
+                                        <div className="grid grid-cols-4 gap-2 pl-4">
+                                          <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                          <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                          <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                          <div className="h-2.5 rounded bg-[#D8E3F0]" />
+                                          <div className="h-2 rounded bg-[#EAF3FF]" />
+                                          <div className="h-2 rounded bg-[#EAF3FF]" />
+                                          <div className="h-2 rounded bg-[#EAF3FF]" />
+                                          <div className="h-2 rounded bg-[#EAF3FF]" />
+                                        </div>
+                                      ) : (
+                                        <div className="space-y-1.5 pl-4">
+                                          <div className="h-2.5 w-11/12 rounded bg-[#E2E8F0]" />
+                                          <div className="h-2 w-4/5 rounded bg-[#EDF4FD]" />
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))
+                              )}
+                            </div>
+
+                            {!cvTemplate?.dataUrl && (
+                              <div className="px-4 py-3 bg-[#F8FBFF] border-t border-[#D8E3F0] flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="text-[#64748B]">
+                                  Have your own college resume format? Upload a PDF, DOCX, or image template.
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => cvUploadInputRef.current?.click()}
+                                  className="text-[#0756D9] font-semibold hover:underline inline-flex items-center gap-1"
+                                >
+                                  <Upload className="w-3.5 h-3.5" /> Upload Resume Format
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1009,7 +1615,9 @@ export default function CollegeStudentsPage() {
                   onClick={() => {
                     setReqFields(DEFAULT_REQUIRED_FIELDS);
                     setCvSections(DEFAULT_CV_SECTIONS);
-                    toast("Reset fields & CV sections to default. Click Save Changes to apply.");
+                    setCvTemplate(null);
+                    setPreviewFormatMode("sections");
+                    toast("Reset fields & CV format to default. Click Save Changes to apply.");
                   }}
                   className="ph-btn-neutral px-4 py-2 text-[13px]"
                 >
@@ -1071,26 +1679,59 @@ export default function CollegeStudentsPage() {
             title="Institutional CV Format Preview"
             maxWidth="max-w-3xl"
           >
-            <CvPreviewCard
-              sections={cvSections}
-              cvData={{
-                personal: {
-                  fullName: "Your Name",
-                  email: "student@institute.edu",
-                  mobile: "+91 98765 43210",
-                  city: "Bhopal",
-                  state: "MP",
-                },
-                education: [
-                  { qualification: "B.Tech (CSE)", institute: user?.profile?.college_name || "Institute", year: "2026", score: "8.4 CGPA" },
-                ],
-                skills: ["Java", "Python", "React", "SQL"],
-                projects: [{ title: "Campus Placement Portal", description: "Enterprise placement workflow application." }],
-                internships: [{ role: "Software Intern", company: "TechCorp", duration: "6 Months" }],
-                certifications: [{ name: "Cloud Fundamentals", issuer: "AWS" }],
-                achievements: ["Academic Top 5%"],
-              }}
-            />
+            {cvTemplate?.dataUrl && previewFormatMode === "uploaded" ? (
+              <div className="space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0]">
+                  <span className="font-bold text-[#14233B]">{cvTemplate.fileName}</span>
+                  <a
+                    href={cvTemplate.dataUrl}
+                    download={cvTemplate.fileName}
+                    className="ph-btn-primary px-3.5 py-1.5 text-xs"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download Format
+                  </a>
+                </div>
+                {cvTemplate.mimeType.includes("pdf") ||
+                cvTemplate.fileName.toLowerCase().endsWith(".pdf") ? (
+                  <iframe
+                    src={cvTemplate.dataUrl}
+                    title={cvTemplate.fileName}
+                    className="w-full h-[65vh] rounded-xl border border-[#D8E3F0] bg-white"
+                  />
+                ) : cvTemplate.mimeType.startsWith("image/") ? (
+                  <img
+                    src={cvTemplate.dataUrl}
+                    alt={cvTemplate.fileName}
+                    className="max-h-[65vh] w-full object-contain rounded-xl border border-[#D8E3F0] bg-white"
+                  />
+                ) : (
+                  <div className="p-8 rounded-xl border border-[#D8E3F0] text-center text-[#64748B]">
+                    Click <strong>Download Format</strong> above to open this document template.
+                  </div>
+                )}
+              </div>
+            ) : (
+              <CvPreviewCard
+                sections={cvSections}
+                cvData={{
+                  personal: {
+                    fullName: "Your Name",
+                    email: "student@institute.edu",
+                    mobile: "+91 98765 43210",
+                    city: "Bhopal",
+                    state: "MP",
+                  },
+                  education: [
+                    { qualification: "B.Tech (CSE)", institute: user?.profile?.college_name || "Institute", year: "2026", score: "8.4 CGPA" },
+                  ],
+                  skills: ["Java", "Python", "React", "SQL"],
+                  projects: [{ title: "Campus Placement Portal", description: "Enterprise placement workflow application." }],
+                  internships: [{ role: "Software Intern", company: "TechCorp", duration: "6 Months" }],
+                  certifications: [{ name: "Cloud Fundamentals", issuer: "AWS" }],
+                  achievements: ["Academic Top 5%"],
+                }}
+              />
+            )}
           </Modal>
         </div>
       )}
@@ -1305,7 +1946,13 @@ export default function CollegeStudentsPage() {
               <div><strong>Enrollment No:</strong> {viewJoinRequest.enrollment_no}</div>
               <div><strong>Department:</strong> {viewJoinRequest.department_code}</div>
               <div><strong>Course:</strong> {viewJoinRequest.course_name}</div>
-              <div><strong>Admission Year / Sem:</strong> {viewJoinRequest.admission_year} • {viewJoinRequest.semester}</div>
+              <div><strong>Admission Year:</strong> {viewJoinRequest.admission_year}{viewJoinRequest.semester ? ` • ${viewJoinRequest.semester}` : ""}</div>
+              {viewJoinRequest.custom_details &&
+                Object.entries(viewJoinRequest.custom_details).filter(([, v]) => Boolean(v)).map(([k, v]) => (
+                  <div key={k}>
+                    <strong>{k}:</strong> {String(v)}
+                  </div>
+                ))}
               <div className="col-span-2"><strong>CV Attachment:</strong> {viewJoinRequest.cv_file_name || "Institutional CV Profile"}</div>
             </div>
             {viewJoinRequest.cv_snapshot && Object.keys(viewJoinRequest.cv_snapshot).length > 0 && (
