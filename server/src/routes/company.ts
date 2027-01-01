@@ -1,9 +1,72 @@
 import { Router, Response } from "express";
+import { metric } from "@vercel/functions";
 import { pool } from "../db/pool";
 import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
 
 const router = Router();
 router.use(requireAuth, requireRole("company"));
+
+let interviewPipelineSchemaPromise: Promise<void> | null = null;
+async function ensureInterviewPipelineSchema() {
+  if (!interviewPipelineSchemaPromise) {
+    interviewPipelineSchemaPromise = (async () => {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS interview_drives (
+          id SERIAL PRIMARY KEY,
+          company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          placement_request_id INTEGER REFERENCES placement_requests(id) ON DELETE SET NULL,
+          title VARCHAR(255) NOT NULL,
+          role_title VARCHAR(255) NOT NULL,
+          batch_year VARCHAR(60) NOT NULL DEFAULT '2026 Batch',
+          description TEXT DEFAULT '',
+          location VARCHAR(255) DEFAULT '',
+          package_ctc VARCHAR(100) DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS interview_rounds (
+          id SERIAL PRIMARY KEY,
+          drive_id INTEGER NOT NULL REFERENCES interview_drives(id) ON DELETE CASCADE,
+          company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          round_order INTEGER NOT NULL DEFAULT 1,
+          title VARCHAR(255) NOT NULL,
+          status VARCHAR(40) NOT NULL DEFAULT 'Upcoming',
+          mode VARCHAR(40) NOT NULL DEFAULT 'Online',
+          scheduled_date VARCHAR(40),
+          scheduled_time VARCHAR(40),
+          duration VARCHAR(40) DEFAULT '60 Minutes',
+          venue_location TEXT,
+          meeting_id INTEGER REFERENCES meetings(id) ON DELETE SET NULL,
+          notes TEXT DEFAULT '',
+          is_published BOOLEAN NOT NULL DEFAULT FALSE,
+          published_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS interview_round_candidates (
+          id SERIAL PRIMARY KEY,
+          round_id INTEGER NOT NULL REFERENCES interview_rounds(id) ON DELETE CASCADE,
+          drive_id INTEGER NOT NULL REFERENCES interview_drives(id) ON DELETE CASCADE,
+          company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+          student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+          marks VARCHAR(40),
+          status VARCHAR(40) NOT NULL DEFAULT 'In Review',
+          remarks TEXT,
+          is_draft BOOLEAN NOT NULL DEFAULT FALSE,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          UNIQUE (round_id, student_id)
+        )
+      `);
+    })().catch((err) => {
+      interviewPipelineSchemaPromise = null;
+      throw err;
+    });
+  }
+  return interviewPipelineSchemaPromise;
+}
 
 let talentSchemaPromise: Promise<void> | null = null;
 async function ensureTalentDecisionSchema() {
@@ -1192,6 +1255,918 @@ router.put("/settings", async (req: AuthedRequest, res: Response) => {
   } catch (err) {
     console.error("Company settings error:", err);
     return res.status(500).json({ error: "Failed to save company settings" });
+  }
+});
+
+// ==================================================================
+// MULTI-ROUND INTERVIEW PIPELINE ROUTES (Interview Management)
+// ==================================================================
+
+async function ensureDefaultRoundsForDrive(driveId: number, companyId: number, selectionRounds?: string[]) {
+  const existing = await pool.query(
+    `SELECT * FROM interview_rounds WHERE drive_id = $1 ORDER BY round_order ASC, id ASC`,
+    [driveId]
+  );
+  if (existing.rows.length > 0) return existing.rows;
+
+  const baseNames =
+    Array.isArray(selectionRounds) && selectionRounds.length > 0
+      ? selectionRounds.map((s) => String(s || "").trim()).filter(Boolean)
+      : ["Aptitude Test", "Personal Interview", "HR / Leadership Interview", "Final Selection"];
+
+  const defaults = baseNames.map((name, idx) => ({
+    title: name,
+    round_order: idx + 1,
+    status: idx === 0 ? "In Progress" : idx === baseNames.length - 1 ? "Pending" : "Upcoming",
+  }));
+
+  for (const r of defaults) {
+    await pool.query(
+      `INSERT INTO interview_rounds (drive_id, company_id, round_order, title, status, mode)
+       VALUES ($1, $2, $3, $4, $5, 'Online')`,
+      [driveId, companyId, r.round_order, r.title, r.status]
+    );
+  }
+
+  const inserted = await pool.query(
+    `SELECT * FROM interview_rounds WHERE drive_id = $1 ORDER BY round_order ASC, id ASC`,
+    [driveId]
+  );
+  return inserted.rows;
+}
+
+// GET /api/company/interview-pipeline
+router.get("/interview-pipeline", async (req: AuthedRequest, res: Response) => {
+  try {
+    await Promise.all([ensureInterviewPipelineSchema(), ensureTalentDecisionSchema()]);
+    const companyId = req.user!.companyId!;
+    const requestedDriveId = req.query.driveId ? Number(req.query.driveId) : null;
+    const ensureStudentId = req.query.studentId ? Number(req.query.studentId) : null;
+
+    const compRes = await pool.query(`SELECT * FROM companies WHERE id = $1`, [companyId]);
+    const company = compRes.rows[0] || null;
+    const compName = company?.company_name || "Company";
+
+    // Auto-create drives from real placement_requests if none exist yet
+    let drivesRes = await pool.query(
+      `SELECT * FROM interview_drives WHERE company_id = $1 ORDER BY id ASC`,
+      [companyId]
+    );
+
+    if (drivesRes.rows.length === 0) {
+      const prRes = await pool.query(
+        `SELECT * FROM placement_requests
+         WHERE company_id = $1
+         ORDER BY CASE WHEN status = 'Accepted' THEN 0 ELSE 1 END, id ASC`,
+        [companyId]
+      );
+
+      if (prRes.rows.length > 0) {
+        const seenRoles = new Set<string>();
+        for (const pr of prRes.rows) {
+          const roleKey = String(pr.job_title || "Campus Interview Drive").trim().toLowerCase();
+          if (seenRoles.has(roleKey)) continue;
+          seenRoles.add(roleKey);
+          const batchLabel =
+            Array.isArray(pr.passing_years) && pr.passing_years.length > 0
+              ? `${pr.passing_years[0]} Batch`
+              : "2026 Batch";
+          const ins = await pool.query(
+            `INSERT INTO interview_drives (
+               company_id, placement_request_id, title, role_title, batch_year,
+               description, location, package_ctc
+             ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+            [
+              companyId,
+              pr.id,
+              compName,
+              pr.job_title || "Campus Interview Drive",
+              batchLabel,
+              pr.job_description || "",
+              pr.hiring_mode || "On-Campus & Online",
+              pr.package_ctc || "",
+            ]
+          );
+          const roundsArr = Array.isArray(pr.selection_rounds) ? pr.selection_rounds : [];
+          await ensureDefaultRoundsForDrive(ins.rows[0].id, companyId, roundsArr);
+        }
+      } else {
+        const ins = await pool.query(
+          `INSERT INTO interview_drives (company_id, title, role_title, batch_year)
+           VALUES ($1, $2, $3, $4) RETURNING *`,
+          [companyId, compName, "Campus Interview Drive", "2026 Batch"]
+        );
+        await ensureDefaultRoundsForDrive(ins.rows[0].id, companyId);
+      }
+
+      drivesRes = await pool.query(
+        `SELECT * FROM interview_drives WHERE company_id = $1 ORDER BY id ASC`,
+        [companyId]
+      );
+    }
+
+    const drives = drivesRes.rows;
+    const activeDrive =
+      (requestedDriveId ? drives.find((d) => d.id === requestedDriveId) : null) || drives[0];
+
+    const rounds = await ensureDefaultRoundsForDrive(activeDrive.id, companyId);
+
+    // Sync candidates shortlisted from Talent Pool into matching rounds of the primary drive
+    const shRes = await pool.query(
+      `SELECT sh.*
+       FROM shortlists sh
+       JOIN students s ON s.id = sh.student_id
+       WHERE sh.company_id = $1 AND s.college_id IS NOT NULL
+         AND sh.status IN ('Shortlisted', 'Interview', 'Selected', 'Rejected')`,
+      [companyId]
+    );
+
+    const inDriveRes = await pool.query(
+      `SELECT DISTINCT student_id FROM interview_round_candidates WHERE drive_id = $1`,
+      [activeDrive.id]
+    );
+    const alreadyInDrive = new Set<number>(inDriveRes.rows.map((r) => Number(r.student_id)));
+
+    const roundLookup = [...rounds];
+    for (const sh of shRes.rows) {
+      const sid = Number(sh.student_id);
+      if (alreadyInDrive.has(sid)) continue;
+
+      let targetRound = roundLookup[0];
+      if (sh.next_round_name) {
+        const match = roundLookup.find(
+          (r) => String(r.title || "").trim().toLowerCase() === String(sh.next_round_name).trim().toLowerCase()
+        );
+        if (match) {
+          targetRound = match;
+        } else {
+          // Insert custom round scheduled in Talent Pool so candidate lands in exact round
+          const nextOrd = roundLookup.reduce((m, r) => Math.max(m, Number(r.round_order || 0)), 0) + 1;
+          const insR = await pool.query(
+            `INSERT INTO interview_rounds (
+               drive_id, company_id, round_order, title, status, mode,
+               scheduled_date, scheduled_time, duration, venue_location, notes
+             ) VALUES ($1,$2,$3,$4,'In Progress',$5,$6,$7,$8,$9,$10) RETURNING *`,
+            [
+              activeDrive.id,
+              companyId,
+              nextOrd,
+              sh.next_round_name,
+              sh.round_mode === "Offline" ? "Offline" : "Online",
+              sh.scheduled_date || null,
+              sh.scheduled_time || null,
+              sh.duration || "60 Minutes",
+              sh.venue_location || null,
+              sh.instructions || "",
+            ]
+          );
+          targetRound = insR.rows[0];
+          roundLookup.push(targetRound);
+        }
+      }
+
+      const mappedStatus =
+        sh.status === "Selected"
+          ? "Selected"
+          : sh.status === "Rejected"
+          ? "Rejected"
+          : "In Review";
+
+      await pool.query(
+        `INSERT INTO interview_round_candidates (round_id, drive_id, company_id, student_id, status)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (round_id, student_id) DO NOTHING`,
+        [targetRound.id, activeDrive.id, companyId, sid, mappedStatus]
+      );
+      alreadyInDrive.add(sid);
+    }
+
+    // If user navigated from Talent Pool for a specific studentId, ensure that student is in Round 1
+    let focusedRoundId: number | null = null;
+    if (ensureStudentId && Number.isFinite(ensureStudentId)) {
+      const stuCheck = await pool.query(
+        `SELECT id FROM students WHERE id = $1 AND college_id IS NOT NULL`,
+        [ensureStudentId]
+      );
+      if (stuCheck.rows.length > 0) {
+        if (!alreadyInDrive.has(ensureStudentId) && roundLookup[0]) {
+          await pool.query(
+            `INSERT INTO interview_round_candidates (round_id, drive_id, company_id, student_id, status)
+             VALUES ($1,$2,$3,$4,'In Review')
+             ON CONFLICT (round_id, student_id) DO NOTHING`,
+            [roundLookup[0].id, activeDrive.id, companyId, ensureStudentId]
+          );
+          focusedRoundId = roundLookup[0].id;
+        } else {
+          const curR = await pool.query(
+            `SELECT rc.round_id
+             FROM interview_round_candidates rc
+             JOIN interview_rounds ir ON ir.id = rc.round_id
+             WHERE rc.drive_id = $1 AND rc.student_id = $2
+             ORDER BY ir.round_order DESC, rc.id DESC LIMIT 1`,
+            [activeDrive.id, ensureStudentId]
+          );
+          focusedRoundId = curR.rows[0]?.round_id ?? roundLookup[0]?.id ?? null;
+        }
+      }
+    }
+
+    const finalRoundsRes = await pool.query(
+      `SELECT ir.*, m.room_code AS meeting_room_code
+       FROM interview_rounds ir
+       LEFT JOIN meetings m ON m.id = ir.meeting_id
+       WHERE ir.drive_id = $1
+       ORDER BY ir.round_order ASC, ir.id ASC`,
+      [activeDrive.id]
+    );
+
+    const candRes = await pool.query(
+      `SELECT rc.id AS entry_id, rc.round_id, rc.drive_id, rc.marks, rc.status AS round_status,
+              rc.remarks, rc.is_draft, rc.updated_at AS entry_updated_at,
+              s.*, col.college_name,
+              sh.status AS shortlist_status, sh.next_round_name
+       FROM interview_round_candidates rc
+       JOIN students s ON s.id = rc.student_id
+       JOIN colleges col ON col.id = s.college_id
+       LEFT JOIN shortlists sh ON sh.company_id = $1 AND sh.student_id = s.id
+       WHERE rc.drive_id = $2
+       ORDER BY rc.id ASC`,
+      [companyId, activeDrive.id]
+    );
+
+    const poolRes = await pool.query(
+      `SELECT s.id, s.full_name, s.enrollment_no, s.department_code, s.cgpa,
+              s.college_id, col.college_name
+       FROM students s
+       JOIN colleges col ON col.id = s.college_id
+       WHERE s.college_id IS NOT NULL
+       ORDER BY s.cgpa DESC, s.full_name ASC`
+    );
+
+    const acceptedCollegesRes = await pool.query(
+      `SELECT DISTINCT col.id, col.college_name
+       FROM placement_requests pr
+       JOIN colleges col ON col.id = pr.college_id
+       WHERE pr.company_id = $1 AND pr.status = 'Accepted'`,
+      [companyId]
+    );
+
+    return res.json({
+      company,
+      drives,
+      activeDrive,
+      rounds: finalRoundsRes.rows,
+      entries: candRes.rows,
+      poolCandidates: poolRes.rows,
+      collegesCount: acceptedCollegesRes.rows.length || new Set(candRes.rows.map((r) => r.college_id)).size,
+      focusedRoundId,
+      focusedStudentId: ensureStudentId,
+    });
+  } catch (err) {
+    console.error("Load interview pipeline error:", err);
+    return res.status(500).json({ error: "Failed to load interview pipeline" });
+  }
+});
+
+// POST /api/company/interview-pipeline/drives
+router.post("/interview-pipeline/drives", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const { title, roleTitle, batchYear, description, location, packageCtc } = req.body;
+    if (!roleTitle) {
+      return res.status(400).json({ error: "Role / Job title is required" });
+    }
+    const compRes = await pool.query(`SELECT company_name FROM companies WHERE id = $1`, [companyId]);
+    const compName = compRes.rows[0]?.company_name || "Company";
+    const ins = await pool.query(
+      `INSERT INTO interview_drives (company_id, title, role_title, batch_year, description, location, package_ctc)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [
+        companyId,
+        String(title || compName).trim(),
+        String(roleTitle).trim(),
+        String(batchYear || "2026 Batch").trim(),
+        description || "",
+        location || "",
+        packageCtc || "",
+      ]
+    );
+    await ensureDefaultRoundsForDrive(ins.rows[0].id, companyId);
+    return res.status(201).json({ drive: ins.rows[0] });
+  } catch (err) {
+    console.error("Create drive error:", err);
+    return res.status(500).json({ error: "Failed to create interview drive" });
+  }
+});
+
+// PATCH /api/company/interview-pipeline/drives/:driveId
+router.patch("/interview-pipeline/drives/:driveId", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const driveId = Number(req.params.driveId);
+    const { title, roleTitle, batchYear, description, location, packageCtc } = req.body;
+    const upd = await pool.query(
+      `UPDATE interview_drives
+       SET title = COALESCE($3, title),
+           role_title = COALESCE($4, role_title),
+           batch_year = COALESCE($5, batch_year),
+           description = COALESCE($6, description),
+           location = COALESCE($7, location),
+           package_ctc = COALESCE($8, package_ctc),
+           updated_at = NOW()
+       WHERE id = $1 AND company_id = $2 RETURNING *`,
+      [driveId, companyId, title || null, roleTitle || null, batchYear || null, description ?? null, location ?? null, packageCtc ?? null]
+    );
+    if (upd.rows.length === 0) return res.status(404).json({ error: "Interview drive not found" });
+    return res.json({ drive: upd.rows[0] });
+  } catch (err) {
+    console.error("Update drive error:", err);
+    return res.status(500).json({ error: "Failed to update interview drive" });
+  }
+});
+
+// POST /api/company/interview-pipeline/rounds
+router.post("/interview-pipeline/rounds", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const {
+      driveId,
+      title,
+      status,
+      mode,
+      scheduledDate,
+      scheduledTime,
+      duration,
+      venueLocation,
+      notes,
+    } = req.body;
+
+    if (!driveId || !String(title || "").trim()) {
+      return res.status(400).json({ error: "Drive ID and round name are required" });
+    }
+
+    await client.query("BEGIN");
+    const ordRes = await client.query(
+      `SELECT COALESCE(MAX(round_order), 0)::int AS max_ord FROM interview_rounds WHERE drive_id = $1 AND company_id = $2`,
+      [Number(driveId), companyId]
+    );
+    const nextOrder = Number(ordRes.rows[0]?.max_ord || 0) + 1;
+
+    let meetingId: number | null = null;
+    if ((mode || "Online") === "Online" && scheduledDate && scheduledTime) {
+      const compRes = await client.query(`SELECT company_name FROM companies WHERE id = $1`, [companyId]);
+      const colRes = await client.query(
+        `SELECT DISTINCT col.id AS "collegeId", col.college_name AS "collegeName"
+         FROM placement_requests pr
+         JOIN colleges col ON col.id = pr.college_id
+         WHERE pr.company_id = $1 AND pr.status = 'Accepted'`,
+        [companyId]
+      );
+      const mRes = await client.query(
+        `INSERT INTO meetings (
+           title, description, organizer_role, organizer_company_id, organizer_name,
+           meeting_type, meeting_date, start_time, end_time, target_colleges,
+           target_departments, participant_count, audience_label, college_status, company_status,
+           published_to_students, room_code
+         ) VALUES ($1,$2,'company',$3,$4,'Interview',$5,$6,$7,$8::jsonb,'{"All Departments"}',25,'Interview Round Candidates','Scheduled','Upcoming',true,$9)
+         RETURNING id`,
+        [
+          `${String(title).trim()} – ${compRes.rows[0]?.company_name || "Interview"}`,
+          notes || `Interview round (${String(title).trim()}) conducted online via Placement Hub.`,
+          companyId,
+          compRes.rows[0]?.company_name || "Company",
+          scheduledDate,
+          scheduledTime,
+          duration || "60 Minutes",
+          JSON.stringify(colRes.rows),
+          `rnd-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        ]
+      );
+      meetingId = mRes.rows[0].id;
+    }
+
+    const ins = await client.query(
+      `INSERT INTO interview_rounds (
+         drive_id, company_id, round_order, title, status, mode,
+         scheduled_date, scheduled_time, duration, venue_location, meeting_id, notes
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      [
+        Number(driveId),
+        companyId,
+        nextOrder,
+        String(title).trim(),
+        status || "Upcoming",
+        mode || "Online",
+        scheduledDate || null,
+        scheduledTime || null,
+        duration || "60 Minutes",
+        venueLocation || null,
+        meetingId,
+        notes || "",
+      ]
+    );
+    await client.query("COMMIT");
+    return res.status(201).json({ round: ins.rows[0] });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Add round error:", err);
+    return res.status(500).json({ error: "Failed to create round" });
+  } finally {
+    client.release();
+  }
+});
+
+// PATCH /api/company/interview-pipeline/rounds/:roundId
+router.patch("/interview-pipeline/rounds/:roundId", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+    const {
+      title,
+      status,
+      mode,
+      scheduledDate,
+      scheduledTime,
+      duration,
+      venueLocation,
+      notes,
+    } = req.body;
+
+    const existing = await client.query(
+      `SELECT * FROM interview_rounds WHERE id = $1 AND company_id = $2`,
+      [roundId, companyId]
+    );
+    if (existing.rows.length === 0) return res.status(404).json({ error: "Round not found" });
+    const prev = existing.rows[0];
+
+    await client.query("BEGIN");
+    let meetingId: number | null = prev.meeting_id || null;
+    const effMode = mode || prev.mode || "Online";
+    const effDate = scheduledDate !== undefined ? scheduledDate : prev.scheduled_date;
+    const effTime = scheduledTime !== undefined ? scheduledTime : prev.scheduled_time;
+    const effTitle = title || prev.title;
+
+    if (effMode === "Online" && effDate && effTime && !meetingId) {
+      const compRes = await client.query(`SELECT company_name FROM companies WHERE id = $1`, [companyId]);
+      const colRes = await client.query(
+        `SELECT DISTINCT col.id AS "collegeId", col.college_name AS "collegeName"
+         FROM placement_requests pr
+         JOIN colleges col ON col.id = pr.college_id
+         WHERE pr.company_id = $1 AND pr.status = 'Accepted'`,
+        [companyId]
+      );
+      const mRes = await client.query(
+        `INSERT INTO meetings (
+           title, description, organizer_role, organizer_company_id, organizer_name,
+           meeting_type, meeting_date, start_time, end_time, target_colleges,
+           target_departments, participant_count, audience_label, college_status, company_status,
+           published_to_students, room_code
+         ) VALUES ($1,$2,'company',$3,$4,'Interview',$5,$6,$7,$8::jsonb,'{"All Departments"}',25,'Interview Round Candidates','Scheduled','Upcoming',true,$9)
+         RETURNING id`,
+        [
+          `${effTitle} – ${compRes.rows[0]?.company_name || "Interview"}`,
+          notes || prev.notes || `Interview round (${effTitle}) conducted online via Placement Hub.`,
+          companyId,
+          compRes.rows[0]?.company_name || "Company",
+          effDate,
+          effTime,
+          duration || prev.duration || "60 Minutes",
+          JSON.stringify(colRes.rows),
+          `rnd-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        ]
+      );
+      meetingId = mRes.rows[0].id;
+    }
+
+    const upd = await client.query(
+      `UPDATE interview_rounds
+       SET title = COALESCE($3, title),
+           status = COALESCE($4, status),
+           mode = COALESCE($5, mode),
+           scheduled_date = COALESCE($6, scheduled_date),
+           scheduled_time = COALESCE($7, scheduled_time),
+           duration = COALESCE($8, duration),
+           venue_location = COALESCE($9, venue_location),
+           notes = COALESCE($10, notes),
+           meeting_id = $11
+       WHERE id = $1 AND company_id = $2 RETURNING *`,
+      [
+        roundId,
+        companyId,
+        title || null,
+        status || null,
+        mode || null,
+        scheduledDate !== undefined ? scheduledDate : null,
+        scheduledTime !== undefined ? scheduledTime : null,
+        duration || null,
+        venueLocation !== undefined ? venueLocation : null,
+        notes !== undefined ? notes : null,
+        meetingId,
+      ]
+    );
+
+    await client.query("COMMIT");
+    return res.json({ round: upd.rows[0] });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Update round error:", err);
+    return res.status(500).json({ error: "Failed to update round" });
+  } finally {
+    client.release();
+  }
+});
+
+// DELETE /api/company/interview-pipeline/rounds/:roundId
+router.delete("/interview-pipeline/rounds/:roundId", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+    const del = await pool.query(
+      `DELETE FROM interview_rounds WHERE id = $1 AND company_id = $2 RETURNING drive_id`,
+      [roundId, companyId]
+    );
+    if (del.rows.length === 0) return res.status(404).json({ error: "Round not found" });
+    // Re-number remaining rounds cleanly
+    const rem = await pool.query(
+      `SELECT id FROM interview_rounds WHERE drive_id = $1 ORDER BY round_order ASC, id ASC`,
+      [del.rows[0].drive_id]
+    );
+    for (let i = 0; i < rem.rows.length; i++) {
+      await pool.query(`UPDATE interview_rounds SET round_order = $1 WHERE id = $2`, [i + 1, rem.rows[i].id]);
+    }
+    return res.json({ deleted: true });
+  } catch (err) {
+    console.error("Delete round error:", err);
+    return res.status(500).json({ error: "Failed to delete round" });
+  }
+});
+
+// POST /api/company/interview-pipeline/rounds/:roundId/candidates (Add / Remove candidates)
+router.post("/interview-pipeline/rounds/:roundId/candidates", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+    const { addStudentIds = [], removeStudentIds = [] } = req.body as {
+      addStudentIds?: number[];
+      removeStudentIds?: number[];
+    };
+
+    const rndRes = await client.query(
+      `SELECT * FROM interview_rounds WHERE id = $1 AND company_id = $2`,
+      [roundId, companyId]
+    );
+    if (rndRes.rows.length === 0) return res.status(404).json({ error: "Round not found" });
+    const round = rndRes.rows[0];
+
+    await client.query("BEGIN");
+    if (Array.isArray(removeStudentIds) && removeStudentIds.length > 0) {
+      await client.query(
+        `DELETE FROM interview_round_candidates WHERE round_id = $1 AND company_id = $2 AND student_id = ANY($3::int[])`,
+        [roundId, companyId, removeStudentIds.map(Number)]
+      );
+    }
+
+    for (const sidRaw of addStudentIds) {
+      const sid = Number(sidRaw);
+      if (!Number.isFinite(sid)) continue;
+      await client.query(
+        `INSERT INTO interview_round_candidates (round_id, drive_id, company_id, student_id, status)
+         VALUES ($1,$2,$3,$4,'In Review')
+         ON CONFLICT (round_id, student_id) DO NOTHING`,
+        [roundId, round.drive_id, companyId, sid]
+      );
+    }
+    await client.query("COMMIT");
+    return res.json({ updated: true, added: addStudentIds.length, removed: removeStudentIds.length });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Update round candidates error:", err);
+    return res.status(500).json({ error: "Failed to update round candidates" });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/company/interview-pipeline/rounds/:roundId/decision
+router.post("/interview-pipeline/rounds/:roundId/decision", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await Promise.all([ensureInterviewPipelineSchema(), ensureTalentDecisionSchema()]);
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+    const { studentIds, action, targetRoundId, marks, remarks } = req.body as {
+      studentIds: number[];
+      action: "Select" | "Next Round" | "Reject" | "Hold" | "In Review" | "Update";
+      targetRoundId?: number;
+      marks?: string;
+      remarks?: string;
+    };
+
+    if (!Array.isArray(studentIds) || studentIds.length === 0) {
+      return res.status(400).json({ error: "Select at least one candidate first" });
+    }
+
+    const rndRes = await client.query(
+      `SELECT * FROM interview_rounds WHERE id = $1 AND company_id = $2`,
+      [roundId, companyId]
+    );
+    if (rndRes.rows.length === 0) return res.status(404).json({ error: "Round not found" });
+    const round = rndRes.rows[0];
+
+    let destRound: any = null;
+    if (action === "Next Round") {
+      if (targetRoundId) {
+        const tRes = await client.query(
+          `SELECT * FROM interview_rounds WHERE id = $1 AND drive_id = $2 AND company_id = $3`,
+          [Number(targetRoundId), round.drive_id, companyId]
+        );
+        destRound = tRes.rows[0] || null;
+      } else {
+        const tRes = await client.query(
+          `SELECT * FROM interview_rounds
+           WHERE drive_id = $1 AND company_id = $2 AND round_order > $3
+           ORDER BY round_order ASC, id ASC LIMIT 1`,
+          [round.drive_id, companyId, round.round_order]
+        );
+        destRound = tRes.rows[0] || null;
+      }
+      if (!destRound) {
+        return res.status(400).json({ error: "No subsequent round available. Click '+ Add Next Round' first." });
+      }
+    }
+
+    await client.query("BEGIN");
+    const statusMap: Record<string, string> = {
+      Select: "Selected",
+      "Next Round": "Shortlisted",
+      Reject: "Rejected",
+      Hold: "On Hold",
+      "In Review": "In Review",
+    };
+
+    for (const rawSid of studentIds) {
+      const sid = Number(rawSid);
+      const nextStatus = statusMap[action];
+      await client.query(
+        `UPDATE interview_round_candidates
+         SET status = COALESCE($3, status),
+             marks = CASE WHEN $4::varchar IS NOT NULL THEN $4 ELSE marks END,
+             remarks = CASE WHEN $5::text IS NOT NULL THEN $5 ELSE remarks END,
+             is_draft = true,
+             updated_at = NOW()
+         WHERE round_id = $1 AND student_id = $2`,
+        [roundId, sid, nextStatus || null, marks !== undefined ? marks : null, remarks !== undefined ? remarks : null]
+      );
+
+      if (action === "Next Round" && destRound) {
+        await client.query(
+          `INSERT INTO interview_round_candidates (round_id, drive_id, company_id, student_id, status, is_draft)
+           VALUES ($1,$2,$3,$4,'In Review',true)
+           ON CONFLICT (round_id, student_id)
+           DO UPDATE SET status = CASE WHEN interview_round_candidates.status = 'Rejected' THEN 'In Review' ELSE interview_round_candidates.status END,
+                         updated_at = NOW()`,
+          [destRound.id, round.drive_id, companyId, sid]
+        );
+        if (destRound.status === "Upcoming" || destRound.status === "Pending") {
+          await client.query(
+            `UPDATE interview_rounds SET status = 'In Progress' WHERE id = $1`,
+            [destRound.id]
+          );
+        }
+        await client.query(
+          `INSERT INTO shortlists (company_id, student_id, status, next_round_name, is_published, updated_at)
+           VALUES ($1,$2,'Shortlisted',$3,false,NOW())
+           ON CONFLICT (company_id, student_id)
+           DO UPDATE SET status = 'Shortlisted', next_round_name = EXCLUDED.next_round_name, is_published = false, updated_at = NOW()`,
+          [companyId, sid, destRound.title]
+        );
+      } else if (action === "Select" || action === "Reject") {
+        const shStatus = action === "Select" ? "Selected" : "Rejected";
+        await client.query(
+          `INSERT INTO shortlists (company_id, student_id, status, next_round_name, is_published, updated_at)
+           VALUES ($1,$2,$3,$4,false,NOW())
+           ON CONFLICT (company_id, student_id)
+           DO UPDATE SET status = EXCLUDED.status, next_round_name = EXCLUDED.next_round_name, is_published = false, updated_at = NOW()`,
+          [companyId, sid, shStatus, round.title]
+        );
+      }
+    }
+
+    await client.query("COMMIT");
+    metric("interview_pipeline.decision", studentIds.length, { action: action.toLowerCase().replace(/\s+/g, "_") });
+    return res.json({
+      updated: true,
+      count: studentIds.length,
+      movedToRound: destRound ? destRound.title : null,
+    });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Round decision error:", err);
+    return res.status(500).json({ error: "Failed to save candidate decision" });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/company/interview-pipeline/rounds/:roundId/bulk-upload
+router.post("/interview-pipeline/rounds/:roundId/bulk-upload", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+    const { rows = [] } = req.body as {
+      rows: Array<{ identifier: string; marks?: string; status?: string }>;
+    };
+
+    const rndRes = await client.query(
+      `SELECT * FROM interview_rounds WHERE id = $1 AND company_id = $2`,
+      [roundId, companyId]
+    );
+    if (rndRes.rows.length === 0) return res.status(404).json({ error: "Round not found" });
+    const round = rndRes.rows[0];
+
+    const stuRes = await client.query(
+      `SELECT id, LOWER(COALESCE(enrollment_no, '')) AS roll, LOWER(COALESCE(full_name, '')) AS name
+       FROM students WHERE college_id IS NOT NULL`
+    );
+
+    const allowedStatuses = new Set(["In Review", "Shortlisted", "Selected", "Rejected", "On Hold"]);
+    let updatedCount = 0;
+    const unmatched: string[] = [];
+
+    await client.query("BEGIN");
+    for (const item of rows) {
+      const idLower = String(item.identifier || "").trim().toLowerCase();
+      if (!idLower) continue;
+      const stu = stuRes.rows.find((s) => s.roll === idLower || s.name === idLower);
+      if (!stu) {
+        unmatched.push(item.identifier);
+        continue;
+      }
+      const normalizedStatus = allowedStatuses.has(String(item.status || "").trim())
+        ? String(item.status).trim()
+        : null;
+      await client.query(
+        `INSERT INTO interview_round_candidates (round_id, drive_id, company_id, student_id, marks, status)
+         VALUES ($1,$2,$3,$4,$5,$6)
+         ON CONFLICT (round_id, student_id)
+         DO UPDATE SET
+           marks = COALESCE($5, interview_round_candidates.marks),
+           status = COALESCE($6, interview_round_candidates.status),
+           updated_at = NOW()`,
+        [
+          roundId,
+          round.drive_id,
+          companyId,
+          stu.id,
+          item.marks ? String(item.marks).trim() : null,
+          normalizedStatus || "In Review",
+        ]
+      );
+      updatedCount++;
+    }
+    await client.query("COMMIT");
+    return res.json({ updatedCount, unmatched });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Bulk upload results error:", err);
+    return res.status(500).json({ error: "Failed to upload results" });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/company/interview-pipeline/rounds/:roundId/draft
+router.post("/interview-pipeline/rounds/:roundId/draft", async (req: AuthedRequest, res: Response) => {
+  try {
+    await ensureInterviewPipelineSchema();
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+    await pool.query(
+      `UPDATE interview_round_candidates SET is_draft = true, updated_at = NOW() WHERE round_id = $1 AND company_id = $2`,
+      [roundId, companyId]
+    );
+    return res.json({ savedDraft: true });
+  } catch (err) {
+    console.error("Save round draft error:", err);
+    return res.status(500).json({ error: "Failed to save draft" });
+  }
+});
+
+// POST /api/company/interview-pipeline/rounds/:roundId/publish
+router.post("/interview-pipeline/rounds/:roundId/publish", async (req: AuthedRequest, res: Response) => {
+  const client = await pool.connect();
+  try {
+    await Promise.all([ensureInterviewPipelineSchema(), ensureTalentDecisionSchema()]);
+    const companyId = req.user!.companyId!;
+    const roundId = Number(req.params.roundId);
+
+    const rndRes = await client.query(
+      `SELECT * FROM interview_rounds WHERE id = $1 AND company_id = $2`,
+      [roundId, companyId]
+    );
+    if (rndRes.rows.length === 0) return res.status(404).json({ error: "Round not found" });
+    const round = rndRes.rows[0];
+
+    await client.query("BEGIN");
+    const compRes = await client.query(`SELECT company_name FROM companies WHERE id = $1`, [companyId]);
+    const compName = compRes.rows[0]?.company_name || "Company";
+
+    await client.query(
+      `UPDATE interview_rounds SET is_published = true, published_at = NOW() WHERE id = $1`,
+      [roundId]
+    );
+    await client.query(
+      `UPDATE interview_round_candidates SET is_draft = false, updated_at = NOW() WHERE round_id = $1`,
+      [roundId]
+    );
+
+    const rowsRes = await client.query(
+      `SELECT rc.*, s.user_id AS student_user_id, s.college_id, col.user_id AS college_user_id
+       FROM interview_round_candidates rc
+       JOIN students s ON s.id = rc.student_id
+       LEFT JOIN colleges col ON col.id = s.college_id
+       WHERE rc.round_id = $1`,
+      [roundId]
+    );
+
+    const notifiedColleges = new Set<number>();
+    let publishedCount = 0;
+
+    for (const row of rowsRes.rows) {
+      if (!["Shortlisted", "Selected", "Rejected", "On Hold"].includes(row.status)) continue;
+      publishedCount++;
+
+      const shortlistStatus =
+        row.status === "Selected"
+          ? "Selected"
+          : row.status === "Rejected"
+          ? "Rejected"
+          : "Shortlisted";
+      await client.query(
+        `INSERT INTO shortlists (company_id, student_id, status, next_round_name, is_published, published_at, updated_at)
+         VALUES ($1,$2,$3,$4,true,NOW(),NOW())
+         ON CONFLICT (company_id, student_id)
+         DO UPDATE SET status = EXCLUDED.status, next_round_name = EXCLUDED.next_round_name, is_published = true, published_at = NOW(), updated_at = NOW()`,
+        [companyId, row.student_id, shortlistStatus, round.title]
+      );
+
+      const appStatus =
+        row.status === "Selected"
+          ? "Hired"
+          : row.status === "Rejected"
+          ? "Rejected"
+          : "Shortlisted";
+      await client.query(
+        `UPDATE applications SET status = $3, updated_at = NOW() WHERE company_id = $1 AND student_id = $2`,
+        [companyId, row.student_id, appStatus]
+      );
+
+      if (row.student_user_id) {
+        await client.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, $2, $3, 'interview', '/student/applications')`,
+          [
+            row.student_user_id,
+            `${compName} – ${round.title} Result Published`,
+            `Your status for ${round.title} is: ${row.status}${row.marks ? ` (Score: ${row.marks})` : ""}.`,
+          ]
+        );
+      }
+      if (row.college_user_id && !notifiedColleges.has(row.college_user_id)) {
+        notifiedColleges.add(row.college_user_id);
+        await client.query(
+          `INSERT INTO notifications (user_id, title, message, category, link_url)
+           VALUES ($1, $2, $3, 'interview', '/college/companies')`,
+          [
+            row.college_user_id,
+            `${compName} Published ${round.title} Results`,
+            `${compName} published round results for ${round.title}.`,
+          ]
+        );
+      }
+    }
+
+    await client.query("COMMIT");
+    metric("interview_pipeline.published", 1, { outcome: "success" });
+    return res.json({ published: true, publishedCount });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    metric("interview_pipeline.published", 1, { outcome: "error" });
+    console.error("Publish round results error:", err);
+    return res.status(500).json({ error: "Failed to publish round results" });
+  } finally {
+    client.release();
   }
 });
 

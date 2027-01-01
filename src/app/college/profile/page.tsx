@@ -456,7 +456,7 @@ export default function CollegeProfilePage() {
               <span>Address &amp; Location</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-3">
                 <label className="block text-[13px] font-semibold text-[#14233B] mb-1.5">
                   Country <span className="text-rose-500">*</span>
@@ -531,10 +531,10 @@ export default function CollegeProfilePage() {
             </div>
 
             {/* Google Maps Preview Bar matching screenshot */}
-            <div className="rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] overflow-hidden flex items-center justify-between pr-4 h-14">
-              <div className="flex items-center gap-3.5 h-full">
+            <div className="rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pr-3 sm:pr-4 pb-2.5 sm:pb-0 min-h-[56px]">
+              <div className="flex items-center gap-3 h-14 sm:h-14 min-w-0">
                 {/* Stylized Mini Map Graphic */}
-                <div className="relative w-28 h-full bg-[#EEF4EA] border-r border-[#D8E3F0] overflow-hidden shrink-0">
+                <div className="relative w-24 sm:w-28 h-full bg-[#EEF4EA] border-r border-[#D8E3F0] overflow-hidden shrink-0">
                   <svg viewBox="0 0 112 56" className="w-full h-full">
                     <rect width="112" height="56" fill="#F1F5EE" />
                     <rect x="8" y="6" width="28" height="18" rx="3" fill="#DDEED8" />
@@ -547,7 +547,7 @@ export default function CollegeProfilePage() {
                     <MapPin className="w-6 h-6 text-[#EF4444] fill-[#EF4444]/20 drop-shadow-sm" />
                   </div>
                 </div>
-                <span className="text-[13px] font-bold text-[#14233B]">
+                <span className="text-[13px] font-bold text-[#14233B] leading-snug pr-2">
                   College Location (Google Maps)
                 </span>
               </div>
@@ -556,7 +556,7 @@ export default function CollegeProfilePage() {
                 href={mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-semibold text-[#0756D9] hover:underline inline-flex items-center gap-1 shrink-0"
+                className="text-xs font-semibold text-[#0756D9] hover:underline inline-flex items-center gap-1 shrink-0 pl-3 sm:pl-0"
               >
                 View on Maps <ArrowUpRight className="w-3.5 h-3.5" />
               </a>

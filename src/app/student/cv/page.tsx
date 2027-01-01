@@ -80,46 +80,82 @@ export default function StudentCvPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
         <div>
           <div className="ph-breadcrumb">Student Panel / My CV</div>
-          <div className="flex items-center gap-2.5 mt-1">
-            <FileText className="w-6 h-6 text-[#0756D9]" />
+          <div className="flex items-center gap-2 sm:gap-2.5 mt-1">
+            <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-[#0756D9]" />
             <h1 className="ph-page-title">My CV</h1>
           </div>
-          <p className="text-[14px] text-[#64748B] mt-1">Build and manage your professional CV for placement opportunities.</p>
+          <p className="text-[13px] sm:text-[14px] text-[#64748B] mt-1">Build and manage your professional CV for placement opportunities.</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2 rounded-[10px] bg-white border border-[#D8E3F0] min-w-[200px]">
-            <div className="flex items-center justify-between text-[12px] font-semibold text-[#16A34A] mb-1">
-              <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> CV Completion: {completion}%</span>
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
+          <div className="px-3.5 py-2 rounded-[12px] bg-white border border-[#D8E3F0] shadow-card flex-1 min-w-[165px] lg:min-w-[210px]">
+            <div className="flex items-center justify-between text-[12px] font-semibold text-[#14233B] mb-1.5">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+                <span>CV Completion: {completion}%</span>
+              </span>
             </div>
-            <div className="h-1.5 rounded-full bg-[#EAF3FF] overflow-hidden">
-              <div className="h-full bg-[#16A34A] rounded-full" style={{ width: `${completion}%` }} />
+            <div className="h-2 rounded-full bg-[#EAF3FF] overflow-hidden">
+              <div className="h-full bg-[#16A34A] rounded-full transition-all" style={{ width: `${completion}%` }} />
             </div>
           </div>
-          <button
-            onClick={() => setPreviewOpen(true)}
-            className="ph-btn-secondary px-3.5 py-2"
-          >
-            <Eye className="w-4 h-4 text-[#0756D9]" /> Preview CV
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="ph-btn-primary px-4 py-2"
-          >
-            <Download className="w-4 h-4" /> Download PDF
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setPreviewOpen(true)}
+              className="ph-btn-secondary px-3 sm:px-3.5 py-2 text-[13px]"
+            >
+              <Eye className="w-4 h-4 text-[#0756D9]" />
+              <span className="sm:hidden">Preview</span>
+              <span className="hidden sm:inline">Preview CV</span>
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="ph-btn-primary px-3 sm:px-4 py-2 text-[13px]"
+            >
+              <Download className="w-4 h-4" />
+              <span className="sm:hidden">Download</span>
+              <span className="hidden sm:inline">Download PDF</span>
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Mobile Icon-Card Section Strip matching Reference Screenshot 1 */}
+      <div className="no-print lg:hidden flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1">
+        {SECTION_TABS.map((tab) => {
+          const active = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`relative min-w-[74px] flex-1 px-2 py-2.5 rounded-[12px] border flex flex-col items-center justify-center gap-1.5 transition shrink-0 ${
+                active
+                  ? "bg-[#0756D9] border-[#0756D9] text-white shadow-sm"
+                  : "bg-white border-[#D8E3F0] text-[#14233B] hover:bg-[#EDF4FD]"
+              }`}
+            >
+              <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center absolute top-1.5 right-1.5 ${active ? "bg-white text-[#16A34A]" : "text-[#16A34A]"}`}>
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </span>
+              <span className={active ? "text-white" : "text-[#0756D9]"}>{tab.icon}</span>
+              <span className="text-[11px] font-semibold leading-tight text-center whitespace-nowrap">
+                {tab.key === "additional" ? "More" : tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Main 3-Column Builder Layout (students.pdf Page 7) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Section Tabs */}
-        <div className="no-print lg:col-span-3 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-3 space-y-1 h-fit">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        {/* Desktop Left Section Tabs */}
+        <div className="no-print hidden lg:block lg:col-span-3 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-3 space-y-1 h-fit">
           {SECTION_TABS.map((tab) => (
             <button
               key={tab.key}
@@ -140,12 +176,17 @@ export default function StudentCvPage() {
         </div>
 
         {/* Center Editor */}
-        <div className="no-print lg:col-span-5 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4 h-fit">
+        <div className="no-print lg:col-span-5 bg-white rounded-[14px] border border-[#D8E3F0] shadow-card p-4 sm:p-5 space-y-4 h-fit">
           {activeTab === "personal" && (
             <div className="space-y-3 text-xs">
-              <h3 className="font-bold text-base text-[#14233B]">Personal Information</h3>
-              <p className="text-[#64748B]">Enter your basic details as per the college CV format.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-start gap-2.5">
+                <User className="w-5 h-5 text-[#0756D9] shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="font-bold text-base text-[#14233B] leading-tight">Personal Information</h3>
+                  <p className="text-[#64748B] mt-0.5">Enter your basic details as per the college CV format.</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="sm:col-span-2">
                   <label className="block font-semibold text-slate-700 mb-1">Full Name *</label>
                   <input
@@ -209,7 +250,7 @@ export default function StudentCvPage() {
               </div>
               {(cvData.education || []).map((ed: any, idx: number) => (
                 <div key={idx} className="p-3 rounded-xl border border-[#D8E3F0] space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       placeholder="Qualification"
                       value={ed.qualification}
@@ -364,7 +405,7 @@ export default function StudentCvPage() {
                     }}
                     className="w-full px-2.5 py-1.5 rounded-lg border border-[#D8E3F0]"
                   />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       placeholder="Company"
                       value={it.company}
@@ -406,7 +447,7 @@ export default function StudentCvPage() {
                 </button>
               </div>
               {(cvData.certifications || []).map((cert: any, idx: number) => (
-                <div key={idx} className="grid grid-cols-2 gap-2">
+                <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     placeholder="Certification Name"
                     value={cert.name}
@@ -490,7 +531,7 @@ export default function StudentCvPage() {
             <button
               type="button"
               onClick={saveAndNext}
-              className="px-5 py-2.5 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
             >
               Save &amp; Next <ArrowRight className="w-4 h-4" />
             </button>

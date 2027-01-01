@@ -57,10 +57,10 @@ export default function StudentApplicationsPage() {
       </div>
 
       {/* Applications Table */}
-      <div className="ph-card p-5 space-y-4">
+      <div className="ph-card p-4 sm:p-5 space-y-4">
         <h2 className="ph-section-title">Submitted Applications ({applications.length})</h2>
         <div className="ph-table-container">
-          <table className="ph-table">
+          <table className="ph-table min-w-[600px]">
             <thead>
               <tr>
                 <th>Company</th>
@@ -98,7 +98,7 @@ export default function StudentApplicationsPage() {
       </div>
 
       {/* Published Tests & Interview Schedules (Directly from College "Publish to Students"!) */}
-      <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
+      <div className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-[#14233B]">
             <Calendar className="w-4 h-4 text-[#0756D9]" />

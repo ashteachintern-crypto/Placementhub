@@ -87,12 +87,12 @@ export function KpiCard({
   };
   const iconCls = toneMap[tone] || toneMap.blue;
   return (
-    <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-4 py-4 min-h-[84px] shadow-card flex items-center gap-3.5">
-      <div className={`w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0 ${iconCls}`}>
+    <div className="bg-white rounded-[14px] border border-[#D8E3F0] px-3 py-3.5 sm:px-4 sm:py-4 min-h-[80px] sm:min-h-[84px] shadow-card flex items-center gap-2.5 sm:gap-3.5">
+      <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] flex items-center justify-center shrink-0 ${iconCls}`}>
         {icon}
       </div>
       <div className="min-w-0">
-        <div className="text-[22px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">{value}</div>
+        <div className="text-[20px] sm:text-[24px] font-bold text-[#14233B] leading-tight tabular-nums">{value}</div>
         <div className="text-[12px] sm:text-[13px] font-medium text-[#64748B] leading-snug mt-0.5">{label}</div>
         {sublabel && <div className="text-[11px] sm:text-[12px] text-[#64748B]/90 leading-snug mt-0.5">{sublabel}</div>}
       </div>
@@ -158,12 +158,12 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#14233B]/45 backdrop-blur-[2px]">
-      <div className={`bg-white rounded-[16px] shadow-xl border border-[#D8E3F0] w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden`}>
-        <div className="flex items-start justify-between px-6 py-4 border-b border-[#D8E3F0]">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-4 bg-[#14233B]/45 backdrop-blur-[2px]">
+      <div className={`bg-white rounded-[16px] shadow-xl border border-[#D8E3F0] w-full ${maxWidth} max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh] flex flex-col overflow-hidden`}>
+        <div className="flex items-start justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#D8E3F0]">
           <div>
-            <h3 className="text-[18px] font-semibold text-[#082F63]">{title}</h3>
-            {subtitle && <p className="text-[13px] text-[#64748B] mt-0.5">{subtitle}</p>}
+            <h3 className="text-[17px] sm:text-[18px] font-semibold text-[#082F63]">{title}</h3>
+            {subtitle && <p className="text-[12.5px] sm:text-[13px] text-[#64748B] mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
@@ -172,9 +172,9 @@ export function Modal({
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-6 py-3.5 bg-[#F8FBFF] border-t border-[#D8E3F0] flex items-center justify-end gap-2.5">
+          <div className="px-4 py-3 sm:px-6 sm:py-3.5 bg-[#F8FBFF] border-t border-[#D8E3F0] flex flex-wrap items-center justify-end gap-2">
             {footer}
           </div>
         )}

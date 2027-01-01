@@ -20,12 +20,73 @@ import {
   Copy,
   Save,
   RotateCcw,
+  List,
+  Layers,
+  Settings,
+  Info,
+  GripVertical,
+  Pencil,
+  ChevronDown,
+  Phone,
+  Mail,
+  MapPin,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { KpiCard, Modal, StatusBadge, useToast } from "@/components/ui";
 import { CvPreviewCard } from "@/components/cv/CvPreviewCard";
 
+const DEFAULT_REQUIRED_FIELDS = [
+  { id: "f1", fieldName: "Student Name", fieldType: "Text", required: true },
+  { id: "f2", fieldName: "Department", fieldType: "Dropdown", required: true },
+  { id: "f3", fieldName: "Roll Number", fieldType: "Text", required: true },
+  { id: "f4", fieldName: "Course", fieldType: "Dropdown", required: true },
+  { id: "f5", fieldName: "Admission Year", fieldType: "Year", required: true },
+];
+
+const DEFAULT_CV_SECTIONS = [
+  { id: "s1", key: "personal", title: "Personal Information", enabled: true },
+  { id: "s2", key: "education", title: "Education", enabled: true },
+  { id: "s3", key: "skills", title: "Skills", enabled: true },
+  { id: "s4", key: "projects", title: "Projects", enabled: true },
+  { id: "s5", key: "certifications", title: "Certifications", enabled: false },
+  { id: "s6", key: "internship", title: "Work Experience", enabled: false },
+  { id: "s7", key: "achievements", title: "Achievements", enabled: false },
+  { id: "s8", key: "extracurricular", title: "Extracurricular Activities", enabled: false },
+  { id: "s9", key: "references", title: "References", enabled: false },
+];
+
+function PillToggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+        checked ? "bg-[#0756D9]" : "bg-slate-300"
+      }`}
+    >
+      <span
+        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+          checked ? "translate-x-[18px]" : "translate-x-[3px]"
+        }`}
+      />
+    </button>
+  );
+}
+
 export default function CollegeStudentsPage() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [viewMode, setViewMode] = useState<"directory" | "cvBuilder">("directory");
   const [data, setData] = useState<any>({
@@ -61,11 +122,19 @@ export default function CollegeStudentsPage() {
   const [rejectReason, setRejectReason] = useState("");
 
   // Manage Students & CVs state (Page 16)
+  const [manageTab, setManageTab] = useState<"required" | "builder" | "settings">("required");
   const [reqFields, setReqFields] = useState<any[]>([]);
   const [cvSections, setCvSections] = useState<any[]>([]);
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState("Text");
+  const [addFieldOpen, setAddFieldOpen] = useState(false);
+  const [editingFieldIdx, setEditingFieldIdx] = useState<number | null>(null);
   const [newSectionTitle, setNewSectionTitle] = useState("");
+  const [addSectionOpen, setAddSectionOpen] = useState(false);
+  const [editingSectionIdx, setEditingSectionIdx] = useState<number | null>(null);
+  const [dragFieldIdx, setDragFieldIdx] = useState<number | null>(null);
+  const [dragSectionIdx, setDragSectionIdx] = useState<number | null>(null);
+  const [cvPreviewModalOpen, setCvPreviewModalOpen] = useState(false);
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [removeSearch, setRemoveSearch] = useState("");
   const cvBuilderRef = useRef<HTMLDivElement | null>(null);
@@ -193,9 +262,12 @@ export default function CollegeStudentsPage() {
               ? "College Panel / Student Management"
               : "College Panel / Student Management / Manage Students & CVs"}
           </div>
-          <h1 className="ph-page-title mt-1">
-            {viewMode === "directory" ? "Student Management" : "Manage Students & CVs"}
-          </h1>
+          <div className="flex items-center gap-2.5 mt-1">
+            <Users className="w-6 h-6 text-[#0756D9] shrink-0" />
+            <h1 className="ph-page-title">
+              {viewMode === "directory" ? "Student Management" : "Manage Students & CVs"}
+            </h1>
+          </div>
           <p className="text-[14px] text-[#64748B] mt-1">
             {viewMode === "directory"
               ? "Manage student records, review join requests (by College Code & CV), and track placement activity."
@@ -438,234 +510,588 @@ export default function CollegeStudentsPage() {
           </div>
         </>
       ) : (
-        /* Manage Students & CVs View (college.pdf Page 16!) */
-        <div className="space-y-6">
+        /* Manage Students & CVs View matching Reference Design */
+        <div className="space-y-5">
+          {/* 3 Top Action Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button
+              type="button"
               onClick={() => {
                 setBulkMode(false);
                 setAddModalOpen(true);
               }}
-              className="p-4 rounded-2xl bg-white border border-[#D8E3F0] shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
+              className="p-4 rounded-[14px] bg-white border border-[#D8E3F0] shadow-card hover:border-[#0756D9] text-left flex items-center gap-3.5 transition"
             >
-              <span className="p-3 rounded-xl bg-[#DCEBFC]/60 text-[#0756D9]"><UserPlus className="w-5 h-5" /></span>
-              <div>
-                <div className="font-bold text-sm text-[#14233B]">Add Students</div>
-                <div className="text-xs text-[#64748B]">Add new students to the system (manual or bulk upload)</div>
+              <span className="w-11 h-11 rounded-[10px] bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-bold text-[15px] text-[#14233B]">Add Students</div>
+                <div className="text-xs text-[#64748B] mt-0.5 leading-snug">
+                  Add new students to the system (manual or bulk upload)
+                </div>
               </div>
             </button>
+
             <button
+              type="button"
               onClick={() => setRemoveModalOpen(true)}
-              className="p-4 rounded-2xl bg-white border border-[#D8E3F0] shadow-card hover:border-blue-300 text-left flex items-center gap-3.5"
+              className="p-4 rounded-[14px] bg-white border border-[#D8E3F0] shadow-card hover:border-[#0756D9] text-left flex items-center gap-3.5 transition"
             >
-              <span className="p-3 rounded-xl bg-rose-50 text-rose-600"><UserMinus className="w-5 h-5" /></span>
-              <div>
-                <div className="font-bold text-sm text-[#14233B]">Remove Students</div>
-                <div className="text-xs text-[#64748B]">Remove existing students from the college ({studentsList.length})</div>
+              <span className="w-11 h-11 rounded-[10px] bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0">
+                <UserMinus className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-bold text-[15px] text-[#14233B]">Remove Students</div>
+                <div className="text-xs text-[#64748B] mt-0.5 leading-snug">
+                  Remove existing students from the college ({studentsList.length})
+                </div>
               </div>
             </button>
+
             <button
-              onClick={() => cvBuilderRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="p-4 rounded-2xl bg-[#DCEBFC]/55 border border-[#BFD7F8] hover:border-blue-400 text-left flex items-center gap-3.5"
+              type="button"
+              onClick={() => {
+                setManageTab("builder");
+                setTimeout(() => cvBuilderRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
+              className="p-4 rounded-[14px] bg-[#DCEBFC]/50 border border-[#BFD7F8] shadow-card hover:border-[#0756D9] text-left flex items-center gap-3.5 transition"
             >
-              <span className="p-3 rounded-xl bg-[#0756D9] text-white"><FileText className="w-5 h-5" /></span>
-              <div>
-                <div className="font-bold text-sm text-[#14233B]">Create Institutional CV</div>
-                <div className="text-xs text-slate-600">Design and manage your college&apos;s CV format for students</div>
+              <span className="w-11 h-11 rounded-[10px] bg-[#0756D9] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <FileText className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-bold text-[15px] text-[#14233B]">Create Institutional CV</div>
+                <div className="text-xs text-[#14233B]/80 mt-0.5 leading-snug">
+                  Design and manage your college&apos;s CV format for students.
+                </div>
               </div>
             </button>
           </div>
 
-          <div ref={cvBuilderRef} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Required Student Details */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-[#14233B]">Required Student Details</h3>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  value={newFieldName}
-                  onChange={(e) => setNewFieldName(e.target.value)}
-                  placeholder="New field name (e.g., LinkedIn URL)"
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
-                />
-                <select
-                  value={newFieldType}
-                  onChange={(e) => setNewFieldType(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] text-xs bg-white"
-                >
-                  <option>Text</option>
-                  <option>Dropdown</option>
-                  <option>Year</option>
-                  <option>Number</option>
-                </select>
+          {/* 3 Navigation Pills matching Reference Screenshot */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 whitespace-nowrap">
+            {[
+              { key: "required", label: "Required Details", icon: <List className="w-4 h-4" /> },
+              { key: "builder", label: "Institutional CV Builder", icon: <Layers className="w-4 h-4" /> },
+              { key: "settings", label: "Settings", icon: <Settings className="w-4 h-4" /> },
+            ].map((t) => {
+              const active = manageTab === t.key;
+              return (
                 <button
-                  onClick={() => {
-                    if (!newFieldName.trim()) return;
-                    setReqFields([
-                      ...reqFields,
-                      { id: `f-${Date.now()}`, fieldName: newFieldName.trim(), fieldType: newFieldType, required: true },
-                    ]);
-                    setNewFieldName("");
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#0756D9] text-white text-xs font-semibold inline-flex items-center gap-1"
+                  key={t.key}
+                  type="button"
+                  onClick={() => setManageTab(t.key as any)}
+                  className={`px-4 py-2 rounded-[10px] text-[13px] font-semibold border transition inline-flex items-center gap-2 shrink-0 ${
+                    active
+                      ? "bg-[#0756D9] text-white border-[#0756D9] shadow-sm"
+                      : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EDF4FD]"
+                  }`}
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Field
+                  <span className={active ? "text-white" : "text-[#0756D9]"}>{t.icon}</span>
+                  <span>{t.label}</span>
                 </button>
-              </div>
+              );
+            })}
+          </div>
 
-              <div className="divide-y divide-slate-100 border border-[#D8E3F0] rounded-xl overflow-hidden text-xs">
-                {reqFields.map((f, idx) => (
-                  <div key={f.id || idx} className="px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white">
-                    <div>
-                      <span className="font-semibold text-slate-800">{idx + 1}. {f.fieldName}</span>
-                      <span className="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">{f.fieldType}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <label className="flex items-center gap-1 text-[11px] text-[#64748B]">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(f.required)}
-                          onChange={(e) =>
-                            setReqFields(reqFields.map((x, i) => (i === idx ? { ...x, required: e.target.checked } : x)))
-                          }
-                        />
-                        Required
-                      </label>
+          {manageTab !== "settings" && (
+            <>
+              <div ref={cvBuilderRef} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left Card: Required Student Details */}
+                {manageTab === "required" && (
+                  <div className="lg:col-span-6 ph-card p-5 space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <List className="w-5 h-5 text-[#0756D9] shrink-0" />
+                          <h3 className="text-[16px] font-bold text-[#14233B]">Required Student Details</h3>
+                          <Info className="w-4 h-4 text-[#64748B] shrink-0" />
+                        </div>
+                        <p className="text-xs text-[#64748B] mt-1">
+                          Select and manage the fields that students must fill while registering their profile.
+                        </p>
+                      </div>
                       <button
-                        onClick={() => setReqFields(reqFields.filter((_, i) => i !== idx))}
-                        className="text-rose-500 hover:text-rose-700"
+                        type="button"
+                        onClick={() => setAddFieldOpen((v) => !v)}
+                        className="ph-btn-neutral px-3 py-1.5 text-xs shrink-0"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 text-[#0756D9]" /> Add Field
                       </button>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
 
-            {/* Create Institutional CV + Preview */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-[#14233B]">Create Institutional CV Sections</h3>
-                <div className="flex gap-2">
-                  <input
-                    value={newSectionTitle}
-                    onChange={(e) => setNewSectionTitle(e.target.value)}
-                    placeholder="Add custom section..."
-                    className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] text-xs"
-                  />
-                  <button
-                    onClick={() => {
-                      if (!newSectionTitle.trim()) return;
-                      const key = newSectionTitle.toLowerCase().replace(/[^a-z0-9]/g, "_");
-                      setCvSections([...cvSections, { id: `s-${Date.now()}`, key, title: newSectionTitle.trim(), enabled: true }]);
-                      setNewSectionTitle("");
-                    }}
-                    className="px-3 py-1.5 rounded-lg border border-[#BFD7F8] text-[#0756D9] text-xs font-semibold"
-                  >
-                    + Add Section
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  {cvSections.map((sec, idx) => (
-                    <div
-                      key={sec.id || idx}
-                      className="px-3 py-2 rounded-xl border border-[#D8E3F0] flex items-center justify-between text-xs"
-                    >
-                      <span className="font-medium text-slate-800">{sec.title}</span>
-                      <div className="flex items-center gap-2">
+                    {addFieldOpen && (
+                      <div className="p-3 rounded-xl bg-[#EDF4FD]/70 border border-[#D8E3F0] flex flex-col sm:flex-row gap-2">
                         <input
-                          type="checkbox"
-                          checked={Boolean(sec.enabled)}
-                          onChange={(e) =>
-                            setCvSections(cvSections.map((x, i) => (i === idx ? { ...x, enabled: e.target.checked } : x)))
-                          }
+                          value={newFieldName}
+                          onChange={(e) => setNewFieldName(e.target.value)}
+                          placeholder="Field name (e.g., LinkedIn URL)"
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-[#D8E3F0] bg-white text-xs"
                         />
-                        <button
-                          onClick={() => setCvSections(cvSections.filter((_, i) => i !== idx))}
-                          className="text-rose-500"
+                        <select
+                          value={newFieldType}
+                          onChange={(e) => setNewFieldType(e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] text-xs bg-white"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <option>Text</option>
+                          <option>Dropdown</option>
+                          <option>Year</option>
+                          <option>Number</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!newFieldName.trim()) return;
+                            setReqFields([
+                              ...reqFields,
+                              {
+                                id: `f-${Date.now()}`,
+                                fieldName: newFieldName.trim(),
+                                fieldType: newFieldType,
+                                required: true,
+                              },
+                            ]);
+                            setNewFieldName("");
+                            setAddFieldOpen(false);
+                          }}
+                          className="ph-btn-primary px-3.5 py-1.5 text-xs"
+                        >
+                          Add
                         </button>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    )}
 
-                <div>
-                  <div className="text-xs font-semibold text-[#64748B] mb-2">CV Preview (Institutional Format)</div>
-                  <CvPreviewCard
-                    sections={cvSections}
-                    cvData={{
-                      personal: { fullName: "Student Full Name", email: "student@institute.edu", mobile: "", city: "", state: "" },
-                      education: [],
-                      skills: [],
-                      projects: [],
-                      internships: [],
-                      certifications: [],
-                      achievements: [],
-                    }}
-                  />
+                    <div className="overflow-x-auto rounded-[12px] border border-[#D8E3F0]">
+                      <table className="w-full min-w-[460px] text-left text-xs">
+                        <thead>
+                          <tr className="bg-[#EDF4FD] border-b border-[#D8E3F0] text-[11.5px] font-semibold text-[#14233B]">
+                            <th className="py-2.5 px-3 w-12">#</th>
+                            <th className="py-2.5 px-2">Field Name</th>
+                            <th className="py-2.5 px-2">Field Type</th>
+                            <th className="py-2.5 px-2 text-center">Required</th>
+                            <th className="py-2.5 px-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#D8E3F0]/70 bg-white">
+                          {reqFields.map((f, idx) => (
+                            <tr
+                              key={f.id || idx}
+                              draggable
+                              onDragStart={() => setDragFieldIdx(idx)}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={() => {
+                                if (dragFieldIdx === null || dragFieldIdx === idx) return;
+                                const next = [...reqFields];
+                                const [moved] = next.splice(dragFieldIdx, 1);
+                                next.splice(idx, 0, moved);
+                                setReqFields(next);
+                                setDragFieldIdx(null);
+                              }}
+                              className="hover:bg-[#EAF3FF]/40"
+                            >
+                              <td className="py-2.5 px-3 text-[#64748B] font-medium">
+                                <span className="inline-flex items-center gap-1.5 cursor-grab">
+                                  <GripVertical className="w-3.5 h-3.5 text-[#64748B]/70" />
+                                  <span>{idx + 1}</span>
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                {editingFieldIdx === idx ? (
+                                  <input
+                                    autoFocus
+                                    value={f.fieldName}
+                                    onChange={(e) =>
+                                      setReqFields(
+                                        reqFields.map((x, i) =>
+                                          i === idx ? { ...x, fieldName: e.target.value } : x
+                                        )
+                                      )
+                                    }
+                                    onBlur={() => setEditingFieldIdx(null)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        setEditingFieldIdx(null);
+                                      }
+                                    }}
+                                    className="w-full px-2 py-1 rounded border border-[#0756D9] text-xs font-semibold text-[#14233B]"
+                                  />
+                                ) : (
+                                  <span className="font-semibold text-[#14233B]">{f.fieldName}</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#D8E3F0] bg-[#F8FAFC] text-[#14233B] text-[11px] font-medium">
+                                  {f.fieldType === "Dropdown" ? (
+                                    <ChevronDown className="w-3 h-3 text-[#64748B]" />
+                                  ) : f.fieldType === "Year" ? (
+                                    <Calendar className="w-3 h-3 text-[#64748B]" />
+                                  ) : (
+                                    <span className="font-bold text-[10px] text-[#64748B]">T</span>
+                                  )}
+                                  <select
+                                    value={f.fieldType || "Text"}
+                                    onChange={(e) =>
+                                      setReqFields(
+                                        reqFields.map((x, i) =>
+                                          i === idx ? { ...x, fieldType: e.target.value } : x
+                                        )
+                                      )
+                                    }
+                                    className="bg-transparent border-0 p-0 text-[11px] font-medium text-[#14233B] focus:ring-0"
+                                  >
+                                    <option value="Text">Text</option>
+                                    <option value="Dropdown">Dropdown</option>
+                                    <option value="Year">Year</option>
+                                    <option value="Number">Number</option>
+                                  </select>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-2 text-center">
+                                <PillToggle
+                                  checked={Boolean(f.required)}
+                                  label={`Toggle required for ${f.fieldName}`}
+                                  onChange={(nextVal) =>
+                                    setReqFields(
+                                      reqFields.map((x, i) => (i === idx ? { ...x, required: nextVal } : x))
+                                    )
+                                  }
+                                />
+                              </td>
+                              <td className="py-2.5 px-3 text-right">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    title="Edit field"
+                                    onClick={() => setEditingFieldIdx(editingFieldIdx === idx ? null : idx)}
+                                    className="text-[#14233B] hover:text-[#0756D9]"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Delete field"
+                                    onClick={() => setReqFields(reqFields.filter((_, i) => i !== idx))}
+                                    className="text-[#DC2626] hover:text-red-700"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Right Card: Create Institutional CV */}
+                <div className={`${manageTab === "builder" ? "lg:col-span-12" : "lg:col-span-6"} ph-card p-5 space-y-4`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-5 h-5 text-[#0756D9] shrink-0" />
+                        <h3 className="text-[16px] font-bold text-[#14233B]">Create Institutional CV</h3>
+                      </div>
+                      <p className="text-xs text-[#64748B] mt-1">
+                        Customize your college&apos;s CV format by adding, removing, and reordering sections.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCvPreviewModalOpen(true)}
+                      className="ph-btn-neutral px-3 py-1.5 text-xs shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#0756D9]" /> Preview CV
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                    {/* Left Sub-column: CV Sections */}
+                    <div className="md:col-span-6 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14233B]">
+                          CV Sections <Info className="w-3.5 h-3.5 text-[#64748B]" />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAddSectionOpen((v) => !v)}
+                          className="ph-btn-neutral px-2.5 py-1 text-[11.5px]"
+                        >
+                          <Plus className="w-3 h-3 text-[#0756D9]" /> Add Section
+                        </button>
+                      </div>
+
+                      {addSectionOpen && (
+                        <div className="p-2.5 rounded-xl bg-[#EDF4FD]/70 border border-[#D8E3F0] flex gap-2">
+                          <input
+                            value={newSectionTitle}
+                            onChange={(e) => setNewSectionTitle(e.target.value)}
+                            placeholder="Section title..."
+                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#D8E3F0] bg-white text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!newSectionTitle.trim()) return;
+                              const key = newSectionTitle.toLowerCase().replace(/[^a-z0-9]/g, "_");
+                              setCvSections([
+                                ...cvSections,
+                                { id: `s-${Date.now()}`, key, title: newSectionTitle.trim(), enabled: true },
+                              ]);
+                              setNewSectionTitle("");
+                              setAddSectionOpen(false);
+                            }}
+                            className="ph-btn-primary px-3 py-1.5 text-xs shrink-0"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        {cvSections.map((sec, idx) => (
+                          <div
+                            key={sec.id || idx}
+                            draggable
+                            onDragStart={() => setDragSectionIdx(idx)}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={() => {
+                              if (dragSectionIdx === null || dragSectionIdx === idx) return;
+                              const next = [...cvSections];
+                              const [moved] = next.splice(dragSectionIdx, 1);
+                              next.splice(idx, 0, moved);
+                              setCvSections(next);
+                              setDragSectionIdx(null);
+                            }}
+                            className="px-2.5 py-2 rounded-[10px] border border-[#D8E3F0] bg-white flex items-center justify-between gap-2 text-xs hover:border-[#BFD7F8] transition"
+                          >
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <GripVertical className="w-3.5 h-3.5 text-[#64748B]/70 cursor-grab shrink-0" />
+                              {editingSectionIdx === idx ? (
+                                <input
+                                  autoFocus
+                                  value={sec.title}
+                                  onChange={(e) =>
+                                    setCvSections(
+                                      cvSections.map((x, i) =>
+                                        i === idx ? { ...x, title: e.target.value } : x
+                                      )
+                                    )
+                                  }
+                                  onBlur={() => setEditingSectionIdx(null)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      setEditingSectionIdx(null);
+                                    }
+                                  }}
+                                  className="w-full px-2 py-0.5 rounded border border-[#0756D9] text-xs font-semibold text-[#14233B]"
+                                />
+                              ) : (
+                                <span className="font-semibold text-[#14233B] truncate">{sec.title}</span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <PillToggle
+                                checked={Boolean(sec.enabled)}
+                                label={`Enable ${sec.title} section`}
+                                onChange={(nextVal) =>
+                                  setCvSections(
+                                    cvSections.map((x, i) => (i === idx ? { ...x, enabled: nextVal } : x))
+                                  )
+                                }
+                              />
+                              <button
+                                type="button"
+                                title="Rename section"
+                                onClick={() => setEditingSectionIdx(editingSectionIdx === idx ? null : idx)}
+                                className="text-[#14233B] hover:text-[#0756D9]"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Delete section"
+                                onClick={() => setCvSections(cvSections.filter((_, i) => i !== idx))}
+                                className="text-[#DC2626] hover:text-red-700"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Right Sub-column: Miniature Institutional CV Preview matching Screenshot */}
+                    <div className="md:col-span-6 space-y-2">
+                      <div className="text-xs font-bold text-[#14233B]">CV Preview (Institutional Format)</div>
+                      <div className="rounded-[12px] border border-[#D8E3F0] bg-white shadow-sm overflow-hidden">
+                        {/* Dark Navy Institutional CV Header Banner */}
+                        <div className="bg-[#082F63] text-white p-3 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-9 h-9 rounded-full bg-[#DCEBFC]/20 border border-white/30 flex items-center justify-center font-bold text-xs text-white shrink-0">
+                              YN
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-[12px] font-bold leading-tight truncate">Your Name</div>
+                              <div className="text-[9.5px] text-[#DCEBFC]/90 leading-tight truncate">
+                                Course | Department
+                              </div>
+                              <div className="text-[9px] text-[#DCEBFC]/75 leading-tight truncate">
+                                {user?.profile?.college_name || "Your Institute"}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right text-[8.5px] text-[#DCEBFC]/90 space-y-0.5 shrink-0">
+                            <div className="flex items-center justify-end gap-1">
+                              <Mail className="w-2.5 h-2.5" /> <span>student@college.edu</span>
+                            </div>
+                            <div className="flex items-center justify-end gap-1">
+                              <Phone className="w-2.5 h-2.5" /> <span>+91 98765 43210</span>
+                            </div>
+                            <div className="flex items-center justify-end gap-1">
+                              <MapPin className="w-2.5 h-2.5" /> <span>City, State</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Live Preview Sections Skeleton */}
+                        <div className="p-3 space-y-2.5 bg-white">
+                          {cvSections.filter((s) => s.enabled).length === 0 ? (
+                            <div className="py-8 text-center text-[11px] text-[#64748B]">
+                              Enable at least one CV section to preview format.
+                            </div>
+                          ) : (
+                            cvSections
+                              .filter((s) => s.enabled)
+                              .map((sec) => (
+                                <div key={sec.id || sec.key} className="space-y-1">
+                                  <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#082F63]">
+                                    <span className="w-1.5 h-1.5 rotate-45 bg-[#0756D9] inline-block shrink-0" />
+                                    <span>{sec.title}</span>
+                                  </div>
+                                  {sec.key === "education" ? (
+                                    <div className="grid grid-cols-4 gap-1.5 pl-3">
+                                      <div className="h-2 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2 rounded bg-[#D8E3F0]" />
+                                      <div className="h-2 rounded bg-[#D8E3F0]" />
+                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
+                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
+                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
+                                      <div className="h-1.5 rounded bg-[#EAF3FF]" />
+                                    </div>
+                                  ) : (
+                                    <div className="space-y-1 pl-3">
+                                      <div className="h-2 w-11/12 rounded bg-[#E2E8F0]" />
+                                      <div className="h-1.5 w-3/4 rounded bg-[#EDF4FD]" />
+                                    </div>
+                                  )}
+                                </div>
+                              ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              {/* Bottom Footer Buttons matching Reference Screenshot */}
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                 <button
-                  onClick={loadData}
-                  className="px-4 py-2 rounded-xl border border-[#D8E3F0] text-xs font-semibold text-slate-600 inline-flex items-center gap-1"
+                  type="button"
+                  onClick={() => {
+                    setReqFields(DEFAULT_REQUIRED_FIELDS);
+                    setCvSections(DEFAULT_CV_SECTIONS);
+                    toast("Reset fields & CV sections to default. Click Save Changes to apply.");
+                  }}
+                  className="ph-btn-neutral px-4 py-2 text-[13px]"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" /> Reset to Default
+                  <RotateCcw className="w-3.5 h-3.5 text-[#0756D9]" /> Reset to Default
                 </button>
                 <button
+                  type="button"
                   onClick={handleSaveCvConfig}
-                  className="px-5 py-2 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="ph-btn-primary px-5 py-2 text-[13px]"
                 >
                   <Save className="w-3.5 h-3.5" /> Save Changes
                 </button>
               </div>
-            </div>
-          </div>
+            </>
+          )}
 
-          <div className="ph-card p-6 space-y-4">
-            <h3 className="font-bold text-[#14233B]">Student Registration &amp; College Code Settings</h3>
-            <p className="text-xs text-[#64748B]">
-              Share this unique generated College Code with your students so they can connect to your college via{" "}
-              <strong>College / Institute</strong>.
-            </p>
-            <div className="p-4 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0756D9]">Generated College Code</div>
-                <div className="text-2xl font-extrabold tracking-widest text-[#14233B] mt-1">{data.collegeCode}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(data.collegeCode);
-                    toast(`Copied College Code: ${data.collegeCode}`);
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
-                >
-                  <Copy className="w-4 h-4" /> Copy Code
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", { method: "POST" });
-                    setData((prev: any) => ({ ...prev, collegeCode: res.college.college_code }));
-                    toast(`Regenerated College Code: ${res.college.college_code}`);
-                  }}
-                  className="ph-btn-primary px-3.5 py-2 text-xs"
-                >
-                  Regenerate Code
-                </button>
+          {manageTab === "settings" && (
+            <div className="ph-card p-5 sm:p-6 space-y-4">
+              <h3 className="font-bold text-[#14233B]">Student Registration &amp; College Code Settings</h3>
+              <p className="text-xs text-[#64748B]">
+                Share this unique generated College Code with your students so they can connect to your college via{" "}
+                <strong>College / Institute</strong>.
+              </p>
+              <div className="p-4 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0756D9]">Generated College Code</div>
+                  <div className="text-2xl font-extrabold tracking-widest text-[#14233B] mt-1">{data.collegeCode}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(data.collegeCode);
+                      toast(`Copied College Code: ${data.collegeCode}`);
+                    }}
+                    className="ph-btn-secondary px-3.5 py-2 text-xs"
+                  >
+                    <Copy className="w-4 h-4" /> Copy Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await apiFetch<{ college: any }>("/college/profile/regenerate-code", { method: "POST" });
+                      setData((prev: any) => ({ ...prev, collegeCode: res.college.college_code }));
+                      toast(`Regenerated College Code: ${res.college.college_code}`);
+                    }}
+                    className="ph-btn-primary px-3.5 py-2 text-xs"
+                  >
+                    Regenerate Code
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
+
+          <Modal
+            open={cvPreviewModalOpen}
+            onClose={() => setCvPreviewModalOpen(false)}
+            title="Institutional CV Format Preview"
+            maxWidth="max-w-3xl"
+          >
+            <CvPreviewCard
+              sections={cvSections}
+              cvData={{
+                personal: {
+                  fullName: "Your Name",
+                  email: "student@institute.edu",
+                  mobile: "+91 98765 43210",
+                  city: "Bhopal",
+                  state: "MP",
+                },
+                education: [
+                  { qualification: "B.Tech (CSE)", institute: user?.profile?.college_name || "Institute", year: "2026", score: "8.4 CGPA" },
+                ],
+                skills: ["Java", "Python", "React", "SQL"],
+                projects: [{ title: "Campus Placement Portal", description: "Enterprise placement workflow application." }],
+                internships: [{ role: "Software Intern", company: "TechCorp", duration: "6 Months" }],
+                certifications: [{ name: "Cloud Fundamentals", issuer: "AWS" }],
+                achievements: ["Academic Top 5%"],
+              }}
+            />
+          </Modal>
         </div>
       )}
 

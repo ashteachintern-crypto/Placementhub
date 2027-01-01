@@ -598,7 +598,7 @@ export function ConfirmPublishModal({
         <div className="space-y-1.5">
           <div className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#14233B]">
             <AlertTriangle className="w-4 h-4 text-amber-500" />
-            <span>Publish Hiring Decisions?</span>
+            <span>Publish Interview &amp; Selection Decisions?</span>
           </div>
           <p className="text-[#64748B] leading-relaxed">
             Are you sure you want to publish the current shortlist, selection and rejection results to

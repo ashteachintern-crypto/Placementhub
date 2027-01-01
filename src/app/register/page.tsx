@@ -189,7 +189,7 @@ function RegisterFormContent() {
         </div>
 
         {/* Right Form Column */}
-        <div className="lg:col-span-8 p-6 sm:p-8 overflow-y-auto max-h-[92vh] bg-white">
+        <div className="lg:col-span-8 p-4 sm:p-8 lg:overflow-y-auto lg:max-h-[92vh] bg-white">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#D8E3F0]">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-[10px] bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center">
@@ -369,7 +369,7 @@ function RegisterFormContent() {
                   />
                 </div>
                 {role === "student" ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Branch *</label>
                       <select
@@ -484,14 +484,17 @@ function RegisterFormContent() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-[13px] text-[#64748B] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-[13px] text-[#64748B] cursor-pointer">
               <input
                 type="checkbox"
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
+                className="mt-1 shrink-0"
               />
-              I agree to the <span className="text-[#0756D9] font-medium">Terms &amp; Conditions</span> and{" "}
-              <span className="text-[#0756D9] font-medium">Privacy Policy</span>
+              <span className="leading-snug">
+                I agree to the <span className="text-[#0756D9] font-medium">Terms &amp; Conditions</span> and{" "}
+                <span className="text-[#0756D9] font-medium">Privacy Policy</span>
+              </span>
             </label>
 
             <button

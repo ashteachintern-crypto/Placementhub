@@ -137,13 +137,13 @@ export default function CompanyProfilePage() {
                 { label: "Official Email *", key: "officialEmail" },
                 { label: "Contact Number *", key: "contactNumber" },
               ].map((f) => (
-                <div key={f.key} className="grid grid-cols-3 items-center gap-3">
+                <div key={f.key} className="grid grid-cols-1 sm:grid-cols-3 sm:items-center gap-1.5 sm:gap-3">
                   <label className="font-semibold text-slate-700">{f.label}</label>
                   <input
                     disabled={!editing}
                     value={form[f.key] || ""}
                     onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                    className="col-span-2 px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
+                    className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                   />
                 </div>
               ))}
@@ -165,7 +165,7 @@ export default function CompanyProfilePage() {
                   className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0] disabled:bg-slate-50"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">City *</label>
                   <input

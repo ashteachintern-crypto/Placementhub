@@ -68,13 +68,13 @@ export default function StudentProfilePage() {
       </div>
 
       {/* Profile Header Card */}
-      <div className="ph-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="ph-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-[#DCEBFC] text-[#0756D9] font-bold text-xl flex items-center justify-center">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#DCEBFC] text-[#0756D9] font-bold text-xl flex items-center justify-center shrink-0">
             {(student.full_name || "S").slice(0, 1)}
           </div>
-          <div>
-            <h2 className="ph-section-title">{student.full_name}</h2>
+          <div className="min-w-0">
+            <h2 className="ph-section-title truncate">{student.full_name}</h2>
             <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#DCEBFC] text-[#0756D9] text-[12px] font-semibold">
               Student Account
             </span>
@@ -83,20 +83,22 @@ export default function StudentProfilePage() {
 
         <Link
           href="/student/college"
-          className="flex items-center gap-3 bg-[#EDF4FD]/60 hover:bg-[#DCEBFC]/50 px-4 py-3 rounded-[12px] border border-[#D8E3F0] transition"
+          className="flex items-center justify-between gap-3 bg-[#EDF4FD]/60 hover:bg-[#DCEBFC]/50 px-3.5 py-3 rounded-[12px] border border-[#D8E3F0] transition w-full sm:w-auto"
         >
-          <Building2 className="w-5 h-5 text-[#0756D9]" />
-          <div className="text-[13px]">
-            <div className="font-semibold text-[#14233B]">{student.college_name || "College not connected yet"}</div>
-            <div className="text-[#64748B]">
-              {student.college_code ? `Code: ${student.college_code}` : "Click to Request to Join College"}
+          <div className="flex items-center gap-3 min-w-0">
+            <Building2 className="w-5 h-5 text-[#0756D9] shrink-0" />
+            <div className="text-[13px] min-w-0">
+              <div className="font-semibold text-[#14233B] truncate">{student.college_name || "College not connected yet"}</div>
+              <div className="text-[#64748B] truncate">
+                {student.college_code ? `Code: ${student.college_code}` : "Click to Request to Join College"}
+              </div>
             </div>
           </div>
           <StatusBadge status={student.college_id ? "Connected" : "Pending"} />
         </Link>
       </div>
 
-      <form onSubmit={handleSave} className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6 space-y-6">
+      <form onSubmit={handleSave} className="bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-4 sm:p-6 space-y-6">
         <div>
           <div className="flex items-center gap-2 font-bold text-[#14233B] border-b border-slate-100 pb-3 mb-4">
             <User className="w-5 h-5 text-[#0756D9]" /> Personal Details
@@ -159,7 +161,7 @@ export default function StudentProfilePage() {
         </div>
 
         <div className="flex justify-end">
-          <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+          <button type="submit" className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5">
             <Save className="w-4 h-4" /> Save Changes
           </button>
         </div>

@@ -152,29 +152,29 @@ export function PanelShell({
   return (
     <div className="min-h-screen flex flex-col bg-[#EAF3FF] text-[#14233B]">
       {/* Top Navy Bar */}
-      <header className="no-print h-[70px] bg-[#082F63] text-white px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40 shadow-sm border-b border-white/10">
-        <div className="flex items-center gap-3">
+      <header className="no-print h-[66px] sm:h-[70px] bg-[#082F63] text-white px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sticky top-0 z-40 shadow-sm border-b border-white/10">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             onClick={() => setSidebarOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-[8px] hover:bg-white/10 transition-colors"
+            className="lg:hidden p-1.5 sm:p-2 -ml-1 rounded-[8px] hover:bg-white/10 transition-colors shrink-0"
             aria-label="Toggle Menu"
           >
             {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
-          <Link href={nav.items[0].href} className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-[10px] bg-[#0756D9] flex items-center justify-center shadow-sm">
+          <Link href={nav.items[0].href} className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] bg-[#0756D9] flex items-center justify-center shadow-sm shrink-0">
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
-            <div>
-              <div className="font-bold tracking-wide text-[15px] text-white leading-tight">PLACEMENT HUB</div>
-              <div className="text-[12px] text-[#DCEBFC]/80 font-normal leading-tight hidden sm:block">
+            <div className="min-w-0">
+              <div className="font-bold tracking-wide text-[13.5px] sm:text-[15px] text-white leading-tight truncate">PLACEMENT HUB</div>
+              <div className="text-[10.5px] sm:text-[12px] text-[#DCEBFC]/85 font-normal leading-tight truncate">
                 Placement Management System
               </div>
             </div>
           </Link>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Notification Bell */}
           <div className="relative">
             <button
@@ -193,7 +193,7 @@ export function PanelShell({
               )}
             </button>
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white text-[#14233B] rounded-[14px] shadow-xl border border-[#D8E3F0] overflow-hidden z-50">
+              <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-24px))] bg-white text-[#14233B] rounded-[14px] shadow-xl border border-[#D8E3F0] overflow-hidden z-50">
                 <div className="px-4 py-3 border-b border-[#D8E3F0] flex items-center justify-between">
                   <span className="font-semibold text-[14px] text-[#14233B]">Notifications</span>
                   <button onClick={markAllRead} className="text-[12px] text-[#0756D9] hover:underline font-semibold">
@@ -313,7 +313,7 @@ export function PanelShell({
         )}
 
         {/* Content Area */}
-        <main className="ph-panel-main flex-1 min-w-0 p-4 sm:p-6">{children}</main>
+        <main className="ph-panel-main flex-1 min-w-0 px-3.5 py-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

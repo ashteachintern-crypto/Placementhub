@@ -234,7 +234,7 @@ export default function StudentCollegePage() {
         </div>
 
         {/* Status Banner Card matching uploaded mobile/web screenshot */}
-        <div className="ph-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="ph-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-[#EBF3FF] text-[#0756D9] flex items-center justify-center shrink-0">
               <Building2 className="w-5 h-5" />
@@ -263,14 +263,14 @@ export default function StudentCollegePage() {
           <button
             type="button"
             onClick={focusJoinForm}
-            className="ph-btn-primary px-4 py-2.5 text-xs shrink-0"
+            className="ph-btn-primary w-full sm:w-auto px-4 py-2.5 text-xs shrink-0"
           >
             <Plus className="w-4 h-4" /> Request to Join College
           </button>
         </div>
 
         {/* Request to Join College Form (with College Name or Code + C.V also!) */}
-        <form ref={formRef} onSubmit={handleJoinSubmit} className="ph-card p-6 space-y-5">
+        <form ref={formRef} onSubmit={handleJoinSubmit} className="ph-card p-4 sm:p-6 space-y-5">
           <div>
             <h2 className="text-lg font-bold text-[#14233B]">Request to Join College</h2>
             <p className="text-xs text-[#64748B] mt-0.5">
@@ -616,35 +616,56 @@ export default function StudentCollegePage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="ph-breadcrumb">Student Panel / College Placement</div>
-        <h1 className="ph-page-title mt-1">College / Institute</h1>
-        <p className="text-sm text-[#64748B] mt-1">Your college placement space.</p>
+    <div className="space-y-4 sm:space-y-6">
+      {/* Greeting Header Card matching Student Dashboard Mobile Screenshot 2 */}
+      <div className="ph-card p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#DCEBFC] border-2 border-white shadow-sm text-[#082F63] font-bold text-base sm:text-lg flex items-center justify-center shrink-0">
+            {(s.full_name || "S")
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((p: string) => p[0] || "")
+              .join("")
+              .toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-[19px] sm:text-[24px] font-bold text-[#14233B] leading-tight truncate">
+              Hello, {s.full_name}
+            </h1>
+            <p className="text-[12.5px] sm:text-[13.5px] text-[#64748B] font-medium mt-0.5">
+              Student Panel • {s.college_name}
+            </p>
+          </div>
+        </div>
+        <div className="hidden sm:block text-right">
+          <div className="ph-breadcrumb">Student Panel / College Placement</div>
+        </div>
       </div>
 
       {/* Connected College Header Card — identical theme for ALL colleges */}
-      <div className="ph-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-[12px] bg-[#082F63] text-white font-bold text-xs flex flex-col items-center justify-center shrink-0 shadow-sm">
-            <Building2 className="w-6 h-6 mb-0.5 text-[#DCEBFC]" />
-            <span className="tracking-wider">{s.college_code}</span>
+      <div className="ph-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[12px] bg-[#082F63] text-white font-bold text-xs flex flex-col items-center justify-center shrink-0 shadow-sm px-1">
+            <Building2 className="w-5 h-5 sm:w-6 sm:h-6 mb-0.5 text-[#DCEBFC]" />
+            <span className="tracking-tight text-[8.5px] sm:text-[10px] leading-none text-center max-w-full truncate">{s.college_code}</span>
           </div>
-          <div>
-            <h2 className="ph-section-title">{s.college_name}</h2>
-            <div className="text-[13px] text-[#64748B] mt-0.5">
+          <div className="min-w-0">
+            <h2 className="text-[16px] sm:text-[19px] font-bold text-[#14233B] leading-snug">{s.college_name}</h2>
+            <div className="text-[12.5px] sm:text-[13px] text-[#64748B] mt-0.5">
               {s.department_code} • {s.course_name}
             </div>
             <div className="text-[12px] text-[#64748B] mt-0.5">
-              Enrollment ID: {s.enrollment_no} {s.semester ? `• ${s.semester}` : ""}
+              Enrollment ID: <span className="font-medium text-[#14233B]">{s.enrollment_no}</span> {s.semester ? `• ${s.semester}` : ""}
             </div>
           </div>
         </div>
-        <StatusBadge status="Connected / Verified" />
+        <div className="self-start sm:self-center shrink-0">
+          <StatusBadge status="Connected / Verified" />
+        </div>
       </div>
 
       {/* 4 KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard icon={<Briefcase className="w-5 h-5" />} value={kpis.activeOffers ?? 0} label="Active Offers" tone="blue" />
         <KpiCard icon={<FileText className="w-5 h-5" />} value={kpis.applied ?? 0} label="Applied" tone="purple" />
         <KpiCard icon={<CheckCircle2 className="w-5 h-5" />} value={kpis.shortlisted ?? 0} label="Shortlisted" tone="amber" />
@@ -652,9 +673,12 @@ export default function StudentCollegePage() {
       </div>
 
       {/* Placement Opportunities */}
-      <div className="ph-card p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-[#14233B]">Placement Opportunities ({(dashboard.opportunities || []).length})</h3>
+      <div className="ph-card p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[16px] sm:text-[18px] font-bold text-[#14233B]">Placement Opportunities ({(dashboard.opportunities || []).length})</h3>
+          <Link href="/student/applications" className="text-xs font-semibold text-[#0756D9] hover:underline shrink-0">
+            View All &gt;
+          </Link>
         </div>
 
         <div className="space-y-2.5">
@@ -666,32 +690,40 @@ export default function StudentCollegePage() {
             (dashboard.opportunities || []).map((opp: any) => (
               <div
                 key={opp.id}
-                className="p-4 rounded-xl border border-[#D8E3F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#BFD7F8] transition"
+                className="p-3.5 sm:p-4 rounded-xl border border-[#D8E3F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#BFD7F8] transition"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#082F63] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-[10px] bg-[#082F63] text-white font-bold text-sm flex items-center justify-center shrink-0">
                     {opp.short_code || opp.company_name.slice(0, 1)}
                   </div>
-                  <div>
-                    <div className="font-bold text-sm text-[#14233B]">{opp.job_title}</div>
-                    <div className="text-xs text-slate-600">{opp.company_name}</div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">
-                      {opp.min_qualifications} • {opp.package_ctc}
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#14233B] leading-snug">{opp.job_title}</div>
+                    <div className="text-xs text-[#64748B] font-medium">{opp.company_name}</div>
+                    <div className="text-[11.5px] text-[#64748B] mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <span>{opp.min_qualifications || "All Eligible Branches"}</span>
+                      {opp.package_ctc && (
+                        <>
+                          <span>•</span>
+                          <span className="font-bold text-[#0756D9]">{opp.package_ctc}</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setDetailOpp(opp)}
-                    className="ph-btn-secondary px-3 py-1.5 text-xs"
+                    className="ph-btn-secondary px-3 py-2 sm:py-1.5 text-xs justify-center"
                   >
                     Details
                   </button>
                   {opp.already_applied ? (
-                    <StatusBadge status="Applied" />
+                    <div className="flex justify-center">
+                      <StatusBadge status="Applied" />
+                    </div>
                   ) : (
-                    <button onClick={() => handleApplyJob(opp.id)} className="ph-btn-primary px-4 py-2 text-xs">
+                    <button onClick={() => handleApplyJob(opp.id)} className="ph-btn-primary px-3.5 py-2 text-xs justify-center">
                       View &amp; Apply
                     </button>
                   )}
@@ -703,23 +735,23 @@ export default function StudentCollegePage() {
       </div>
 
       {/* My Placement Status + College Support */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 ph-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-[#14233B]">My Placement Status</h3>
-            <Link href="/student/applications" className="text-xs text-[#0756D9] font-semibold hover:underline">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div className="lg:col-span-8 ph-card p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[16px] sm:text-[18px] font-bold text-[#14233B]">My Placement Status</h3>
+            <Link href="/student/applications" className="text-xs text-[#0756D9] font-semibold hover:underline shrink-0">
               View All Applications &gt;
             </Link>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 whitespace-nowrap">
             {["Applied", "Shortlisted", "Interview", "Selected", "Rejected"].map((t) => (
               <button
                 key={t}
                 onClick={() => setStatusTab(t)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 ${
                   statusTab === t
                     ? "bg-[#0756D9] text-white border-[#0756D9]"
-                    : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
+                    : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EDF4FD]"
                 }`}
               >
                 {t}
@@ -728,14 +760,19 @@ export default function StudentCollegePage() {
           </div>
           <div className="space-y-2">
             {statusApps.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4 text-center">No applications in {statusTab} status.</p>
+              <p className="text-xs text-[#64748B] py-4 text-center">No applications in {statusTab} status.</p>
             ) : (
               statusApps.map((a: any) => (
-                <div key={a.id} className="p-3.5 rounded-xl border border-[#D8E3F0] flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-bold text-[#14233B]">{a.company_name}</div>
-                    <div className="text-[#64748B]">
-                      {a.role_applied} • {a.package_ctc}
+                <div key={a.id} className="p-3.5 rounded-xl border border-[#D8E3F0] flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#082F63] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {(a.company_name || "C")[0].toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#14233B] truncate">{a.company_name}</div>
+                      <div className="text-[#64748B] truncate">
+                        {a.role_applied} {a.package_ctc ? `• ${a.package_ctc}` : ""}
+                      </div>
                     </div>
                   </div>
                   <StatusBadge status={a.status} />
@@ -745,8 +782,8 @@ export default function StudentCollegePage() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 ph-card p-5 space-y-3 h-fit">
-          <h3 className="font-bold text-[#14233B]">College Support</h3>
+        <div className="lg:col-span-4 ph-card p-4 sm:p-5 space-y-3 h-fit">
+          <h3 className="text-[16px] sm:text-[18px] font-bold text-[#14233B]">College Support</h3>
           <Link
             href="/student/feedback"
             className="flex items-center justify-between p-4 rounded-xl border border-[#D8E3F0] hover:border-blue-300 bg-[#F8FAFC]"

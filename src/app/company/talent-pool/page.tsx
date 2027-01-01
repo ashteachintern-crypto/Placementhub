@@ -23,6 +23,7 @@ import {
   Plus,
   Send,
   Calendar,
+  CalendarClock,
   Mail,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -303,7 +304,7 @@ export default function CompanyTalentPoolPage() {
         body: JSON.stringify({}),
       });
       toast(
-        `Published hiring results (${res.publishedCount || 0} candidate decision(s)) to colleges & students!`
+        `Published interview & selection results (${res.publishedCount || 0} candidate decision(s)) to colleges & students!`
       );
       setConfirmPublishOpen(false);
       setPublishModalOpen(false);
@@ -437,6 +438,9 @@ export default function CompanyTalentPoolPage() {
           }}
           onBack={() => setReviewCandidateId(null)}
           onContactCandidate={() => handleContactCandidate(reviewCandidate)}
+          onOpenInterviewManagement={() =>
+            router.push(`/company/interviews?studentId=${reviewCandidate.id}`)
+          }
           onOpenShortlist={() => setShortlistTargets([reviewCandidate])}
           onQuickSelect={() => applyDecision([reviewCandidate.id], "Selected")}
           onQuickReject={() => applyDecision([reviewCandidate.id], "Rejected")}
@@ -1018,6 +1022,16 @@ export default function CompanyTalentPoolPage() {
                                 <button
                                   type="button"
                                   onClick={() => {
+                                    setOpenRowMenuId(null);
+                                    router.push(`/company/interviews?studentId=${c.id}`);
+                                  }}
+                                  className="w-full px-3.5 py-2 hover:bg-[#DCEBFC]/60 font-semibold text-[#0756D9] flex items-center gap-2"
+                                >
+                                  <CalendarClock className="w-3.5 h-3.5" /> Interview Management
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
                                     setShortlistTargets([c]);
                                     setOpenRowMenuId(null);
                                   }}
@@ -1132,6 +1146,22 @@ export default function CompanyTalentPoolPage() {
                   className="ph-btn-neutral px-3.5 py-1.5 text-[13px]"
                 >
                   <Pencil className="w-3.5 h-3.5 text-[#0756D9]" /> Edit Status
+                </button>
+
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    const targetId = selectedIds[0];
+                    router.push(
+                      targetId
+                        ? `/company/interviews?studentId=${targetId}`
+                        : "/company/interviews"
+                    );
+                  }}
+                  className="ph-btn-secondary px-3.5 py-1.5 text-[13px]"
+                >
+                  <CalendarClock className="w-3.5 h-3.5 text-[#0756D9]" /> Interview Management
                 </button>
               </div>
 

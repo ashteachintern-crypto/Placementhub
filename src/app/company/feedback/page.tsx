@@ -142,7 +142,7 @@ export default function CompanyFeedbackPage() {
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1.5">Who should receive this feedback? *</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {(
                   [
                     { key: "both", label: "Both College & Student", icon: <Users className="w-3.5 h-3.5" /> },

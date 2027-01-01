@@ -87,13 +87,13 @@ export default function StudentFeedbackPage() {
       ) : (
         <>
           {/* Top Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 whitespace-nowrap">
         <button
           onClick={() => {
             setTab("pending");
             if (pending[0]) handleSelect(pending[0]);
           }}
-          className={`px-4 py-2 rounded-[10px] text-[13px] font-semibold border transition ${
+          className={`px-4 py-2 rounded-[10px] text-[13px] font-semibold border transition shrink-0 ${
             tab === "pending" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-[#14233B] border-[#D8E3F0] hover:bg-[#EAF3FF]"
           }`}
         >
@@ -104,7 +104,7 @@ export default function StudentFeedbackPage() {
             setTab("submitted");
             if (submitted[0]) handleSelect(submitted[0]);
           }}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold border ${
+          className={`px-4 py-2 rounded-xl text-xs font-semibold border shrink-0 ${
             tab === "submitted" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
           }`}
         >
@@ -112,7 +112,7 @@ export default function StudentFeedbackPage() {
         </button>
         <button
           onClick={() => setTab("received")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold border ${
+          className={`px-4 py-2 rounded-xl text-xs font-semibold border shrink-0 ${
             tab === "received" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
           }`}
         >

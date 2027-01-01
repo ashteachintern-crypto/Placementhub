@@ -444,6 +444,53 @@ ALTER TABLE messages ADD COLUMN IF NOT EXISTS related_call_id INTEGER REFERENCES
 ALTER TABLE messages DROP CONSTRAINT IF EXISTS messages_message_type_check;
 ALTER TABLE messages ADD CONSTRAINT messages_message_type_check CHECK (message_type IN ('text', 'attachment', 'placement_request', 'college_join_request', 'meeting_invite', 'call'));
 
+CREATE TABLE IF NOT EXISTS interview_drives (
+  id SERIAL PRIMARY KEY,
+  company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  placement_request_id INTEGER REFERENCES placement_requests(id) ON DELETE SET NULL,
+  title VARCHAR(255) NOT NULL,
+  role_title VARCHAR(255) NOT NULL,
+  batch_year VARCHAR(60) NOT NULL DEFAULT '2026 Batch',
+  description TEXT DEFAULT '',
+  location VARCHAR(255) DEFAULT '',
+  package_ctc VARCHAR(100) DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS interview_rounds (
+  id SERIAL PRIMARY KEY,
+  drive_id INTEGER NOT NULL REFERENCES interview_drives(id) ON DELETE CASCADE,
+  company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  round_order INTEGER NOT NULL DEFAULT 1,
+  title VARCHAR(255) NOT NULL,
+  status VARCHAR(40) NOT NULL DEFAULT 'Upcoming' CHECK (status IN ('Completed', 'In Progress', 'Upcoming', 'Pending')),
+  mode VARCHAR(40) NOT NULL DEFAULT 'Online',
+  scheduled_date VARCHAR(40),
+  scheduled_time VARCHAR(40),
+  duration VARCHAR(40) DEFAULT '60 Minutes',
+  venue_location TEXT,
+  meeting_id INTEGER REFERENCES meetings(id) ON DELETE SET NULL,
+  notes TEXT DEFAULT '',
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  published_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS interview_round_candidates (
+  id SERIAL PRIMARY KEY,
+  round_id INTEGER NOT NULL REFERENCES interview_rounds(id) ON DELETE CASCADE,
+  drive_id INTEGER NOT NULL REFERENCES interview_drives(id) ON DELETE CASCADE,
+  company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  marks VARCHAR(40),
+  status VARCHAR(40) NOT NULL DEFAULT 'In Review' CHECK (status IN ('In Review', 'Shortlisted', 'Selected', 'Rejected', 'On Hold')),
+  remarks TEXT,
+  is_draft BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (round_id, student_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_students_college ON students(college_id);
 CREATE INDEX IF NOT EXISTS idx_applications_company ON applications(company_id);
 CREATE INDEX IF NOT EXISTS idx_applications_college ON applications(college_id);

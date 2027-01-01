@@ -141,7 +141,7 @@
   }
 
   .ph-table thead th {
-    @apply py-3 px-3.5 font-semibold whitespace-nowrap;
+    @apply py-2.5 px-3 sm:py-3 sm:px-3.5 font-semibold whitespace-nowrap;
   }
 
   .ph-table tbody {
@@ -153,7 +153,16 @@
   }
 
   .ph-table tbody td {
-    @apply py-3 px-3.5 text-[13.5px] font-medium text-[#14233B];
+    @apply py-2.5 px-3 sm:py-3 sm:px-3.5 text-[13px] sm:text-[13.5px] font-medium text-[#14233B];
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 

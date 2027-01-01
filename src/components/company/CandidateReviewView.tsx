@@ -22,6 +22,7 @@ import {
   Minimize2,
   RotateCcw,
   Calendar,
+  CalendarClock,
   CheckCircle2,
   XCircle,
   Phone,
@@ -100,6 +101,7 @@ export function CandidateReviewView({
   onNext,
   onBack,
   onContactCandidate,
+  onOpenInterviewManagement,
   onOpenShortlist,
   onQuickSelect,
   onQuickReject,
@@ -113,6 +115,7 @@ export function CandidateReviewView({
   onNext: () => void;
   onBack: () => void;
   onContactCandidate: () => void;
+  onOpenInterviewManagement?: () => void;
   onOpenShortlist: () => void;
   onQuickSelect: () => void;
   onQuickReject: () => void;
@@ -274,6 +277,16 @@ export function CandidateReviewView({
               >
                 <Mail className="w-3.5 h-3.5" /> Contact Candidate
               </button>
+
+              {onOpenInterviewManagement && (
+                <button
+                  type="button"
+                  onClick={onOpenInterviewManagement}
+                  className="w-full mt-1.5 ph-btn-primary py-2 px-3 text-[13px]"
+                >
+                  <CalendarClock className="w-3.5 h-3.5" /> Interview Management
+                </button>
+              )}
             </div>
 
             <nav className="p-2.5 space-y-1">
@@ -688,6 +701,17 @@ export function CandidateReviewView({
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenInterviewManagement && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onOpenInterviewManagement}
+              className="ph-btn-secondary px-4 py-2 text-[13px]"
+            >
+              <CalendarClock className="w-4 h-4" /> Interview Management
+            </button>
+          )}
+
           <button
             type="button"
             disabled={busy}

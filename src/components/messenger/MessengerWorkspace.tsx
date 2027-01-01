@@ -409,9 +409,9 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
           )}
 
           {/* 3-Pane Chat Card */}
-      <div className="ph-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
+      <div className="ph-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px] lg:min-h-[600px]">
         {/* Left Conversation List */}
-        <div className="lg:col-span-4 xl:col-span-3 border-r border-[#D8E3F0] flex flex-col">
+        <div className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-[#D8E3F0] flex flex-col">
           <div className="p-3.5 border-b border-[#D8E3F0] space-y-3">
             {role === "college" && (
               <div className="grid grid-cols-3 gap-1.5">
@@ -514,7 +514,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
           {activeConv ? (
             <>
               {/* Thread Header */}
-              <div className="h-16 px-5 bg-white border-b border-[#D8E3F0] flex items-center justify-between">
+              <div className="h-16 px-3.5 sm:px-5 bg-white border-b border-[#D8E3F0] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-[#082F63] text-white font-bold text-xs flex items-center justify-center">
                     {(activeConv.display_name || activeConv.title || "C").slice(0, 1).toUpperCase()}
