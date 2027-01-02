@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import { metric } from "@vercel/functions";
 import { pool } from "../db/pool";
 import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
+import { submitAssignedFeedbackResponse } from "../services/feedbackSubmission";
 
 const router = Router();
 router.use(requireAuth, requireRole("company"));
@@ -940,7 +941,7 @@ router.get("/feedback", async (req: AuthedRequest, res: Response) => {
        JOIN feedback_forms ff ON ff.id = fa.form_id
        JOIN colleges col ON col.id = ff.college_id
        LEFT JOIN feedback_responses fr ON fr.form_id = ff.id AND fr.company_id = fa.company_id
-       WHERE fa.company_id = $1 AND ff.status = 'Published'
+       WHERE fa.company_id = $1 AND (ff.status = 'Published' OR (ff.status = 'Closed' AND fr.id IS NOT NULL))
        ORDER BY ff.created_at DESC`,
       [companyId]
     );
@@ -1000,18 +1001,17 @@ router.post("/feedback/:formId/submit", async (req: AuthedRequest, res: Response
     const companyId = req.user!.companyId!;
     const formId = Number(req.params.formId);
     const { answers } = req.body as { answers: Record<string, any> };
-    const overallExp = answers?.q1 || Object.values(answers || {}).find((v) => typeof v === "string") || "Good";
-    const diffRating = Number(answers?.q3 || 4);
 
-    const ins = await pool.query(
-      `INSERT INTO feedback_responses (form_id, company_id, responder_type, answers, overall_experience, difficulty_rating)
-       VALUES ($1, $2, 'company', $3::jsonb, $4, $5)
-       ON CONFLICT (form_id, company_id) WHERE company_id IS NOT NULL
-       DO UPDATE SET answers = $3::jsonb, overall_experience = $4, difficulty_rating = $5, submitted_at = NOW()
-       RETURNING *`,
-      [formId, companyId, JSON.stringify(answers || {}), String(overallExp), Number.isNaN(diffRating) ? 4 : diffRating]
-    );
-    return res.status(201).json({ response: ins.rows[0] });
+    const result = await submitAssignedFeedbackResponse({
+      formId,
+      responderType: "company",
+      actorId: companyId,
+      answers,
+    });
+    if (!result.ok) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    return res.status(201).json({ response: result.response });
   } catch (err) {
     console.error("Company form submit error:", err);
     return res.status(500).json({ error: "Failed to submit feedback form" });

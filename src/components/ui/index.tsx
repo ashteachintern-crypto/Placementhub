@@ -214,6 +214,7 @@ export function StatusBadge({ status }: { status: string }) {
     s.includes("connect") ||
     s.includes("attend") ||
     s.includes("publish") ||
+    s.includes("submit") ||
     s.includes("excellent")
   ) {
     cls = "bg-emerald-50 text-[#16A34A] border-emerald-200";

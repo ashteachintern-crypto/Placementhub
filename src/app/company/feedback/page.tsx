@@ -1,9 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Star, Building2, GraduationCap, Users, Send, CheckCircle2, Info, MessageSquarePlus } from "lucide-react";
+import { Star, Building2, GraduationCap, Users, Send, CheckCircle2, Info, MessageSquarePlus, Calendar } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { StatusBadge, useToast } from "@/components/ui";
+import {
+  FeedbackFormFields,
+  findFirstMissingRequiredQuestion,
+} from "@/components/feedback/FeedbackFormFields";
 
 export default function CompanyFeedbackPage() {
   const { toast } = useToast();
@@ -31,18 +35,49 @@ export default function CompanyFeedbackPage() {
   const [formSubTab, setFormSubTab] = useState<"pending" | "submitted">("pending");
   const [selectedForm, setSelectedForm] = useState<any>(null);
   const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [submittingForm, setSubmittingForm] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await apiFetch("/company/feedback");
-      setData(res);
-      if (res.colleges?.[0] && !targetCollegeId) setTargetCollegeId(String(res.colleges[0].id));
-      if (res.students?.[0] && !targetStudentId) setTargetStudentId(String(res.students[0].id));
-      setSelectedForm((prev: any) => prev || res.pendingForms?.[0] || res.submittedForms?.[0] || null);
-    } catch (e: any) {
-      toast(e.message || "Failed to load feedback", "error");
-    }
-  }, [toast]);
+  const load = useCallback(
+    async (preferredSubTab?: "pending" | "submitted", preferredFormId?: number) => {
+      try {
+        const res = await apiFetch("/company/feedback");
+        setData(res);
+        if (res.colleges?.[0]) {
+          setTargetCollegeId((prev) => prev || String(res.colleges[0].id));
+        }
+        if (res.students?.[0]) {
+          setTargetStudentId((prev) => prev || String(res.students[0].id));
+        }
+
+        const nextPending = res.pendingForms || [];
+        const nextSubmitted = res.submittedForms || [];
+        if (preferredFormId) {
+          const found =
+            nextSubmitted.find((f: any) => f.id === preferredFormId) ||
+            nextPending.find((f: any) => f.id === preferredFormId);
+          if (found) {
+            setSelectedForm(found);
+            setAnswers(found.submitted_answers || {});
+            return;
+          }
+        }
+
+        const listForTab = preferredSubTab === "submitted" ? nextSubmitted : nextPending;
+        setSelectedForm((prev: any) => {
+          if (prev) {
+            const refreshed =
+              nextPending.find((f: any) => f.id === prev.id) ||
+              nextSubmitted.find((f: any) => f.id === prev.id);
+            if (refreshed) return refreshed;
+          }
+          return listForTab[0] || nextPending[0] || nextSubmitted[0] || null;
+        });
+      } catch (e: any) {
+        toast(e.message || "Failed to load feedback", "error");
+      }
+    },
+    [toast]
+  );
 
   useEffect(() => {
     load();
@@ -74,18 +109,31 @@ export default function CompanyFeedbackPage() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedForm) return;
+    if (!selectedForm || submittingForm) return;
+
+    const missing = findFirstMissingRequiredQuestion(selectedForm.questions || [], answers);
+    if (missing) {
+      toast(`Please answer required question ${missing.index}: ${missing.text}`, "error");
+      return;
+    }
+
+    const submittedId = selectedForm.id;
+    const pendingCount = (data.pendingForms || []).length;
+    setSubmittingForm(true);
     try {
-      await apiFetch(`/company/feedback/${selectedForm.id}/submit`, {
+      await apiFetch(`/company/feedback/${submittedId}/submit`, {
         method: "POST",
         body: JSON.stringify({ answers }),
       });
       toast("College feedback form submitted!");
-      setSelectedForm(null);
       setAnswers({});
-      load();
+      const nextSubTab = pendingCount <= 1 ? "submitted" : "pending";
+      if (pendingCount <= 1) setFormSubTab("submitted");
+      await load(nextSubTab, pendingCount <= 1 ? submittedId : undefined);
     } catch (err: any) {
       toast(err.message || "Failed to submit form", "error");
+    } finally {
+      setSubmittingForm(false);
     }
   };
 
@@ -306,10 +354,9 @@ export default function CompanyFeedbackPage() {
               <button
                 onClick={() => {
                   setFormSubTab("pending");
-                  if (data.pendingForms?.[0]) {
-                    setSelectedForm(data.pendingForms[0]);
-                    setAnswers({});
-                  }
+                  const first = data.pendingForms?.[0] || null;
+                  setSelectedForm(first);
+                  setAnswers({});
                 }}
                 className={`py-2 rounded-xl text-xs font-semibold border ${
                   formSubTab === "pending" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
@@ -320,10 +367,9 @@ export default function CompanyFeedbackPage() {
               <button
                 onClick={() => {
                   setFormSubTab("submitted");
-                  if (data.submittedForms?.[0]) {
-                    setSelectedForm(data.submittedForms[0]);
-                    setAnswers(data.submittedForms[0].submitted_answers || {});
-                  }
+                  const first = data.submittedForms?.[0] || null;
+                  setSelectedForm(first);
+                  setAnswers(first?.submitted_answers || {});
                 }}
                 className={`py-2 rounded-xl text-xs font-semibold border ${
                   formSubTab === "submitted" ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-white text-slate-600 border-[#D8E3F0]"
@@ -352,6 +398,11 @@ export default function CompanyFeedbackPage() {
                       <StatusBadge status={f.response_id ? "Submitted" : "Pending"} />
                     </div>
                     <div className="text-[11px] text-[#64748B] mt-1">{f.title}</div>
+                    {f.deadline && (
+                      <div className="text-[10px] text-amber-700 font-medium mt-1 inline-flex items-center gap-1">
+                        <Calendar className="w-3 h-3" /> Due: {new Date(f.deadline).toLocaleDateString("en-GB")}
+                      </div>
+                    )}
                   </button>
                 ))
               )}
@@ -361,92 +412,39 @@ export default function CompanyFeedbackPage() {
           <div className="lg:col-span-8 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-6">
             {selectedForm ? (
               <form onSubmit={handleFormSubmit} className="space-y-5">
-                <div className="border-b border-slate-100 pb-4">
-                  <h2 className="text-lg font-bold text-[#14233B]">{selectedForm.title}</h2>
-                  <div className="mt-2 p-3 rounded-xl bg-[#DCEBFC]/60 text-xs text-blue-800 flex items-center gap-2">
+                <div className="border-b border-slate-100 pb-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold text-[#14233B]">{selectedForm.title}</h2>
+                    <StatusBadge status={selectedForm.response_id ? "Submitted" : "Pending"} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#64748B]">
+                    {selectedForm.college_name && <span>College: {selectedForm.college_name}</span>}
+                    {selectedForm.form_type && <span>Type: {selectedForm.form_type}</span>}
+                    {selectedForm.deadline && (
+                      <span>Deadline: {new Date(selectedForm.deadline).toLocaleDateString("en-GB")}</span>
+                    )}
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#DCEBFC]/60 text-xs text-blue-800 flex items-center gap-2">
                     <Info className="w-4 h-4 text-[#0756D9] shrink-0" />
-                    {selectedForm.description}
+                    {selectedForm.description || "Please fill out this feedback form requested by the college."}
                   </div>
                 </div>
 
-                {(selectedForm.questions || []).map((q: any, idx: number) => {
-                  const isReadOnly = Boolean(selectedForm.response_id);
-                  const val = (selectedForm.submitted_answers || answers)[q.id];
-                  return (
-                    <div key={q.id} className="space-y-2 text-xs">
-                      <label className="block font-bold text-slate-800">
-                        {idx + 1}. {q.text} {q.required && <span className="text-rose-500">*</span>}
-                      </label>
-                      {q.type === "multiple_choice" && (
-                        <div className="flex flex-wrap gap-4">
-                          {(q.options || []).map((opt: string) => (
-                            <label key={opt} className="flex items-center gap-1.5 cursor-pointer">
-                              <input
-                                type="radio"
-                                name={q.id}
-                                disabled={isReadOnly}
-                                checked={val === opt}
-                                onChange={() => setAnswers({ ...answers, [q.id]: opt })}
-                              />
-                              {opt}
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                      {q.type === "checkboxes" && (
-                        <div className="flex flex-wrap gap-4">
-                          {(q.options || []).map((opt: string) => {
-                            const arr: string[] = Array.isArray(val) ? val : [];
-                            return (
-                              <label key={opt} className="flex items-center gap-1.5 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  disabled={isReadOnly}
-                                  checked={arr.includes(opt)}
-                                  onChange={(e) => {
-                                    const next = e.target.checked ? [...arr, opt] : arr.filter((x) => x !== opt);
-                                    setAnswers({ ...answers, [q.id]: next });
-                                  }}
-                                />
-                                {opt}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-                      {q.type === "rating" && (
-                        <div className="flex items-center gap-1.5">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <button
-                              key={star}
-                              type="button"
-                              disabled={isReadOnly}
-                              onClick={() => setAnswers({ ...answers, [q.id]: star })}
-                              className={`text-xl ${Number(val || 0) >= star ? "text-amber-400" : "text-slate-300"}`}
-                            >
-                              ★
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {q.type === "long_answer" && (
-                        <textarea
-                          rows={3}
-                          disabled={isReadOnly}
-                          value={val || ""}
-                          onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                          placeholder="Share your feedback..."
-                          className="w-full px-3 py-2 rounded-xl border border-[#D8E3F0] disabled:bg-slate-50"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                <FeedbackFormFields
+                  questions={selectedForm.questions || []}
+                  answers={selectedForm.response_id ? selectedForm.submitted_answers || {} : answers}
+                  onChange={setAnswers}
+                  readOnly={Boolean(selectedForm.response_id)}
+                />
 
                 {!selectedForm.response_id ? (
                   <div className="flex justify-end">
-                    <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#0756D9] text-white text-xs font-semibold inline-flex items-center gap-1.5">
-                      <Send className="w-4 h-4" /> Submit College Form
+                    <button
+                      type="submit"
+                      disabled={submittingForm}
+                      className="px-5 py-2.5 rounded-xl bg-[#0756D9] hover:bg-[#0649BA] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <Send className="w-4 h-4" /> {submittingForm ? "Submitting..." : "Submit College Form"}
                     </button>
                   </div>
                 ) : (
@@ -469,28 +467,35 @@ export default function CompanyFeedbackPage() {
             <p className="text-xs text-slate-400 text-center py-8">No student feedback responses linked to your company yet.</p>
           ) : (
             <div className="space-y-3">
-              {(data.responses || []).map((r: any, idx: number) => (
-                <div key={idx} className="p-4 rounded-xl border border-[#D8E3F0] bg-slate-50/50 space-y-2 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-bold text-[#14233B]">
-                      <Building2 className="w-4 h-4 text-[#0756D9]" />
-                      {r.title} • {r.college_name}
+              {(data.responses || []).map((r: any, idx: number) => {
+                const longText =
+                  r.answers?.q4 ||
+                  Object.values(r.answers || {}).find((v) => typeof v === "string" && v.length > 20);
+                return (
+                  <div key={idx} className="p-4 rounded-xl border border-[#D8E3F0] bg-slate-50/50 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-bold text-[#14233B]">
+                        <Building2 className="w-4 h-4 text-[#0756D9]" />
+                        {r.title} • {r.college_name}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={r.overall_experience || "Submitted"} />
+                        {r.difficulty_rating && (
+                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">
+                            Rating: {r.difficulty_rating}/5
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={r.overall_experience || "Good"} />
-                      <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">
-                        Difficulty: {r.difficulty_rating}/5
-                      </span>
+                    <div className="text-slate-600">
+                      <strong>Student:</strong> {r.student_name} ({r.department_code})
                     </div>
+                    {typeof longText === "string" && longText && (
+                      <p className="text-slate-700 bg-white p-3 rounded-lg border border-[#D8E3F0]">{longText}</p>
+                    )}
                   </div>
-                  <div className="text-slate-600">
-                    <strong>Student:</strong> {r.student_name} ({r.department_code})
-                  </div>
-                  {r.answers?.q4 && (
-                    <p className="text-slate-700 bg-white p-3 rounded-lg border border-[#D8E3F0]">{r.answers.q4}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   FileText,
   User,
@@ -22,7 +22,7 @@ import { apiFetch } from "@/lib/api";
 import { Modal, useToast } from "@/components/ui";
 import { CvPreviewCard } from "@/components/cv/CvPreviewCard";
 
-const SECTION_TABS = [
+const DEFAULT_SECTION_TABS = [
   { key: "personal", label: "Personal Info", icon: <User className="w-4 h-4" /> },
   { key: "education", label: "Education", icon: <GraduationCap className="w-4 h-4" /> },
   { key: "skills", label: "Skills", icon: <Wrench className="w-4 h-4" /> },
@@ -32,6 +32,17 @@ const SECTION_TABS = [
   { key: "achievements", label: "Achievements", icon: <Trophy className="w-4 h-4" /> },
   { key: "additional", label: "Additional Info", icon: <Info className="w-4 h-4" /> },
 ];
+
+const ICON_BY_KEY: Record<string, React.ReactNode> = {
+  personal: <User className="w-4 h-4" />,
+  education: <GraduationCap className="w-4 h-4" />,
+  skills: <Wrench className="w-4 h-4" />,
+  projects: <FolderGit2 className="w-4 h-4" />,
+  internship: <Briefcase className="w-4 h-4" />,
+  certifications: <Award className="w-4 h-4" />,
+  achievements: <Trophy className="w-4 h-4" />,
+  additional: <Info className="w-4 h-4" />,
+};
 
 export default function StudentCvPage() {
   const { toast } = useToast();
@@ -55,10 +66,23 @@ export default function StudentCvPage() {
   const [skillInput, setSkillInput] = useState("");
   const [achInput, setAchInput] = useState("");
 
+  const activeTabs = useMemo(() => {
+    const enabled = (sectionsConfig || []).filter((s: any) => s && s.enabled !== false && (s.key || s.title));
+    if (enabled.length === 0) return DEFAULT_SECTION_TABS;
+    return enabled.map((s: any) => {
+      const k = String(s.key || s.title || "").trim();
+      return {
+        key: k,
+        label: String(s.title || k),
+        icon: ICON_BY_KEY[k] || <FileText className="w-4 h-4" />,
+      };
+    });
+  }, [sectionsConfig]);
+
   useEffect(() => {
     apiFetch("/student/cv")
       .then((res) => {
-        if (res.cvData) setCvData({ ...cvData, ...res.cvData });
+        if (res.cvData) setCvData((prev: any) => ({ ...prev, ...res.cvData }));
         setCompletion(res.cvCompletion ?? 0);
         setSectionsConfig(res.institutionalCvSections || []);
         setCollegeTemplate(res.institutionalCvTemplate || null);
@@ -66,6 +90,12 @@ export default function StudentCvPage() {
       })
       .catch((e) => toast(e.message || "Failed to load CV", "error"));
   }, []);
+
+  useEffect(() => {
+    if (activeTabs.length > 0 && !activeTabs.some((t) => t.key === activeTab)) {
+      setActiveTab(activeTabs[0].key);
+    }
+  }, [activeTabs, activeTab]);
 
   const saveAndNext = async () => {
     try {
@@ -75,14 +105,26 @@ export default function StudentCvPage() {
       });
       setCompletion(res.cvCompletion);
       toast("CV section saved!");
-      const idx = SECTION_TABS.findIndex((t) => t.key === activeTab);
-      if (idx < SECTION_TABS.length - 1) {
-        setActiveTab(SECTION_TABS[idx + 1].key);
+      const idx = activeTabs.findIndex((t) => t.key === activeTab);
+      if (idx >= 0 && idx < activeTabs.length - 1) {
+        setActiveTab(activeTabs[idx + 1].key);
       }
     } catch (err: any) {
       toast(err.message || "Failed to save CV", "error");
     }
   };
+
+  const activeSectionMeta = activeTabs.find((t) => t.key === activeTab);
+  const BUILTIN_KEYS = new Set([
+    "personal",
+    "education",
+    "skills",
+    "projects",
+    "internship",
+    "certifications",
+    "achievements",
+    "additional",
+  ]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -165,9 +207,9 @@ export default function StudentCvPage() {
         </div>
       )}
 
-      {/* Mobile Icon-Card Section Strip matching Reference Screenshot 1 */}
+      {/* Mobile Icon-Card Section Strip matching Institutional CV Sections */}
       <div className="no-print lg:hidden flex items-stretch gap-2 overflow-x-auto no-scrollbar pb-1">
-        {SECTION_TABS.map((tab) => {
+        {activeTabs.map((tab) => {
           const active = activeTab === tab.key;
           return (
             <button
@@ -196,7 +238,7 @@ export default function StudentCvPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
         {/* Desktop Left Section Tabs */}
         <div className="no-print hidden lg:block lg:col-span-3 bg-white rounded-2xl border border-[#D8E3F0] shadow-card p-3 space-y-1 h-fit">
-          {SECTION_TABS.map((tab) => (
+          {activeTabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
@@ -556,12 +598,40 @@ export default function StudentCvPage() {
 
           {activeTab === "additional" && (
             <div className="space-y-3 text-xs">
-              <h3 className="font-bold text-base text-[#14233B]">Additional Information</h3>
+              <h3 className="font-bold text-base text-[#14233B]">
+                {activeSectionMeta?.label || "Additional Information"}
+              </h3>
               <textarea
                 rows={4}
                 value={cvData.additionalInfo || ""}
                 onChange={(e) => setCvData({ ...cvData, additionalInfo: e.target.value })}
                 placeholder="Languages, relocation preferences, availability..."
+                className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
+              />
+            </div>
+          )}
+
+          {!BUILTIN_KEYS.has(activeTab) && activeSectionMeta && (
+            <div className="space-y-3 text-xs">
+              <div>
+                <h3 className="font-bold text-base text-[#14233B]">{activeSectionMeta.label}</h3>
+                <p className="text-[#64748B] mt-0.5">
+                  Required by your college&apos;s institutional CV format ({collegeName || "College"}).
+                </p>
+              </div>
+              <textarea
+                rows={5}
+                value={cvData.customSections?.[activeSectionMeta.key] || ""}
+                onChange={(e) =>
+                  setCvData({
+                    ...cvData,
+                    customSections: {
+                      ...(cvData.customSections || {}),
+                      [activeSectionMeta.key]: e.target.value,
+                    },
+                  })
+                }
+                placeholder={`Enter your ${activeSectionMeta.label.toLowerCase()} details...`}
                 className="w-full px-3 py-2 rounded-lg border border-[#D8E3F0]"
               />
             </div>

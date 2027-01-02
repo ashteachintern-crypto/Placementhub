@@ -1,9 +1,229 @@
 import { Router, Response } from "express";
+import { PoolClient } from "pg";
+import { metric } from "@vercel/functions";
 import { pool } from "../db/pool";
 import { AuthedRequest, requireAuth, requireRole } from "../middleware/auth";
 
 const router = Router();
 router.use(requireAuth, requireRole("college"));
+
+function normalizeNumericIds(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const unique = new Set<number>();
+  for (const v of raw) {
+    const n = Number(v);
+    if (Number.isInteger(n) && n > 0) unique.add(n);
+  }
+  return Array.from(unique);
+}
+
+/**
+ * Syncs student and company assignments for a feedback form and notifies recipients when published.
+ */
+async function syncAssignmentsAndNotify(
+  client: PoolClient,
+  params: {
+    form: any;
+    audience: string;
+    assignedStudentIds?: unknown;
+    assignedCompanyIds?: unknown;
+    notifyAllOnPublish: boolean;
+    prevStudentIds?: Set<number>;
+    prevCompanyIds?: Set<number>;
+  }
+) {
+  const {
+    form,
+    audience,
+    assignedStudentIds,
+    assignedCompanyIds,
+    notifyAllOnPublish,
+    prevStudentIds = new Set<number>(),
+    prevCompanyIds = new Set<number>(),
+  } = params;
+
+  const hasExplicitStudents = Array.isArray(assignedStudentIds);
+  const hasExplicitCompanies = Array.isArray(assignedCompanyIds);
+  const studentIds = (audience === "students" || audience === "both") && hasExplicitStudents
+    ? normalizeNumericIds(assignedStudentIds)
+    : [];
+  const companyIds = (audience === "companies" || audience === "both") && hasExplicitCompanies
+    ? normalizeNumericIds(assignedCompanyIds)
+    : [];
+
+  if (hasExplicitStudents || hasExplicitCompanies) {
+    await client.query("DELETE FROM feedback_assignments WHERE form_id = $1", [form.id]);
+
+    if (studentIds.length > 0) {
+      await client.query(
+        `INSERT INTO feedback_assignments (form_id, student_id, assignee_type)
+         SELECT $1, id, 'student' FROM unnest($2::int[]) AS id
+         ON CONFLICT DO NOTHING`,
+        [form.id, studentIds]
+      );
+    }
+
+    if (companyIds.length > 0) {
+      await client.query(
+        `INSERT INTO feedback_assignments (form_id, company_id, assignee_type)
+         SELECT $1, id, 'company' FROM unnest($2::int[]) AS id
+         ON CONFLICT DO NOTHING`,
+        [form.id, companyIds]
+      );
+    }
+  }
+
+  if (form.status !== "Published" || !form.send_notification) return;
+
+  const targetStudents = notifyAllOnPublish
+    ? studentIds
+    : studentIds.filter((id) => !prevStudentIds.has(id));
+  const targetCompanies = notifyAllOnPublish
+    ? companyIds
+    : companyIds.filter((id) => !prevCompanyIds.has(id));
+
+  if (targetStudents.length > 0) {
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, category, link_url)
+       SELECT user_id, 'New Feedback Form Assigned', $2, 'feedback', '/student/feedback'
+       FROM students
+       WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
+      [targetStudents, `Please submit "${form.title}".`]
+    );
+  }
+
+  if (targetCompanies.length > 0) {
+    await client.query(
+      `INSERT INTO notifications (user_id, title, message, category, link_url)
+       SELECT user_id, 'New Feedback Form from College', $2, 'feedback', '/company/feedback'
+       FROM companies
+       WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
+      [targetCompanies, `Please submit "${form.title}".`]
+    );
+  }
+}
+
+function buildBreakdownStats(
+  recipients: any[],
+  formQuestions: any[]
+): {
+  stats: {
+    assigned: number;
+    submitted: number;
+    pending: number;
+    responseRate: number;
+    avgRating: number;
+  };
+  studentStats: { assigned: number; submitted: number; pending: number; responseRate: number };
+  companyStats: { assigned: number; submitted: number; pending: number; responseRate: number };
+  analyticsQuestions: {
+    q1Text: string;
+    q2Text: string;
+    q3Text: string;
+    hasMc: boolean;
+    hasCb: boolean;
+    hasRating: boolean;
+  };
+  experienceBreakdown: Record<string, number>;
+  areaBreakdown: Record<string, number>;
+  ratingBreakdown: Record<number, number>;
+} {
+  const submittedRows = recipients.filter((r) => r.submission_status === "Submitted");
+  const studentRows = recipients.filter((r) => r.recipient_type === "student");
+  const companyRows = recipients.filter((r) => r.recipient_type === "company");
+
+  const stuSubmitted = studentRows.filter((r) => r.submission_status === "Submitted").length;
+  const compSubmitted = companyRows.filter((r) => r.submission_status === "Submitted").length;
+
+  const assigned = recipients.length;
+  const submitted = submittedRows.length;
+  const pending = Math.max(0, assigned - submitted);
+
+  const mcQ = formQuestions.find((q) => q?.type === "multiple_choice") || null;
+  const cbQ = formQuestions.find((q) => q?.type === "checkboxes") || null;
+  const rateQ = formQuestions.find((q) => q?.type === "rating") || null;
+
+  const q1Fallback = mcQ || formQuestions[0];
+  const q2Fallback = cbQ || formQuestions[1];
+  const q3Fallback = rateQ || formQuestions[2];
+
+  const q1Opts: string[] =
+    Array.isArray(q1Fallback?.options) && q1Fallback.options.length > 0
+      ? q1Fallback.options
+      : ["Excellent", "Good", "Average", "Poor"];
+  const q2Opts: string[] =
+    Array.isArray(q2Fallback?.options) && q2Fallback.options.length > 0
+      ? q2Fallback.options
+      : ["Technical", "Aptitude", "HR", "Coding", "Others"];
+
+  const expCounts: Record<string, number> = {};
+  for (const opt of q1Opts) expCounts[opt] = 0;
+
+  const areaCounts: Record<string, number> = {};
+  for (const opt of q2Opts) areaCounts[opt] = 0;
+
+  const ratingCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let ratingSum = 0;
+  let ratingCount = 0;
+
+  for (const r of submittedRows) {
+    const q1Key = q1Fallback?.id || "q1";
+    const exp = r.answers?.[q1Key] || r.answers?.q1 || r.overall_experience;
+    if (typeof exp === "string" && exp.trim()) {
+      expCounts[exp] = (expCounts[exp] || 0) + 1;
+    }
+
+    const q2Key = q2Fallback?.id || "q2";
+    const rawAreas = r.answers?.[q2Key] || r.answers?.q2;
+    const areas = Array.isArray(rawAreas) ? rawAreas : [];
+    for (const a of areas) {
+      areaCounts[a] = (areaCounts[a] || 0) + 1;
+    }
+
+    const q3Key = q3Fallback?.id || "q3";
+    const rawRating = r.answers?.[q3Key] ?? r.answers?.q3 ?? r.difficulty_rating;
+    const rating = Number(rawRating);
+    if (rawRating !== null && rawRating !== undefined && rawRating !== "" && rating >= 1 && rating <= 5) {
+      const rounded = Math.round(rating);
+      ratingCounts[rounded] = (ratingCounts[rounded] || 0) + 1;
+      ratingSum += rounded;
+      ratingCount += 1;
+    }
+  }
+
+  return {
+    stats: {
+      assigned,
+      submitted,
+      pending,
+      responseRate: assigned > 0 ? Number(((submitted / assigned) * 100).toFixed(1)) : 0,
+      avgRating: ratingCount > 0 ? Number((ratingSum / ratingCount).toFixed(1)) : 0,
+    },
+    studentStats: {
+      assigned: studentRows.length,
+      submitted: stuSubmitted,
+      pending: Math.max(0, studentRows.length - stuSubmitted),
+      responseRate: studentRows.length > 0 ? Number(((stuSubmitted / studentRows.length) * 100).toFixed(1)) : 0,
+    },
+    companyStats: {
+      assigned: companyRows.length,
+      submitted: compSubmitted,
+      pending: Math.max(0, companyRows.length - compSubmitted),
+      responseRate: companyRows.length > 0 ? Number(((compSubmitted / companyRows.length) * 100).toFixed(1)) : 0,
+    },
+    analyticsQuestions: {
+      q1Text: q1Fallback?.text || "Overall Feedback Breakdown",
+      q2Text: q2Fallback?.text || "Selected Categories / Areas",
+      q3Text: q3Fallback?.text || "Rating Distribution",
+      hasMc: Boolean(mcQ),
+      hasCb: Boolean(cbQ),
+      hasRating: Boolean(rateQ) || ratingCount > 0,
+    },
+    experienceBreakdown: expCounts,
+    areaBreakdown: areaCounts,
+    ratingBreakdown: ratingCounts,
+  };
+}
 
 // GET /api/feedback/forms
 router.get("/forms", async (req: AuthedRequest, res: Response) => {
@@ -14,18 +234,134 @@ router.get("/forms", async (req: AuthedRequest, res: Response) => {
               (SELECT COUNT(*)::int FROM feedback_assignments fa WHERE fa.form_id = ff.id) AS assigned_count,
               (SELECT COUNT(*)::int FROM feedback_assignments fa WHERE fa.form_id = ff.id AND fa.assignee_type = 'student') AS assigned_students_count,
               (SELECT COUNT(*)::int FROM feedback_assignments fa WHERE fa.form_id = ff.id AND fa.assignee_type = 'company') AS assigned_companies_count,
-              (SELECT COUNT(*)::int FROM feedback_responses fr WHERE fr.form_id = ff.id) AS submitted_count
+              (SELECT COUNT(*)::int FROM feedback_responses fr WHERE fr.form_id = ff.id) AS submitted_count,
+              (SELECT COUNT(*)::int FROM feedback_responses fr WHERE fr.form_id = ff.id AND fr.responder_type = 'student') AS submitted_students_count,
+              (SELECT COUNT(*)::int FROM feedback_responses fr WHERE fr.form_id = ff.id AND fr.responder_type = 'company') AS submitted_companies_count,
+              (SELECT COUNT(*)::int FROM feedback_assignments fa
+               WHERE fa.form_id = ff.id AND fa.student_id IS NOT NULL
+                 AND NOT EXISTS (SELECT 1 FROM feedback_responses fr WHERE fr.form_id = ff.id AND fr.student_id = fa.student_id)
+              ) AS pending_students_count,
+              (SELECT COUNT(*)::int FROM feedback_assignments fa
+               WHERE fa.form_id = ff.id AND fa.company_id IS NOT NULL
+                 AND NOT EXISTS (SELECT 1 FROM feedback_responses fr WHERE fr.form_id = ff.id AND fr.company_id = fa.company_id)
+              ) AS pending_companies_count
        FROM feedback_forms ff
        WHERE ff.college_id = $1
        ORDER BY ff.created_at DESC`,
       [collegeId]
     );
 
-    const forms = q.rows.map((f) => ({
-      ...f,
-      responseRate:
-        f.assigned_count > 0 ? Number(((f.submitted_count / f.assigned_count) * 100).toFixed(1)) : 0,
-    }));
+    const forms = q.rows.map((f) => {
+      const pendingCount = (f.pending_students_count || 0) + (f.pending_companies_count || 0);
+      return {
+        ...f,
+        pending_count: pendingCount,
+        responseRate:
+          f.assigned_count > 0 ? Number(((f.submitted_count / f.assigned_count) * 100).toFixed(1)) : 0,
+      };
+    });
+
+    const statusRes = await pool.query(
+      `SELECT
+         fa.id::int AS assignment_id,
+         fa.form_id::int AS form_id,
+         ff.title AS form_title,
+         ff.form_type,
+         ff.status AS form_status,
+         ff.target_audience,
+         ff.deadline AS form_deadline,
+         ff.published_at AS form_published_at,
+         fa.assignee_type::text AS recipient_type,
+         fa.assigned_at,
+         s.id::int AS student_id,
+         s.full_name AS student_name,
+         s.enrollment_no,
+         s.department_code,
+         s.email AS student_email,
+         s.admission_year,
+         s.passing_year,
+         CASE WHEN s.id IS NOT NULL THEN COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2) ELSE NULL END AS batch_label,
+         c.id::int AS company_id,
+         c.company_name,
+         c.industry AS company_industry,
+         c.city AS company_city,
+         c.official_email AS company_email,
+         c.rep_name AS company_rep_name,
+         COALESCE(s.full_name, c.company_name, 'Recipient') AS recipient_name,
+         COALESCE(s.enrollment_no, c.rep_name, c.industry, '') AS recipient_meta,
+         COALESCE(s.department_code, c.industry, c.city, '') AS recipient_group,
+         COALESCE(s.email, c.official_email, '') AS recipient_email,
+         fr.id::int AS response_id,
+         fr.responder_type::text AS responder_type,
+         fr.answers,
+         fr.overall_experience,
+         fr.difficulty_rating,
+         fr.submitted_at,
+         CASE WHEN fr.id IS NOT NULL THEN 'Submitted' ELSE 'Pending' END AS submission_status
+       FROM feedback_assignments fa
+       JOIN feedback_forms ff ON ff.id = fa.form_id
+       LEFT JOIN students s ON s.id = fa.student_id
+       LEFT JOIN companies c ON c.id = fa.company_id
+       LEFT JOIN feedback_responses fr
+         ON fr.form_id = fa.form_id
+        AND (
+          (fa.student_id IS NOT NULL AND fr.student_id = fa.student_id)
+          OR (fa.company_id IS NOT NULL AND fr.company_id = fa.company_id)
+        )
+       WHERE ff.college_id = $1
+       UNION ALL
+       SELECT
+         NULL::int AS assignment_id,
+         fr.form_id::int AS form_id,
+         ff.title AS form_title,
+         ff.form_type,
+         ff.status AS form_status,
+         ff.target_audience,
+         ff.deadline AS form_deadline,
+         ff.published_at AS form_published_at,
+         fr.responder_type::text AS recipient_type,
+         fr.submitted_at AS assigned_at,
+         s.id::int AS student_id,
+         s.full_name AS student_name,
+         s.enrollment_no,
+         s.department_code,
+         s.email AS student_email,
+         s.admission_year,
+         s.passing_year,
+         CASE WHEN s.id IS NOT NULL THEN COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2) ELSE NULL END AS batch_label,
+         c.id::int AS company_id,
+         c.company_name,
+         c.industry AS company_industry,
+         c.city AS company_city,
+         c.official_email AS company_email,
+         c.rep_name AS company_rep_name,
+         COALESCE(s.full_name, c.company_name, 'Respondent') AS recipient_name,
+         COALESCE(s.enrollment_no, c.rep_name, c.industry, '') AS recipient_meta,
+         COALESCE(s.department_code, c.industry, c.city, '') AS recipient_group,
+         COALESCE(s.email, c.official_email, '') AS recipient_email,
+         fr.id::int AS response_id,
+         fr.responder_type::text AS responder_type,
+         fr.answers,
+         fr.overall_experience,
+         fr.difficulty_rating,
+         fr.submitted_at,
+         'Submitted'::text AS submission_status
+       FROM feedback_responses fr
+       JOIN feedback_forms ff ON ff.id = fr.form_id
+       LEFT JOIN students s ON s.id = fr.student_id
+       LEFT JOIN companies c ON c.id = fr.company_id
+       WHERE ff.college_id = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM feedback_assignments fa
+           WHERE fa.form_id = fr.form_id
+             AND (
+               (fr.student_id IS NOT NULL AND fa.student_id = fr.student_id)
+               OR (fr.company_id IS NOT NULL AND fa.company_id = fr.company_id)
+             )
+         )
+       ORDER BY form_id DESC, submission_status DESC, submitted_at DESC NULLS LAST, recipient_name ASC`,
+      [collegeId]
+    );
 
     const directRes = await pool.query(
       `SELECT df.*,
@@ -44,14 +380,30 @@ router.get("/forms", async (req: AuthedRequest, res: Response) => {
 
     const totalAssigned = forms.reduce((acc, f) => acc + f.assigned_count, 0);
     const totalSubmitted = forms.reduce((acc, f) => acc + f.submitted_count, 0);
+    const totalPending = forms.reduce((acc, f) => acc + f.pending_count, 0);
+    const totalStudentsAssigned = forms.reduce((acc, f) => acc + (f.assigned_students_count || 0), 0);
+    const totalStudentsSubmitted = forms.reduce((acc, f) => acc + (f.submitted_students_count || 0), 0);
+    const totalStudentsPending = forms.reduce((acc, f) => acc + (f.pending_students_count || 0), 0);
+    const totalCompaniesAssigned = forms.reduce((acc, f) => acc + (f.assigned_companies_count || 0), 0);
+    const totalCompaniesSubmitted = forms.reduce((acc, f) => acc + (f.submitted_companies_count || 0), 0);
+    const totalCompaniesPending = forms.reduce((acc, f) => acc + (f.pending_companies_count || 0), 0);
 
     return res.json({
       forms,
       directFeedbacks: directRes.rows,
+      submissionStatuses: statusRes.rows,
       kpis: {
         totalForms: forms.length,
+        publishedForms: forms.filter((f) => f.status === "Published").length,
         totalAssigned,
         totalSubmitted,
+        totalPending,
+        totalStudentsAssigned,
+        totalStudentsSubmitted,
+        totalStudentsPending,
+        totalCompaniesAssigned,
+        totalCompaniesSubmitted,
+        totalCompaniesPending,
         overallResponseRate: totalAssigned > 0 ? Number(((totalSubmitted / totalAssigned) * 100).toFixed(1)) : 0,
         companyDirectCount: directRes.rows.filter((d) => d.sender_role === "company").length,
       },
@@ -62,7 +414,7 @@ router.get("/forms", async (req: AuthedRequest, res: Response) => {
   }
 });
 
-// GET /api/feedback/forms/:id/eligible-students (returns both students AND companies!)
+// GET /api/feedback/forms/:id/eligible-students (returns both students AND companies)
 router.get("/forms/:id/eligible-students", async (req: AuthedRequest, res: Response) => {
   try {
     const collegeId = req.user!.collegeId!;
@@ -88,7 +440,7 @@ router.get("/forms/:id/eligible-students", async (req: AuthedRequest, res: Respo
 
     const compQ = await pool.query(
       `SELECT c.id, c.company_name, c.industry, c.city, c.official_email, c.rep_name,
-              COALESCE(pr.status, 'Partner') AS request_status,
+              COALESCE(pr.status, 'Registered') AS request_status,
               EXISTS(SELECT 1 FROM feedback_assignments fa WHERE fa.form_id = $2 AND fa.company_id = c.id) AS is_assigned
        FROM companies c
        LEFT JOIN LATERAL (
@@ -96,7 +448,7 @@ router.get("/forms/:id/eligible-students", async (req: AuthedRequest, res: Respo
          WHERE pr.company_id = c.id AND pr.college_id = $1
          ORDER BY pr.id DESC LIMIT 1
        ) pr ON true
-       ORDER BY CASE WHEN pr.status = 'Accepted' THEN 0 ELSE 1 END, c.company_name ASC`,
+       ORDER BY CASE WHEN pr.status = 'Accepted' THEN 0 WHEN pr.status = 'Pending' THEN 1 ELSE 2 END, c.company_name ASC`,
       [collegeId, formId]
     );
 
@@ -130,9 +482,10 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
       assignedCompanyIds,
     } = req.body;
 
-    if (!title) return res.status(400).json({ error: "Form title is required" });
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ error: "Form title is required" });
+    }
     const audience = ["students", "companies", "both"].includes(targetAudience) ? targetAudience : "students";
-
     const effectiveStatus = status || "Draft";
     const publishedAtValue = effectiveStatus === "Published" ? new Date() : null;
 
@@ -148,7 +501,7 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
         collegeId,
         companyId ? Number(companyId) : null,
         audience,
-        title,
+        String(title).trim(),
         description || "",
         formType || "Interview Feedback",
         departmentFilter || "All Departments",
@@ -164,54 +517,20 @@ router.post("/forms", async (req: AuthedRequest, res: Response) => {
     );
     const form = ins.rows[0];
 
-    if ((audience === "students" || audience === "both") && Array.isArray(assignedStudentIds) && assignedStudentIds.length > 0) {
-      for (const sid of assignedStudentIds) {
-        await client.query(
-          `INSERT INTO feedback_assignments (form_id, student_id, assignee_type) VALUES ($1, $2, 'student') ON CONFLICT DO NOTHING`,
-          [form.id, sid]
-        );
-      }
-      if (form.status === "Published" && form.send_notification) {
-        const stuUsers = await client.query(
-          `SELECT user_id FROM students WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
-          [assignedStudentIds]
-        );
-        for (const su of stuUsers.rows) {
-          await client.query(
-            `INSERT INTO notifications (user_id, title, message, category, link_url)
-             VALUES ($1, 'New Feedback Form Assigned', $2, 'feedback', '/student/feedback')`,
-            [su.user_id, `Please submit "${form.title}".`]
-          );
-        }
-      }
-    }
-
-    if ((audience === "companies" || audience === "both") && Array.isArray(assignedCompanyIds) && assignedCompanyIds.length > 0) {
-      for (const cid of assignedCompanyIds) {
-        await client.query(
-          `INSERT INTO feedback_assignments (form_id, company_id, assignee_type) VALUES ($1, $2, 'company') ON CONFLICT DO NOTHING`,
-          [form.id, cid]
-        );
-      }
-      if (form.status === "Published" && form.send_notification) {
-        const compUsers = await client.query(
-          `SELECT user_id FROM companies WHERE id = ANY($1::int[]) AND user_id IS NOT NULL`,
-          [assignedCompanyIds]
-        );
-        for (const cu of compUsers.rows) {
-          await client.query(
-            `INSERT INTO notifications (user_id, title, message, category, link_url)
-             VALUES ($1, 'New Feedback Form from College', $2, 'feedback', '/company/feedback')`,
-            [cu.user_id, `Please submit "${form.title}".`]
-          );
-        }
-      }
-    }
+    await syncAssignmentsAndNotify(client, {
+      form,
+      audience,
+      assignedStudentIds,
+      assignedCompanyIds,
+      notifyAllOnPublish: true,
+    });
 
     await client.query("COMMIT");
+    metric("feedback.form_saved", 1, { outcome: "success", action: "create", status: effectiveStatus });
     return res.status(201).json({ form });
   } catch (err) {
     await client.query("ROLLBACK");
+    metric("feedback.form_saved", 1, { outcome: "error", action: "create" });
     console.error("Create feedback form error:", err);
     return res.status(500).json({ error: "Failed to save feedback form" });
   } finally {
@@ -245,6 +564,26 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
     const audience = ["students", "companies", "both"].includes(targetAudience) ? targetAudience : null;
 
     await client.query("BEGIN");
+    const existingRes = await client.query(
+      "SELECT id, status FROM feedback_forms WHERE id = $1 AND college_id = $2",
+      [formId, collegeId]
+    );
+    if (existingRes.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Feedback form not found" });
+    }
+    const prevStatus = existingRes.rows[0].status;
+    const prevAssignRes = await client.query(
+      "SELECT student_id, company_id FROM feedback_assignments WHERE form_id = $1",
+      [formId]
+    );
+    const prevStudentIds = new Set<number>(
+      prevAssignRes.rows.map((r) => r.student_id).filter((id) => Number.isInteger(id))
+    );
+    const prevCompanyIds = new Set<number>(
+      prevAssignRes.rows.map((r) => r.company_id).filter((id) => Number.isInteger(id))
+    );
+
     const upd = await client.query(
       `UPDATE feedback_forms SET
         title = COALESCE($3, title),
@@ -264,7 +603,7 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
       [
         formId,
         collegeId,
-        title ?? null,
+        title ? String(title).trim() : null,
         description ?? null,
         formType ?? null,
         audience,
@@ -278,36 +617,24 @@ router.put("/forms/:id", async (req: AuthedRequest, res: Response) => {
         status ?? null,
       ]
     );
-    if (upd.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Feedback form not found" });
-    }
-    const effectiveAudience = upd.rows[0].target_audience;
 
-    if (Array.isArray(assignedStudentIds) || Array.isArray(assignedCompanyIds)) {
-      await client.query("DELETE FROM feedback_assignments WHERE form_id = $1", [formId]);
-      if ((effectiveAudience === "students" || effectiveAudience === "both") && Array.isArray(assignedStudentIds)) {
-        for (const sid of assignedStudentIds) {
-          await client.query(
-            `INSERT INTO feedback_assignments (form_id, student_id, assignee_type) VALUES ($1, $2, 'student') ON CONFLICT DO NOTHING`,
-            [formId, sid]
-          );
-        }
-      }
-      if ((effectiveAudience === "companies" || effectiveAudience === "both") && Array.isArray(assignedCompanyIds)) {
-        for (const cid of assignedCompanyIds) {
-          await client.query(
-            `INSERT INTO feedback_assignments (form_id, company_id, assignee_type) VALUES ($1, $2, 'company') ON CONFLICT DO NOTHING`,
-            [formId, cid]
-          );
-        }
-      }
-    }
+    const updatedForm = upd.rows[0];
+    await syncAssignmentsAndNotify(client, {
+      form: updatedForm,
+      audience: updatedForm.target_audience,
+      assignedStudentIds,
+      assignedCompanyIds,
+      notifyAllOnPublish: prevStatus !== "Published" && updatedForm.status === "Published",
+      prevStudentIds,
+      prevCompanyIds,
+    });
 
     await client.query("COMMIT");
-    return res.json({ form: upd.rows[0] });
+    metric("feedback.form_saved", 1, { outcome: "success", action: "update", status: updatedForm.status });
+    return res.json({ form: updatedForm });
   } catch (err) {
     await client.query("ROLLBACK");
+    metric("feedback.form_saved", 1, { outcome: "error", action: "update" });
     console.error("Update feedback form error:", err);
     return res.status(500).json({ error: "Failed to update feedback form" });
   } finally {
@@ -349,7 +676,7 @@ router.post("/forms/:id/duplicate", async (req: AuthedRequest, res: Response) =>
   }
 });
 
-// POST /api/feedback/direct (College gives direct feedback to Student or Company!)
+// POST /api/feedback/direct (College gives direct feedback to Student or Company)
 router.post("/direct", async (req: AuthedRequest, res: Response) => {
   try {
     const collegeId = req.user!.collegeId!;
@@ -393,108 +720,123 @@ router.get("/forms/:id/analytics", async (req: AuthedRequest, res: Response) => 
     if (fRes.rows.length === 0) return res.status(404).json({ error: "Form not found" });
     const form = fRes.rows[0];
 
-    const assignedRes = await pool.query(
-      `SELECT COUNT(*)::int AS cnt
+    const recipientsQ = await pool.query(
+      `SELECT
+         fa.id::int AS assignment_id,
+         fa.assignee_type::text AS recipient_type,
+         fa.assigned_at,
+         s.id::int AS student_id,
+         s.full_name AS student_name,
+         s.enrollment_no,
+         s.department_code,
+         s.email AS student_email,
+         s.admission_year,
+         s.passing_year,
+         CASE WHEN s.id IS NOT NULL THEN COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2) ELSE NULL END AS batch_label,
+         c.id::int AS company_id,
+         c.company_name,
+         c.industry AS company_industry,
+         c.city AS company_city,
+         c.official_email AS company_email,
+         c.rep_name AS company_rep_name,
+         COALESCE(s.full_name, c.company_name, 'Recipient') AS respondent_name,
+         COALESCE(s.enrollment_no, c.rep_name, c.industry, '') AS respondent_meta,
+         COALESCE(s.department_code, c.industry, c.city, '') AS respondent_group,
+         COALESCE(s.email, c.official_email, '') AS respondent_email,
+         fr.id::int AS id,
+         fr.id::int AS response_id,
+         COALESCE(fr.responder_type, fa.assignee_type)::text AS responder_type,
+         fr.answers,
+         fr.overall_experience,
+         fr.difficulty_rating,
+         fr.submitted_at,
+         CASE WHEN fr.id IS NOT NULL THEN 'Submitted' ELSE 'Pending' END AS submission_status
        FROM feedback_assignments fa
        LEFT JOIN students s ON s.id = fa.student_id
+       LEFT JOIN companies c ON c.id = fa.company_id
+       LEFT JOIN feedback_responses fr
+         ON fr.form_id = fa.form_id
+        AND (
+          (fa.student_id IS NOT NULL AND fr.student_id = fa.student_id)
+          OR (fa.company_id IS NOT NULL AND fr.company_id = fa.company_id)
+        )
        WHERE fa.form_id = $1
-         AND ($2::text = 'All Departments' OR fa.student_id IS NULL OR s.department_code = $2)
-         AND ($3::text = 'All Batches' OR fa.student_id IS NULL OR (COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2)) = $3)`,
-      [
-        formId,
-        department && department !== "All Departments" ? department : "All Departments",
-        batch && batch !== "All Batches" ? batch : "All Batches",
-      ]
-    );
-    const respRes = await pool.query(
-      `SELECT fr.*,
-              COALESCE(s.full_name, c.company_name, 'Respondent') AS respondent_name,
-              COALESCE(s.enrollment_no, c.industry, '') AS respondent_meta,
-              COALESCE(s.department_code, c.city, '') AS respondent_group,
-              s.full_name AS student_name,
-              s.enrollment_no,
-              s.department_code,
-              s.email AS student_email,
-              s.admission_year,
-              s.passing_year,
-              CASE WHEN s.id IS NOT NULL THEN COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2) ELSE 'Partner' END AS batch_label,
-              c.company_name
+       UNION ALL
+       SELECT
+         NULL::int AS assignment_id,
+         fr.responder_type::text AS recipient_type,
+         fr.submitted_at AS assigned_at,
+         s.id::int AS student_id,
+         s.full_name AS student_name,
+         s.enrollment_no,
+         s.department_code,
+         s.email AS student_email,
+         s.admission_year,
+         s.passing_year,
+         CASE WHEN s.id IS NOT NULL THEN COALESCE(s.admission_year, 2022) || ' – ' || RIGHT(COALESCE(s.passing_year, 2026)::text, 2) ELSE NULL END AS batch_label,
+         c.id::int AS company_id,
+         c.company_name,
+         c.industry AS company_industry,
+         c.city AS company_city,
+         c.official_email AS company_email,
+         c.rep_name AS company_rep_name,
+         COALESCE(s.full_name, c.company_name, 'Respondent') AS respondent_name,
+         COALESCE(s.enrollment_no, c.rep_name, c.industry, '') AS respondent_meta,
+         COALESCE(s.department_code, c.industry, c.city, '') AS respondent_group,
+         COALESCE(s.email, c.official_email, '') AS respondent_email,
+         fr.id::int AS id,
+         fr.id::int AS response_id,
+         fr.responder_type::text AS responder_type,
+         fr.answers,
+         fr.overall_experience,
+         fr.difficulty_rating,
+         fr.submitted_at,
+         'Submitted'::text AS submission_status
        FROM feedback_responses fr
        LEFT JOIN students s ON s.id = fr.student_id
        LEFT JOIN companies c ON c.id = fr.company_id
        WHERE fr.form_id = $1
-       ORDER BY fr.submitted_at DESC`,
+         AND NOT EXISTS (
+           SELECT 1 FROM feedback_assignments fa
+           WHERE fa.form_id = fr.form_id
+             AND (
+               (fr.student_id IS NOT NULL AND fa.student_id = fr.student_id)
+               OR (fr.company_id IS NOT NULL AND fa.company_id = fr.company_id)
+             )
+         )
+       ORDER BY submission_status DESC, submitted_at DESC NULLS LAST, respondent_name ASC`,
       [formId]
     );
 
-    const allResponses = respRes.rows;
+    const allRecipients = recipientsQ.rows;
     const filterOptions = {
-      departments: Array.from(new Set(allResponses.map((r) => r.department_code).filter(Boolean))),
-      batches: Array.from(new Set(allResponses.map((r) => r.batch_label).filter((b) => b && b !== "Partner"))),
+      departments: Array.from(new Set(allRecipients.map((r) => r.department_code).filter(Boolean))),
+      batches: Array.from(new Set(allRecipients.map((r) => r.batch_label).filter(Boolean))),
     };
 
-    const responses = allResponses.filter((r) => {
-      if (department && department !== "All Departments" && r.department_code !== department) return false;
-      if (batch && batch !== "All Batches" && r.batch_label !== batch) return false;
+    const hasDeptFilter = Boolean(department && department !== "All Departments");
+    const hasBatchFilter = Boolean(batch && batch !== "All Batches");
+
+    const filteredRecipients = allRecipients.filter((r) => {
+      if (hasDeptFilter) {
+        if (r.recipient_type !== "student" || r.department_code !== department) return false;
+      }
+      if (hasBatchFilter) {
+        if (r.recipient_type !== "student" || r.batch_label !== batch) return false;
+      }
       return true;
     });
 
-    const assigned = assignedRes.rows[0]?.cnt || 0;
-    const submitted = responses.length;
-
     const formQuestions: any[] = Array.isArray(form.questions) ? form.questions : [];
-    const q1Opts: string[] =
-      Array.isArray(formQuestions[0]?.options) && formQuestions[0].options.length > 0
-        ? formQuestions[0].options
-        : ["Excellent", "Good", "Average", "Poor"];
-    const q2Opts: string[] =
-      Array.isArray(formQuestions[1]?.options) && formQuestions[1].options.length > 0
-        ? formQuestions[1].options
-        : ["Technical", "Aptitude", "HR", "Coding", "Others"];
-
-    const expCounts: Record<string, number> = {};
-    for (const opt of q1Opts) expCounts[opt] = 0;
-
-    const areaCounts: Record<string, number> = {};
-    for (const opt of q2Opts) areaCounts[opt] = 0;
-
-    const ratingCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    let ratingSum = 0;
-
-    for (const r of responses) {
-      const q1Key = formQuestions[0]?.id || "q1";
-      const exp = r.overall_experience || r.answers?.[q1Key] || r.answers?.q1 || q1Opts[1] || "Good";
-      expCounts[exp] = (expCounts[exp] || 0) + 1;
-
-      const q2Key = formQuestions[1]?.id || "q2";
-      const rawAreas = r.answers?.[q2Key] || r.answers?.q2;
-      const areas = Array.isArray(rawAreas) ? rawAreas : [];
-      for (const a of areas) {
-        areaCounts[a] = (areaCounts[a] || 0) + 1;
-      }
-
-      const q3Key = formQuestions[2]?.id || "q3";
-      const rating = Number(r.difficulty_rating || r.answers?.[q3Key] || r.answers?.q3 || 3);
-      if (rating >= 1 && rating <= 5) {
-        ratingCounts[rating] = (ratingCounts[rating] || 0) + 1;
-        ratingSum += rating;
-      }
-    }
+    const analysis = buildBreakdownStats(filteredRecipients, formQuestions);
+    const responses = filteredRecipients.filter((r) => r.submission_status === "Submitted");
 
     return res.json({
       form,
       filterOptions,
-      stats: {
-        assigned,
-        submitted,
-        pending: Math.max(0, assigned - submitted),
-        responseRate: assigned > 0 ? Number(((submitted / assigned) * 100).toFixed(1)) : 0,
-        avgRating: submitted > 0 ? Number((ratingSum / submitted).toFixed(1)) : 0,
-      },
-      experienceBreakdown: expCounts,
-      areaBreakdown: areaCounts,
-      ratingBreakdown: ratingCounts,
+      ...analysis,
       responses,
+      recipients: filteredRecipients,
     });
   } catch (err) {
     console.error("Feedback analytics error:", err);

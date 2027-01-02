@@ -46,6 +46,10 @@ import {
   useConfirm,
   useToast,
 } from "@/components/ui";
+import {
+  FeedbackFormFields,
+  FeedbackResponseDetailContent,
+} from "@/components/feedback/FeedbackFormFields";
 
 type BuilderStep = "list" | "builder" | "selectAudience" | "analytics";
 type AudienceChoice = "students" | "companies" | "both";
@@ -83,18 +87,26 @@ export default function CollegeFeedbackPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const [step, setStep] = useState<BuilderStep>("list");
-  const [listTab, setListTab] = useState<"forms" | "direct">("forms");
+  const [listTab, setListTab] = useState<"forms" | "status" | "direct">("forms");
   const [forms, setForms] = useState<any[]>([]);
   const [directFeedbacks, setDirectFeedbacks] = useState<any[]>([]);
+  const [submissionStatuses, setSubmissionStatuses] = useState<any[]>([]);
   const [kpis, setKpis] = useState<any>({});
 
-  // List filters matching Image 1
+  // List filters
   const [search, setSearch] = useState("");
   const [timeFilter, setTimeFilter] = useState("All Time");
   const [audienceFilter, setAudienceFilter] = useState("All");
   const [companyFilter, setCompanyFilter] = useState("All");
   const [page, setPage] = useState(1);
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+
+  // Submission Status Dashboard tab filters
+  const [statusSearch, setStatusSearch] = useState("");
+  const [statusFormFilter, setStatusFormFilter] = useState("all");
+  const [statusRecipientType, setStatusRecipientType] = useState<"all" | "student" | "company">("all");
+  const [statusSubmissionState, setStatusSubmissionState] = useState<"all" | "Submitted" | "Pending">("all");
+  const [statusPage, setStatusPage] = useState(1);
 
   // Form Builder State (matching Image 2)
   const [editingFormId, setEditingFormId] = useState<number | null>(null);
@@ -127,12 +139,14 @@ export default function CollegeFeedbackPage() {
   const [stuDeptFilter, setStuDeptFilter] = useState("All");
   const [audienceSearch, setAudienceSearch] = useState("");
 
-  // Step 3: Analytics State
+  // Step 3: Analytics & Submission Status State
   const [analytics, setAnalytics] = useState<any>(null);
   const [analyticsDept, setAnalyticsDept] = useState("All Departments");
   const [analyticsBatch, setAnalyticsBatch] = useState("All Batches");
   const [analyticsSearch, setAnalyticsSearch] = useState("");
   const [analyticsStatusFilter, setAnalyticsStatusFilter] = useState("All Status");
+  const [analyticsRecipientType, setAnalyticsRecipientType] = useState<"all" | "student" | "company">("all");
+  const [analyticsSubmissionState, setAnalyticsSubmissionState] = useState<"all" | "Submitted" | "Pending">("all");
   const [analyticsMenuOpen, setAnalyticsMenuOpen] = useState(false);
   const [selectedResponse, setSelectedResponse] = useState<any>(null);
 
@@ -149,9 +163,15 @@ export default function CollegeFeedbackPage() {
 
   const loadForms = useCallback(async () => {
     try {
-      const res = await apiFetch<{ forms: any[]; directFeedbacks: any[]; kpis: any }>("/feedback/forms");
+      const res = await apiFetch<{
+        forms: any[];
+        directFeedbacks: any[];
+        submissionStatuses: any[];
+        kpis: any;
+      }>("/feedback/forms");
       setForms(res.forms || []);
       setDirectFeedbacks(res.directFeedbacks || []);
+      setSubmissionStatuses(res.submissionStatuses || []);
       setKpis(res.kpis || {});
     } catch (err: any) {
       toast(err.message || "Failed to load feedback forms", "error");
@@ -179,8 +199,16 @@ export default function CollegeFeedbackPage() {
     setEditingFormId(null);
     setTitle("");
     setDescription("");
+    setFormType("Interview Feedback");
     setTargetCompanyName("");
     setTargetAudience("students");
+    setStuDeptFilter("All");
+    setAudienceSearch("");
+    setHasDeadline(false);
+    setDeadline("");
+    setOneResponse(true);
+    setShowSummary(false);
+    setSendNotif(true);
     setSelectedStudentIds([]);
     setSelectedCompanyIds([]);
     setEditingOptionQuestionId(null);
@@ -234,6 +262,14 @@ export default function CollegeFeedbackPage() {
   };
 
   const openSelectAudience = async (formId?: number | null) => {
+    if (!title.trim()) {
+      toast("Please enter a feedback form title first.", "error");
+      return;
+    }
+    if (questions.length === 0) {
+      toast("Please add at least one question before selecting audience & publishing.", "error");
+      return;
+    }
     const idToUse = formId || editingFormId || 0;
     try {
       const res = await loadAudienceOptions(idToUse);
@@ -249,25 +285,40 @@ export default function CollegeFeedbackPage() {
   };
 
   const saveOrPublishForm = async (status: "Draft" | "Published") => {
+    if (!title.trim()) {
+      toast("Form title is required.", "error");
+      return;
+    }
+    let sIds = selectedStudentIds;
+    let cIds = selectedCompanyIds;
     if (status === "Published") {
+      if (questions.length === 0) {
+        toast("Please add at least one question before publishing.", "error");
+        return;
+      }
+      if (step === "builder" && sIds.length === 0 && cIds.length === 0) {
+        const res = await loadAudienceOptions(editingFormId || 0);
+        if (targetAudience === "students" || targetAudience === "both") sIds = (res.students || []).map((s) => s.id);
+        if (targetAudience === "companies" || targetAudience === "both") cIds = (res.companies || []).map((c) => c.id);
+      }
+      const totalSelected =
+        (targetAudience === "students" || targetAudience === "both" ? sIds.length : 0) +
+        (targetAudience === "companies" || targetAudience === "both" ? cIds.length : 0);
+      if (totalSelected === 0) {
+        toast("Please select at least one student or company to receive this form.", "error");
+        return;
+      }
       const ok = await confirm({
         title: "Publish Feedback Form?",
-        message: `Are you sure you want to publish "${title || "this feedback form"}" to the selected ${targetAudience}?`,
+        message: `Are you sure you want to publish "${title.trim()}" to ${totalSelected} selected ${targetAudience === "both" ? "recipients (students & companies)" : targetAudience}?`,
         confirmText: "Yes, Publish",
         tone: "primary",
       });
       if (!ok) return;
     }
     try {
-      let sIds = selectedStudentIds;
-      let cIds = selectedCompanyIds;
-      if (status === "Published" && sIds.length === 0 && cIds.length === 0) {
-        const res = await loadAudienceOptions(editingFormId || 0);
-        if (targetAudience === "students" || targetAudience === "both") sIds = (res.students || []).map((s) => s.id);
-        if (targetAudience === "companies" || targetAudience === "both") cIds = (res.companies || []).map((c) => c.id);
-      }
       const payload = {
-        title,
+        title: title.trim(),
         description,
         formType,
         targetAudience,
@@ -317,6 +368,8 @@ export default function CollegeFeedbackPage() {
       setAnalyticsBatch("All Batches");
       setAnalyticsSearch("");
       setAnalyticsStatusFilter("All Status");
+      setAnalyticsRecipientType("all");
+      setAnalyticsSubmissionState("all");
     }
     try {
       const qs = new URLSearchParams({
@@ -424,6 +477,56 @@ export default function CollegeFeedbackPage() {
     return true;
   });
 
+  const filteredSubmissionStatuses = useMemo(() => {
+    return submissionStatuses.filter((row) => {
+      if (statusFormFilter !== "all" && String(row.form_id) !== String(statusFormFilter)) return false;
+      if (statusRecipientType !== "all" && row.recipient_type !== statusRecipientType) return false;
+      if (statusSubmissionState !== "all" && row.submission_status !== statusSubmissionState) return false;
+      if (
+        statusSearch &&
+        !`${row.recipient_name || ""} ${row.recipient_meta || ""} ${row.recipient_group || ""} ${row.recipient_email || ""} ${row.form_title || ""}`
+          .toLowerCase()
+          .includes(statusSearch.toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [submissionStatuses, statusFormFilter, statusRecipientType, statusSubmissionState, statusSearch]);
+
+  const statusFormScopedRows = useMemo(() => {
+    return statusFormFilter === "all"
+      ? submissionStatuses
+      : submissionStatuses.filter((row) => String(row.form_id) === String(statusFormFilter));
+  }, [submissionStatuses, statusFormFilter]);
+
+  const statusSummaryCounts = useMemo(() => {
+    const stu = statusFormScopedRows.filter((r) => r.recipient_type === "student");
+    const comp = statusFormScopedRows.filter((r) => r.recipient_type === "company");
+    return {
+      studentTotal: stu.length,
+      studentSubmitted: stu.filter((r) => r.submission_status === "Submitted").length,
+      studentPending: stu.filter((r) => r.submission_status === "Pending").length,
+      companyTotal: comp.length,
+      companySubmitted: comp.filter((r) => r.submission_status === "Submitted").length,
+      companyPending: comp.filter((r) => r.submission_status === "Pending").length,
+    };
+  }, [statusFormScopedRows]);
+
+  const statusPageSize = 10;
+  const paginatedSubmissionStatuses = filteredSubmissionStatuses.slice(
+    (statusPage - 1) * statusPageSize,
+    statusPage * statusPageSize
+  );
+
+  const selectedModalQuestions = useMemo(() => {
+    if (!selectedResponse) return [];
+    const matchedForm = forms.find((f) => f.id === selectedResponse.form_id);
+    if (matchedForm && Array.isArray(matchedForm.questions)) return matchedForm.questions;
+    if (Array.isArray(analytics?.form?.questions)) return analytics.form.questions;
+    return [];
+  }, [selectedResponse, forms, analytics]);
+
   const audienceLabel =
     targetAudience === "students"
       ? "Students"
@@ -479,20 +582,46 @@ export default function CollegeFeedbackPage() {
             </div>
           </div>
 
-          {/* 4 KPI Cards matching Image 1 */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <KpiCard icon={<FileText className="w-5 h-5" />} value={kpis.totalForms ?? 0} label="Total Forms" tone="blue" />
-            <KpiCard icon={<Users className="w-5 h-5" />} value={kpis.totalAssigned ?? 0} label="Total Assigned" tone="purple" />
-            <KpiCard icon={<CheckCircle2 className="w-5 h-5" />} value={kpis.totalSubmitted ?? 0} label="Total Submitted" tone="green" />
+          {/* 5 KPI Cards including Submitted vs Pending with Student/Company split */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <KpiCard
+              icon={<FileText className="w-5 h-5" />}
+              value={kpis.totalForms ?? 0}
+              label="Total Forms"
+              sublabel={`${kpis.publishedForms ?? 0} Published`}
+              tone="blue"
+            />
+            <KpiCard
+              icon={<Users className="w-5 h-5" />}
+              value={kpis.totalAssigned ?? 0}
+              label="Total Assigned"
+              sublabel={`${kpis.totalStudentsAssigned ?? 0} Students • ${kpis.totalCompaniesAssigned ?? 0} Companies`}
+              tone="purple"
+            />
+            <KpiCard
+              icon={<CheckCircle2 className="w-5 h-5" />}
+              value={kpis.totalSubmitted ?? 0}
+              label="Submitted"
+              sublabel={`${kpis.totalStudentsSubmitted ?? 0} Students • ${kpis.totalCompaniesSubmitted ?? 0} Companies`}
+              tone="green"
+            />
+            <KpiCard
+              icon={<Hourglass className="w-5 h-5" />}
+              value={kpis.totalPending ?? 0}
+              label="Pending"
+              sublabel={`${kpis.totalStudentsPending ?? 0} Students • ${kpis.totalCompaniesPending ?? 0} Companies`}
+              tone="amber"
+            />
             <KpiCard
               icon={<BarChart3 className="w-5 h-5" />}
               value={`${kpis.overallResponseRate ?? 0}%`}
-              label="Overall Response Rate"
+              label="Response Rate"
+              sublabel="Across all assigned forms"
               tone="indigo"
             />
           </div>
 
-          {/* Sub-switch for Forms vs Direct Feedback */}
+          {/* Sub-switch for Forms, Submission Status Tracker, and Direct Feedback */}
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setListTab("forms")}
@@ -503,6 +632,17 @@ export default function CollegeFeedbackPage() {
               }`}
             >
               Feedback Forms ({forms.length})
+            </button>
+            <button
+              onClick={() => setListTab("status")}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition inline-flex items-center gap-1.5 ${
+                listTab === "status"
+                  ? "bg-[#0756D9] text-white border-[#0756D9]"
+                  : "bg-white text-slate-700 border-[#D8E3F0] hover:bg-slate-50"
+              }`}
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              Submission Status ({kpis.totalSubmitted ?? 0} Submitted • {kpis.totalPending ?? 0} Pending)
             </button>
             <button
               onClick={() => setListTab("direct")}
@@ -630,7 +770,7 @@ export default function CollegeFeedbackPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-6 text-xs">
+                      <div className="flex flex-wrap items-center gap-5 text-xs">
                         <div>
                           <div className="text-slate-400 text-[11px]">Assigned</div>
                           <div className="font-bold text-[#14233B] inline-flex items-center gap-1 mt-0.5">
@@ -643,7 +783,13 @@ export default function CollegeFeedbackPage() {
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {f.submitted_count}
                           </div>
                         </div>
-                        <div className="w-32">
+                        <div>
+                          <div className="text-slate-400 text-[11px]">Pending</div>
+                          <div className="font-bold text-amber-600 inline-flex items-center gap-1 mt-0.5">
+                            <Hourglass className="w-3.5 h-3.5 text-amber-500" /> {f.pending_count ?? Math.max(0, (f.assigned_count || 0) - (f.submitted_count || 0))}
+                          </div>
+                        </div>
+                        <div className="w-28">
                           <div className="flex justify-between text-[11px] mb-1">
                             <span className="text-slate-400">Response Rate</span>
                             <span className="font-bold text-[#14233B]">{f.responseRate}%</span>
@@ -669,7 +815,14 @@ export default function CollegeFeedbackPage() {
                       </div>
 
                       {/* Actions Dropdown matching Image 1 */}
-                      <div className="relative" onClick={(e) => e.stopPropagation()}>
+                      <div className="relative flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => openAnalytics(f.id)}
+                          className="px-3 py-2 rounded-xl bg-[#EDF4FD] hover:bg-[#DCEBFC] text-[#0756D9] text-xs font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <BarChart3 className="w-3.5 h-3.5" /> Status
+                        </button>
                         <button
                           type="button"
                           onClick={() => setOpenMenuId((prev) => (prev === f.id ? null : f.id))}
@@ -679,7 +832,7 @@ export default function CollegeFeedbackPage() {
                         </button>
 
                         {openMenuId === f.id && (
-                          <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-xl border border-[#D8E3F0] shadow-xl py-1.5 z-30 text-xs">
+                          <div className="absolute right-0 top-10 w-52 bg-white rounded-xl border border-[#D8E3F0] shadow-xl py-1.5 z-30 text-xs">
                             <button
                               type="button"
                               onClick={() => openEditForm(f)}
@@ -708,7 +861,7 @@ export default function CollegeFeedbackPage() {
                               onClick={() => openAnalytics(f.id)}
                               className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0756D9] flex items-center gap-2 font-medium"
                             >
-                              <BarChart3 className="w-3.5 h-3.5" /> View Analytics
+                              <BarChart3 className="w-3.5 h-3.5" /> Submission Status &amp; Analytics
                             </button>
                             <button
                               type="button"
@@ -744,6 +897,270 @@ export default function CollegeFeedbackPage() {
                 pageSize={pageSize}
                 onPageChange={setPage}
                 label="forms"
+              />
+            </div>
+          ) : listTab === "status" ? (
+            <div className="ph-card p-5 space-y-4">
+              {/* Student & Company Submission Status Summary Strip */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl border border-[#D8E3F0] bg-[#F8FBFF] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#14233B]">
+                    <span className="p-1.5 rounded-lg bg-[#DCEBFC] text-[#0756D9]">
+                      <GraduationCap className="w-4 h-4" />
+                    </span>
+                    Students Feedback Status ({statusSummaryCounts.studentTotal})
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] font-semibold">
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#16A34A] border border-emerald-200">
+                      {statusSummaryCounts.studentSubmitted} Submitted
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-amber-50 text-[#D97706] border border-amber-200">
+                      {statusSummaryCounts.studentPending} Pending
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-[#D8E3F0] bg-[#F8FBFF] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#14233B]">
+                    <span className="p-1.5 rounded-lg bg-violet-50 text-[#7C3AED]">
+                      <Building2 className="w-4 h-4" />
+                    </span>
+                    Companies Feedback Status ({statusSummaryCounts.companyTotal})
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] font-semibold">
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#16A34A] border border-emerald-200">
+                      {statusSummaryCounts.companySubmitted} Submitted
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-amber-50 text-[#D97706] border border-amber-200">
+                      {statusSummaryCounts.companyPending} Pending
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Filter Bar */}
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div className="sm:col-span-6 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      value={statusSearch}
+                      onChange={(e) => {
+                        setStatusSearch(e.target.value);
+                        setStatusPage(1);
+                      }}
+                      placeholder="Search student/company name, roll no., email, form..."
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
+                    />
+                  </div>
+                  <select
+                    value={statusFormFilter}
+                    onChange={(e) => {
+                      setStatusFormFilter(e.target.value);
+                      setStatusPage(1);
+                    }}
+                    className="sm:col-span-4 px-3 py-2 rounded-xl border border-[#D8E3F0] text-xs bg-white"
+                  >
+                    <option value="all">All Feedback Forms</option>
+                    {forms.map((f) => (
+                      <option key={f.id} value={String(f.id)}>
+                        {f.title} ({f.status})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="sm:col-span-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusSearch("");
+                        setStatusFormFilter("all");
+                        setStatusRecipientType("all");
+                        setStatusSubmissionState("all");
+                        setStatusPage(1);
+                      }}
+                      className="px-2.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 inline-flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exportRowsToCsv(
+                          "Feedback_Submission_Status.csv",
+                          filteredSubmissionStatuses.map((r) => ({
+                            Recipient: r.recipient_name,
+                            Type: r.recipient_type === "company" ? "Company" : "Student",
+                            RollNoOrRep: r.recipient_meta || "-",
+                            DepartmentOrIndustry: r.recipient_group || "-",
+                            Email: r.recipient_email || "-",
+                            Form: r.form_title,
+                            Status: r.submission_status,
+                            SubmittedOn: r.submitted_at || "-",
+                          }))
+                        );
+                        toast("Submission status exported to CSV!");
+                      }}
+                      className="px-2.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <Download className="w-3.5 h-3.5" /> CSV
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { key: "all", label: "All Recipients" },
+                        { key: "student", label: "Students" },
+                        { key: "company", label: "Companies" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setStatusRecipientType(opt.key);
+                          setStatusPage(1);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition ${
+                          statusRecipientType === opt.key
+                            ? "bg-[#0756D9] text-white border-[#0756D9]"
+                            : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { key: "all", label: "All Status" },
+                        { key: "Submitted", label: "Submitted" },
+                        { key: "Pending", label: "Pending" },
+                      ] as const
+                    ).map((st) => (
+                      <button
+                        key={st.key}
+                        type="button"
+                        onClick={() => {
+                          setStatusSubmissionState(st.key);
+                          setStatusPage(1);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition ${
+                          statusSubmissionState === st.key
+                            ? st.key === "Submitted"
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : st.key === "Pending"
+                              ? "bg-amber-500 text-white border-amber-500"
+                              : "bg-[#14233B] text-white border-[#14233B]"
+                            : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Submission Status Table */}
+              <div className="overflow-x-auto border border-[#D8E3F0] rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#D8E3F0] bg-[#EBF1FD] text-[11px] font-semibold text-[#14233B]">
+                      <th className="py-2.5 px-3">#</th>
+                      <th className="py-2.5 px-3">Recipient</th>
+                      <th className="py-2.5 px-3">Type</th>
+                      <th className="py-2.5 px-3">Details / Dept / Industry</th>
+                      <th className="py-2.5 px-3">Feedback Form</th>
+                      <th className="py-2.5 px-3">Submission Status</th>
+                      <th className="py-2.5 px-3">Submitted On</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {paginatedSubmissionStatuses.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-8 text-center text-slate-400">
+                          No recipient submission records matched your current filters.
+                        </td>
+                      </tr>
+                    ) : (
+                      paginatedSubmissionStatuses.map((r, idx) => (
+                        <tr key={`${r.form_id}-${r.recipient_type}-${r.student_id || r.company_id || idx}`} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-3 text-[#64748B]">{(statusPage - 1) * statusPageSize + idx + 1}</td>
+                          <td className="py-3 px-3">
+                            <div className="font-semibold text-[#14233B]">{r.recipient_name}</div>
+                            {r.recipient_email && <div className="text-[11px] text-[#64748B]">{r.recipient_email}</div>}
+                          </td>
+                          <td className="py-3 px-3">
+                            {r.recipient_type === "company" ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-50 text-[#7C3AED] border border-violet-200">
+                                <Building2 className="w-3 h-3" /> Company
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DCEBFC] text-[#0756D9] border border-[#BFD7F8]">
+                                <GraduationCap className="w-3 h-3" /> Student
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600">
+                            <div>{r.recipient_meta || "–"}</div>
+                            {r.recipient_group && <div className="text-[11px] text-[#64748B]">{r.recipient_group}</div>}
+                          </td>
+                          <td className="py-3 px-3">
+                            <button
+                              type="button"
+                              onClick={() => openAnalytics(r.form_id)}
+                              className="font-semibold text-[#0756D9] hover:underline text-left"
+                            >
+                              {r.form_title}
+                            </button>
+                            <div className="text-[10px] text-[#64748B]">{r.form_status}</div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <StatusBadge status={r.submission_status} />
+                          </td>
+                          <td className="py-3 px-3 text-[#64748B]">
+                            {r.submitted_at
+                              ? new Date(r.submitted_at).toLocaleString("en-GB", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  hour12: true,
+                                })
+                              : "Not submitted yet"}
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            {r.submission_status === "Submitted" ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedResponse(r)}
+                                className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] hover:bg-[#EDF4FD] text-[#0756D9] font-semibold inline-flex items-center gap-1"
+                              >
+                                <Eye className="w-3.5 h-3.5" /> View Response
+                              </button>
+                            ) : (
+                              <span className="text-[11px] font-medium text-amber-600">Awaiting response</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <PaginationBar
+                total={filteredSubmissionStatuses.length}
+                page={statusPage}
+                pageSize={statusPageSize}
+                onPageChange={setStatusPage}
+                label="recipients"
               />
             </div>
           ) : (
@@ -1207,25 +1624,47 @@ export default function CollegeFeedbackPage() {
                   className="ph-input bg-white"
                 >
                   <option value="All">All Departments</option>
-                  <option value="CSE">CSE</option>
-                  <option value="IT">IT</option>
-                  <option value="ECE">ECE</option>
-                  <option value="Finance">Finance</option>
+                  {Array.from(
+                    new Set(
+                      eligibleStudents.map((s) => s.department_code).filter(Boolean)
+                    )
+                  ).map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
                 </select>
               )}
-              <button
-                onClick={() => {
-                  if (targetAudience === "students" || targetAudience === "both") {
-                    setSelectedStudentIds(filteredEligibleStudents.map((s) => s.id));
-                  }
-                  if (targetAudience === "companies" || targetAudience === "both") {
-                    setSelectedCompanyIds(filteredEligibleCompanies.map((c) => c.id));
-                  }
-                }}
-                className="px-3 py-2 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold"
-              >
-                Select All Filtered Audience
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (targetAudience === "students" || targetAudience === "both") {
+                      setSelectedStudentIds(filteredEligibleStudents.map((s) => s.id));
+                    }
+                    if (targetAudience === "companies" || targetAudience === "both") {
+                      setSelectedCompanyIds(filteredEligibleCompanies.map((c) => c.id));
+                    }
+                  }}
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0] text-[#0756D9] text-xs font-semibold"
+                >
+                  Select All Filtered
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (targetAudience === "students" || targetAudience === "both") {
+                      setSelectedStudentIds([]);
+                    }
+                    if (targetAudience === "companies" || targetAudience === "both") {
+                      setSelectedCompanyIds([]);
+                    }
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white border border-[#D8E3F0] text-slate-600 hover:bg-slate-50 text-xs font-semibold"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
 
             {(targetAudience === "companies" || targetAudience === "both") && (
@@ -1334,21 +1773,37 @@ export default function CollegeFeedbackPage() {
       {step === "analytics" && analytics && (() => {
         const aForm = analytics.form || {};
         const aQs: any[] = Array.isArray(aForm.questions) ? aForm.questions : [];
-        const q1Title = aQs[0]?.text || "How was your overall interview experience?";
-        const q2Title = aQs[1]?.text || "What type of questions were asked?";
-        const q3Title = aQs[2]?.text || "Level of difficulty of the questions";
+        const aq = analytics.analyticsQuestions || {};
+        const q1Title = aq.q1Text || aQs[0]?.text || "Overall Feedback Breakdown";
+        const q2Title = aq.q2Text || aQs[1]?.text || "Selected Categories / Areas";
+        const q3Title = aq.q3Text || aQs[2]?.text || "Rating Distribution";
         const expEntries = Object.entries(analytics.experienceBreakdown || {}) as [string, number][];
         const donutColors = ["#1E40AF", "#2563EB", "#60A5FA", "#DBEAFE"];
         const areaEntries = Object.entries(analytics.areaBreakdown || {}) as [string, number][];
         const submittedTotal = analytics.stats?.submitted || 0;
         const assignedTotal = analytics.stats?.assigned || 0;
         const respRate = analytics.stats?.responseRate || 0;
+        const sStats = analytics.studentStats || { assigned: 0, submitted: 0, pending: 0 };
+        const cStats = analytics.companyStats || { assigned: 0, submitted: 0, pending: 0 };
 
-        const filteredResponses = (analytics.responses || []).filter((r: any) => {
-          if (analyticsStatusFilter !== "All Status" && r.overall_experience !== analyticsStatusFilter) return false;
+        const allRecipients: any[] = analytics.recipients || analytics.responses || [];
+        const recipientsByType = allRecipients.filter((r: any) =>
+          analyticsRecipientType === "all" ? true : r.recipient_type === analyticsRecipientType
+        );
+        const typeSubmittedCount = recipientsByType.filter((r: any) => r.submission_status === "Submitted").length;
+        const typePendingCount = recipientsByType.filter((r: any) => r.submission_status === "Pending").length;
+
+        const filteredRecipients = recipientsByType.filter((r: any) => {
+          if (analyticsSubmissionState !== "all" && r.submission_status !== analyticsSubmissionState) return false;
+          if (
+            analyticsStatusFilter !== "All Status" &&
+            (r.submission_status !== "Submitted" || r.overall_experience !== analyticsStatusFilter)
+          ) {
+            return false;
+          }
           if (
             analyticsSearch &&
-            !`${r.respondent_name} ${r.enrollment_no || r.respondent_meta || ""} ${r.student_email || ""} ${r.department_code || ""}`
+            !`${r.respondent_name || ""} ${r.enrollment_no || r.respondent_meta || ""} ${r.student_email || r.company_email || r.respondent_email || ""} ${r.department_code || r.respondent_group || ""}`
               .toLowerCase()
               .includes(analyticsSearch.toLowerCase())
           ) {
@@ -1384,7 +1839,7 @@ export default function CollegeFeedbackPage() {
                 <span>&gt;</span>
                 <span className="text-[#14233B] font-semibold">{aForm.title}</span>
                 <span>&gt;</span>
-                <span>Responses &amp; Analytics</span>
+                <span>Submission Status &amp; Analytics</span>
               </div>
 
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -1392,11 +1847,11 @@ export default function CollegeFeedbackPage() {
                   <div className="flex items-center gap-2.5">
                     <BarChart3 className="w-6 h-6 text-[#0756D9]" />
                     <h1 className="ph-page-title">
-                      Feedback Responses &amp; Analytics
+                      Feedback Submission Status &amp; Analytics
                     </h1>
                   </div>
                   <p className="text-[14px] text-[#64748B] mt-1">
-                    View responses, analytics, and insights for the selected feedback form.
+                    Track which students and companies have submitted or are pending, plus form analytics.
                   </p>
                 </div>
 
@@ -1449,18 +1904,20 @@ export default function CollegeFeedbackPage() {
                     type="button"
                     onClick={() => {
                       exportRowsToCsv(
-                        `${aForm.title.replace(/\s+/g, "_")}_Responses.csv`,
-                        filteredResponses.map((r: any) => ({
-                          Respondent: r.respondent_name,
-                          RollNo: r.enrollment_no || r.respondent_meta || "-",
-                          Department: r.department_code || r.respondent_group || "-",
+                        `${aForm.title.replace(/\s+/g, "_")}_Submission_Status.csv`,
+                        filteredRecipients.map((r: any) => ({
+                          Recipient: r.respondent_name,
+                          Type: r.recipient_type === "company" ? "Company" : "Student",
+                          RollNoOrRep: r.enrollment_no || r.respondent_meta || "-",
+                          DepartmentOrIndustry: r.department_code || r.respondent_group || "-",
                           Batch: r.batch_label || "-",
-                          SubmittedOn: r.submitted_at,
-                          OverallExperience: r.overall_experience,
-                          DifficultyRating: r.difficulty_rating,
+                          SubmissionStatus: r.submission_status,
+                          SubmittedOn: r.submitted_at || "-",
+                          OverallExperience: r.overall_experience || "-",
+                          Rating: r.difficulty_rating ?? "-",
                         }))
                       );
-                      toast("Responses exported to CSV!");
+                      toast("Submission status exported to CSV!");
                     }}
                     className="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5"
                   >
@@ -1504,13 +1961,23 @@ export default function CollegeFeedbackPage() {
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-slate-400" />
-                      {assignedTotal} {aForm.target_audience === "companies" ? "Companies" : "Students"}
+                      {sStats.assigned > 0 ? `${sStats.assigned} Students` : ""}
+                      {sStats.assigned > 0 && cStats.assigned > 0 ? " & " : ""}
+                      {cStats.assigned > 0 ? `${cStats.assigned} Companies` : ""}
+                      {assignedTotal === 0 ? "0 Recipients" : ""}
                     </span>
                   </div>
                 </div>
               </div>
 
               <div className="no-print flex items-center gap-2.5 relative">
+                <button
+                  type="button"
+                  onClick={() => setStep("list")}
+                  className="px-3.5 py-2 rounded-xl border border-[#D8E3F0] bg-white hover:bg-slate-50 text-[#14233B] text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Back
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1569,7 +2036,7 @@ export default function CollegeFeedbackPage() {
               </div>
             </div>
 
-            {/* 4 KPI Cards Row matching Image 2 (Assigned, Submitted, Pending, wide Response Rate) */}
+            {/* 4 KPI Cards Row (Assigned, Submitted, Pending, wide Response Rate) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-2 ph-card p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#EDF4FD] text-[#0756D9] flex items-center justify-center shrink-0">
@@ -1578,6 +2045,9 @@ export default function CollegeFeedbackPage() {
                 <div>
                   <div className="text-xs font-medium text-slate-600">Assigned</div>
                   <div className="text-xl font-bold text-[#14233B]">{assignedTotal}</div>
+                  <div className="text-[10px] text-[#64748B]">
+                    {sStats.assigned} Stu • {cStats.assigned} Comp
+                  </div>
                 </div>
               </div>
 
@@ -1588,6 +2058,9 @@ export default function CollegeFeedbackPage() {
                 <div>
                   <div className="text-xs font-medium text-slate-600">Submitted</div>
                   <div className="text-xl font-bold text-[#14233B]">{submittedTotal}</div>
+                  <div className="text-[10px] text-emerald-700">
+                    {sStats.submitted} Stu • {cStats.submitted} Comp
+                  </div>
                 </div>
               </div>
 
@@ -1598,6 +2071,9 @@ export default function CollegeFeedbackPage() {
                 <div>
                   <div className="text-xs font-medium text-slate-600">Pending</div>
                   <div className="text-xl font-bold text-[#14233B]">{analytics.stats?.pending ?? 0}</div>
+                  <div className="text-[10px] text-amber-700">
+                    {sStats.pending} Stu • {cStats.pending} Comp
+                  </div>
                 </div>
               </div>
 
@@ -1623,55 +2099,63 @@ export default function CollegeFeedbackPage() {
               </div>
             </div>
 
-            {/* 3 Question Breakdown Cards matching Image 2 */}
+            {/* 3 Question Breakdown Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Q1 Donut */}
               <div className="ph-card p-5 space-y-3">
                 <div className="font-bold text-xs sm:text-[13px] text-[#14233B]">Q1. {q1Title}</div>
-                <SvgDonutChart
-                  centerValue={submittedTotal}
-                  centerLabel="Responses"
-                  segments={expEntries.map(([label, val], idx) => ({
-                    label: `${label} –`,
-                    value: val || 0,
-                    color: donutColors[idx % donutColors.length],
-                  }))}
-                />
+                {aq.hasMc === false ? (
+                  <p className="text-xs text-slate-400 py-10 text-center">No multiple-choice question in this form.</p>
+                ) : (
+                  <SvgDonutChart
+                    centerValue={submittedTotal}
+                    centerLabel="Responses"
+                    segments={expEntries.map(([label, val], idx) => ({
+                      label: `${label} –`,
+                      value: val || 0,
+                      color: donutColors[idx % donutColors.length],
+                    }))}
+                  />
+                )}
               </div>
 
-              {/* Q2 Horizontal Bars matching Image 2 */}
+              {/* Q2 Horizontal Bars */}
               <div className="ph-card p-5 space-y-3">
                 <div>
                   <div className="font-bold text-xs sm:text-[13px] text-[#14233B]">Q2. {q2Title}</div>
                   <div className="text-[11px] text-[#64748B]">(Select all that apply)</div>
                 </div>
-                <div className="space-y-2.5 pt-1">
-                  {areaEntries.map(([area, count]) => {
-                    const pct = submittedTotal > 0 ? Math.round((count / submittedTotal) * 100) : 0;
-                    return (
-                      <div key={area} className="grid grid-cols-12 items-center gap-2 text-xs">
-                        <span className="col-span-3 font-medium text-slate-700 truncate">{area}</span>
-                        <div className="col-span-6 h-3 rounded-full bg-[#EEF4FF] overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-[#0756D9]"
-                            style={{ width: `${pct}%` }}
-                          />
+                {aq.hasCb === false ? (
+                  <p className="text-xs text-slate-400 py-10 text-center">No checkbox question in this form.</p>
+                ) : (
+                  <div className="space-y-2.5 pt-1">
+                    {areaEntries.map(([area, count]) => {
+                      const pct = submittedTotal > 0 ? Math.round((count / submittedTotal) * 100) : 0;
+                      return (
+                        <div key={area} className="grid grid-cols-12 items-center gap-2 text-xs">
+                          <span className="col-span-3 font-medium text-slate-700 truncate">{area}</span>
+                          <div className="col-span-6 h-3 rounded-full bg-[#EEF4FF] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#0756D9]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="col-span-3 text-right font-semibold text-[#14233B] tabular-nums">
+                            {count} ({pct}%)
+                          </span>
                         </div>
-                        <span className="col-span-3 text-right font-semibold text-[#14233B] tabular-nums">
-                          {count} ({pct}%)
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              {/* Q3 Difficulty Area Chart + Avg Rating Badge matching Image 2 */}
+              {/* Q3 Difficulty Area Chart + Avg Rating Badge */}
               <div className="ph-card p-5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-bold text-xs sm:text-[13px] text-[#14233B]">Q3. {q3Title}</div>
-                    <div className="text-[11px] text-[#64748B]">(1 = Very Easy, 5 = Very Difficult)</div>
+                    <div className="text-[11px] text-[#64748B]">(1 – 5 Star Scale)</div>
                   </div>
                   <div className="px-2.5 py-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] shrink-0 text-right">
                     <div className="text-[10px] font-semibold text-[#64748B]">Avg. Rating</div>
@@ -1681,72 +2165,76 @@ export default function CollegeFeedbackPage() {
                   </div>
                 </div>
 
-                <svg viewBox="0 0 340 165" className="w-full h-40">
-                  <defs>
-                    <linearGradient id="fbDiffFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.28" />
-                      <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  {[0, 10, 20, 30, 40, 50].map((tick) => {
-                    const y = 122 - (tick / maxRatingPct) * 96;
-                    return (
-                      <g key={tick}>
-                        <line x1="34" y1={y} x2="325" y2={y} stroke="#D8E3F0" strokeDasharray="3 3" />
-                        <text x="27" y={y + 3} textAnchor="end" fontSize="9" fill="#64748B">
-                          {tick}%
-                        </text>
-                      </g>
-                    );
-                  })}
-                  {(() => {
-                    const coords = ratingPcts.map((p, i) => {
-                      const x = 52 + (i / (ratingPcts.length - 1)) * 255;
-                      const y = 122 - (p.pct / maxRatingPct) * 96;
-                      return { ...p, x, y };
-                    });
-                    const linePts = coords.map((c) => `${c.x},${c.y}`).join(" ");
-                    const areaPts = `${coords[0].x},122 ${linePts} ${coords[coords.length - 1].x},122`;
-                    return (
-                      <>
-                        <polygon fill="url(#fbDiffFill)" points={areaPts} />
-                        <polyline fill="none" stroke="#0756D9" strokeWidth="2.5" points={linePts} />
-                        {coords.map((c) => (
-                          <g key={c.num}>
-                            <circle cx={c.x} cy={c.y} r="3.8" fill="#FFFFFF" stroke="#0756D9" strokeWidth="2.2" />
-                            <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#14233B">
-                              {c.pct}%
-                            </text>
-                            <text x={c.x} y="139" textAnchor="middle" fontSize="9" fontWeight="600" fill="#334155">
-                              {c.num}
-                            </text>
-                            <text x={c.x} y="151" textAnchor="middle" fontSize="7.8" fill="#64748B">
-                              {c.label}
-                            </text>
-                          </g>
-                        ))}
-                      </>
-                    );
-                  })()}
-                </svg>
+                {aq.hasRating === false ? (
+                  <p className="text-xs text-slate-400 py-10 text-center">No star-rating question in this form.</p>
+                ) : (
+                  <svg viewBox="0 0 340 165" className="w-full h-40">
+                    <defs>
+                      <linearGradient id="fbDiffFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    {[0, 10, 20, 30, 40, 50].map((tick) => {
+                      const y = 122 - (tick / maxRatingPct) * 96;
+                      return (
+                        <g key={tick}>
+                          <line x1="34" y1={y} x2="325" y2={y} stroke="#D8E3F0" strokeDasharray="3 3" />
+                          <text x="27" y={y + 3} textAnchor="end" fontSize="9" fill="#64748B">
+                            {tick}%
+                          </text>
+                        </g>
+                      );
+                    })}
+                    {(() => {
+                      const coords = ratingPcts.map((p, i) => {
+                        const x = 52 + (i / (ratingPcts.length - 1)) * 255;
+                        const y = 122 - (p.pct / maxRatingPct) * 96;
+                        return { ...p, x, y };
+                      });
+                      const linePts = coords.map((c) => `${c.x},${c.y}`).join(" ");
+                      const areaPts = `${coords[0].x},122 ${linePts} ${coords[coords.length - 1].x},122`;
+                      return (
+                        <>
+                          <polygon fill="url(#fbDiffFill)" points={areaPts} />
+                          <polyline fill="none" stroke="#0756D9" strokeWidth="2.5" points={linePts} />
+                          {coords.map((c) => (
+                            <g key={c.num}>
+                              <circle cx={c.x} cy={c.y} r="3.8" fill="#FFFFFF" stroke="#0756D9" strokeWidth="2.2" />
+                              <text x={c.x} y={c.y - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#14233B">
+                                {c.pct}%
+                              </text>
+                              <text x={c.x} y="139" textAnchor="middle" fontSize="9" fontWeight="600" fill="#334155">
+                                {c.num}
+                              </text>
+                              <text x={c.x} y="151" textAnchor="middle" fontSize="7.8" fill="#64748B">
+                                {c.label}
+                              </text>
+                            </g>
+                          ))}
+                        </>
+                      );
+                    })()}
+                  </svg>
+                )}
               </div>
             </div>
 
-            {/* Individual Responses Table Card matching Image 2 */}
+            {/* Recipient Submission Status & Responses Table Card */}
             <div className="ph-card p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-bold text-base text-[#14233B]">
                   <Users className="w-5 h-5 text-[#0756D9]" />
-                  <span>Individual Responses ({filteredResponses.length})</span>
+                  <span>Submission Status — Students &amp; Companies ({filteredRecipients.length})</span>
                 </div>
 
                 <div className="no-print flex flex-wrap items-center gap-2.5">
-                  <div className="relative sm:w-72">
+                  <div className="relative sm:w-64">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                     <input
                       value={analyticsSearch}
                       onChange={(e) => setAnalyticsSearch(e.target.value)}
-                      placeholder="Search by student name, roll no. or email..."
+                      placeholder="Search student, company, roll no..."
                       className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs"
                     />
                   </div>
@@ -1764,58 +2252,148 @@ export default function CollegeFeedbackPage() {
                 </div>
               </div>
 
+              {/* Separate Student & Company Status Breakdown + Filter Pills */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#F8FBFF] border border-[#D8E3F0]">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {(
+                    [
+                      { key: "all", label: `All Recipients (${allRecipients.length})` },
+                      { key: "student", label: `Students (${sStats.assigned})` },
+                      { key: "company", label: `Companies (${cStats.assigned})` },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setAnalyticsRecipientType(t.key)}
+                      className={`px-3 py-1.5 rounded-lg font-semibold border transition ${
+                        analyticsRecipientType === t.key
+                          ? "bg-[#0756D9] text-white border-[#0756D9]"
+                          : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {(
+                    [
+                      { key: "all", label: `All (${recipientsByType.length})`, cls: "bg-[#14233B] text-white border-[#14233B]" },
+                      { key: "Submitted", label: `Submitted (${typeSubmittedCount})`, cls: "bg-emerald-600 text-white border-emerald-600" },
+                      { key: "Pending", label: `Pending (${typePendingCount})`, cls: "bg-amber-500 text-white border-amber-500" },
+                    ] as const
+                  ).map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => setAnalyticsSubmissionState(s.key)}
+                      className={`px-3 py-1.5 rounded-lg font-semibold border transition ${
+                        analyticsSubmissionState === s.key
+                          ? s.cls
+                          : "bg-white text-slate-600 border-[#D8E3F0] hover:bg-slate-50"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#D8E3F0] text-[11px] font-semibold text-[#64748B]">
+                    <tr className="border-b border-[#D8E3F0] bg-[#EBF1FD] text-[11px] font-semibold text-[#14233B]">
                       <th className="py-2.5 px-3">#</th>
-                      <th className="py-2.5 px-3">Student Name</th>
-                      <th className="py-2.5 px-3">Roll No.</th>
-                      <th className="py-2.5 px-3">Department</th>
+                      <th className="py-2.5 px-3">Recipient</th>
+                      <th className="py-2.5 px-3">Type</th>
+                      <th className="py-2.5 px-3">Roll No. / Rep</th>
+                      <th className="py-2.5 px-3">Dept / Industry</th>
                       <th className="py-2.5 px-3">Batch</th>
+                      <th className="py-2.5 px-3">Submission Status</th>
                       <th className="py-2.5 px-3">Submitted On</th>
-                      <th className="py-2.5 px-3">Overall Experience</th>
-                      <th className="py-2.5 px-3">Difficulty Rating</th>
+                      <th className="py-2.5 px-3">Summary</th>
                       <th className="py-2.5 px-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredResponses.length === 0 ? (
+                    {filteredRecipients.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-8 text-center text-slate-400">
-                          No feedback responses recorded yet for this form.
+                        <td colSpan={10} className="py-8 text-center text-slate-400">
+                          No recipients matched your current filters.
                         </td>
                       </tr>
                     ) : (
-                      filteredResponses.map((r: any, idx: number) => (
-                        <tr key={r.id} className="hover:bg-slate-50/70">
+                      filteredRecipients.map((r: any, idx: number) => (
+                        <tr
+                          key={`${r.recipient_type}-${r.student_id || r.company_id || r.assignment_id || idx}`}
+                          className="hover:bg-slate-50/70"
+                        >
                           <td className="py-3 px-3 text-[#64748B]">{idx + 1}</td>
-                          <td className="py-3 px-3 font-semibold text-[#14233B]">{r.respondent_name}</td>
+                          <td className="py-3 px-3">
+                            <div className="font-semibold text-[#14233B]">{r.respondent_name}</div>
+                            {(r.respondent_email || r.student_email || r.company_email) && (
+                              <div className="text-[11px] text-[#64748B]">
+                                {r.respondent_email || r.student_email || r.company_email}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3">
+                            {r.recipient_type === "company" ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-50 text-[#7C3AED] border border-violet-200">
+                                <Building2 className="w-3 h-3" /> Company
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DCEBFC] text-[#0756D9] border border-[#BFD7F8]">
+                                <GraduationCap className="w-3 h-3" /> Student
+                              </span>
+                            )}
+                          </td>
                           <td className="py-3 px-3 text-slate-600">{r.enrollment_no || r.respondent_meta || "–"}</td>
                           <td className="py-3 px-3 text-slate-600">{r.department_code || r.respondent_group || "–"}</td>
                           <td className="py-3 px-3 text-slate-600">{r.batch_label || "–"}</td>
-                          <td className="py-3 px-3 text-[#64748B]">
-                            {new Date(r.submitted_at).toLocaleString("en-GB", {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: true,
-                            })}
+                          <td className="py-3 px-3">
+                            <StatusBadge status={r.submission_status || (r.submitted_at ? "Submitted" : "Pending")} />
                           </td>
-                          <td className="py-3 px-3"><StatusBadge status={r.overall_experience} /></td>
-                          <td className="py-3 px-3 font-semibold text-[#14233B]">
-                            {r.difficulty_rating} <span className="text-amber-400">★</span>
+                          <td className="py-3 px-3 text-[#64748B]">
+                            {r.submitted_at
+                              ? new Date(r.submitted_at).toLocaleString("en-GB", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  hour12: true,
+                                })
+                              : "Not submitted yet"}
+                          </td>
+                          <td className="py-3 px-3">
+                            {r.submission_status === "Submitted" ? (
+                              <div className="flex items-center gap-1.5">
+                                {r.overall_experience && <StatusBadge status={r.overall_experience} />}
+                                {r.difficulty_rating !== null && r.difficulty_rating !== undefined && (
+                                  <span className="font-semibold text-[#14233B] whitespace-nowrap">
+                                    {r.difficulty_rating} <span className="text-amber-400">★</span>
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">–</span>
+                            )}
                           </td>
                           <td className="py-3 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedResponse(r)}
-                              className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] hover:bg-[#EDF4FD] text-[#0756D9] font-semibold inline-flex items-center gap-1"
-                            >
-                              <Eye className="w-3.5 h-3.5" /> View Response
-                            </button>
+                            {r.submission_status === "Submitted" ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedResponse(r)}
+                                className="px-3 py-1.5 rounded-lg border border-[#D8E3F0] hover:bg-[#EDF4FD] text-[#0756D9] font-semibold inline-flex items-center gap-1"
+                              >
+                                <Eye className="w-3.5 h-3.5" /> View Response
+                              </button>
+                            ) : (
+                              <span className="text-[11px] font-medium text-amber-600">Awaiting submission</span>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1838,49 +2416,25 @@ export default function CollegeFeedbackPage() {
         title={`Live Preview: ${activePreview.title}`}
         subtitle={`Target Audience: ${activePreview.audience} — ${activePreview.description}`}
       >
-        <div className="space-y-4 text-xs">
-          {activePreview.questions.map((q, idx) => (
-            <div key={q.id} className="p-3.5 rounded-xl border border-[#D8E3F0] space-y-2">
-              <div className="font-semibold text-[#14233B]">
-                {idx + 1}. {q.text}
-              </div>
-              {q.type === "multiple_choice" && (
-                <div className="flex flex-wrap gap-3">
-                  {(q.options || []).map((o: string) => (
-                    <label key={o} className="flex items-center gap-1.5">
-                      <input type="radio" disabled /> {o}
-                    </label>
-                  ))}
-                </div>
-              )}
-              {q.type === "checkboxes" && (
-                <div className="flex flex-wrap gap-3">
-                  {(q.options || []).map((o: string) => (
-                    <label key={o} className="flex items-center gap-1.5">
-                      <input type="checkbox" disabled /> {o}
-                    </label>
-                  ))}
-                </div>
-              )}
-              {q.type === "rating" && <div className="text-amber-500 text-base">★★★★★</div>}
-              {q.type === "long_answer" && (
-                <textarea disabled rows={2} placeholder="Detailed response..." className="w-full p-2 border rounded-lg bg-slate-50" />
-              )}
-            </div>
-          ))}
-        </div>
+        <FeedbackFormFields questions={activePreview.questions} answers={{}} readOnly />
       </Modal>
 
       {/* Response Detail Modal */}
       <Modal
         open={Boolean(selectedResponse)}
         onClose={() => setSelectedResponse(null)}
-        title={selectedResponse ? `${selectedResponse.respondent_name} (${selectedResponse.responder_type})` : ""}
+        title={
+          selectedResponse
+            ? `${selectedResponse.respondent_name || selectedResponse.recipient_name} (${
+                selectedResponse.responder_type || selectedResponse.recipient_type || "recipient"
+              })`
+            : ""
+        }
         subtitle={
           selectedResponse
             ? [
-                selectedResponse.enrollment_no || selectedResponse.respondent_meta,
-                selectedResponse.department_code || selectedResponse.respondent_group,
+                selectedResponse.enrollment_no || selectedResponse.respondent_meta || selectedResponse.recipient_meta,
+                selectedResponse.department_code || selectedResponse.respondent_group || selectedResponse.recipient_group,
                 selectedResponse.batch_label,
               ]
                 .filter(Boolean)
@@ -1888,76 +2442,9 @@ export default function CollegeFeedbackPage() {
             : undefined
         }
       >
-        {selectedResponse && (() => {
-          const qs = (Array.isArray(analytics?.form?.questions) ? analytics.form.questions : []) as Array<{
-            id?: string;
-            text: string;
-            type?: string;
-            options?: string[];
-          }>;
-          const ans: Record<string, any> = selectedResponse.answers || {};
-          return (
-            <div className="space-y-3 text-xs text-slate-700">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#D8E3F0]">
-                <div className="flex items-center gap-2">
-                  <span className="text-[#64748B]">Submitted:</span>
-                  <span className="font-medium text-[#14233B]">
-                    {selectedResponse.submitted_at
-                      ? new Date(selectedResponse.submitted_at).toLocaleString("en-GB", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hour12: true,
-                        })
-                      : "–"}
-                  </span>
-                </div>
-                {selectedResponse.overall_experience && (
-                  <StatusBadge status={selectedResponse.overall_experience} />
-                )}
-              </div>
-
-              {qs.length > 0 ? (
-                <div className="space-y-2.5">
-                  {qs.map((q, idx) => {
-                    let val = (q.id ? ans[q.id] : undefined) ?? ans[`q${idx + 1}`];
-                    if (val === undefined || val === null || val === "") {
-                      if (idx === 0) val = selectedResponse.overall_experience;
-                      else if (q.type === "rating") val = selectedResponse.difficulty_rating;
-                    }
-                    const display = Array.isArray(val)
-                      ? val.length > 0
-                        ? val.join(", ")
-                        : "–"
-                      : q.type === "rating" && val !== undefined && val !== null && val !== ""
-                        ? `${val} / 5 ★`
-                        : String(val ?? "–");
-                    return (
-                      <div key={q.id || idx} className="p-3 rounded-xl border border-[#D8E3F0] bg-[#F8FAFC] space-y-1">
-                        <div className="font-semibold text-[#14233B]">
-                          Q{idx + 1}. {q.text}
-                        </div>
-                        <div className="text-slate-700">{display}</div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div><strong>Overall Experience:</strong> {selectedResponse.overall_experience || "–"}</div>
-                  <div><strong>Rating:</strong> {selectedResponse.difficulty_rating ? `${selectedResponse.difficulty_rating} / 5 ★` : "–"}</div>
-                  {Object.entries(ans).map(([k, v]) => (
-                    <div key={k}>
-                      <strong>{k}:</strong> {Array.isArray(v) ? v.join(", ") : String(v ?? "–")}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })()}
+        {selectedResponse && (
+          <FeedbackResponseDetailContent questions={selectedModalQuestions} response={selectedResponse} />
+        )}
       </Modal>
 
       {/* Direct Feedback Modal */}

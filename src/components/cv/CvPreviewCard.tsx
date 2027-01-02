@@ -16,6 +16,10 @@ export function CvPreviewCard({
     const found = sections.find((s) => s.key === key);
     return found ? found.enabled : true;
   };
+  const getTitle = (key: string, fallback: string) => {
+    const found = sections?.find((s) => s.key === key);
+    return found?.title || fallback;
+  };
 
   return (
     <div className="bg-white rounded-[14px] border border-[#D8E3F0] p-4 sm:p-6 shadow-card text-[#14233B] space-y-5">
@@ -50,7 +54,7 @@ export function CvPreviewCard({
       {isEnabled("education") && Array.isArray(cvData?.education) && cvData.education.length > 0 && (
         <div>
           <h4 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#082F63] mb-2">
-            <GraduationCap className="w-4 h-4 text-[#0756D9]" /> Education
+            <GraduationCap className="w-4 h-4 text-[#0756D9]" /> {getTitle("education", "Education")}
           </h4>
           <div className="overflow-x-auto rounded-[8px] border border-[#D8E3F0]">
             <table className="ph-cv-table w-full min-w-[330px] sm:min-w-0 text-[12px] sm:text-[13px]">
@@ -81,7 +85,7 @@ export function CvPreviewCard({
       {isEnabled("skills") && Array.isArray(cvData?.skills) && cvData.skills.length > 0 && (
         <div>
           <h4 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#082F63] mb-2">
-            <Wrench className="w-4 h-4 text-[#0756D9]" /> Technical Skills
+            <Wrench className="w-4 h-4 text-[#0756D9]" /> {getTitle("skills", "Technical Skills")}
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {cvData.skills.map((skill: string, idx: number) => (
@@ -97,7 +101,7 @@ export function CvPreviewCard({
       {isEnabled("projects") && Array.isArray(cvData?.projects) && cvData.projects.length > 0 && (
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-1.5">
-            <FolderGit2 className="w-4 h-4" /> Projects
+            <FolderGit2 className="w-4 h-4" /> {getTitle("projects", "Projects")}
           </h4>
           <ul className="space-y-1.5 text-xs">
             {cvData.projects.map((proj: any, idx: number) => (
@@ -114,7 +118,7 @@ export function CvPreviewCard({
       {isEnabled("internship") && Array.isArray(cvData?.internships) && cvData.internships.length > 0 && (
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-1.5">
-            <Briefcase className="w-4 h-4" /> Internship / Work Experience
+            <Briefcase className="w-4 h-4" /> {getTitle("internship", "Internship / Work Experience")}
           </h4>
           <ul className="space-y-1.5 text-xs">
             {cvData.internships.map((it: any, idx: number) => (
@@ -133,7 +137,7 @@ export function CvPreviewCard({
       {isEnabled("certifications") && Array.isArray(cvData?.certifications) && cvData.certifications.length > 0 && (
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-1.5">
-            <Award className="w-4 h-4" /> Certifications
+            <Award className="w-4 h-4" /> {getTitle("certifications", "Certifications")}
           </h4>
           <ul className="space-y-1 text-xs text-slate-700">
             {cvData.certifications.map((cert: any, idx: number) => {
@@ -151,7 +155,7 @@ export function CvPreviewCard({
       {isEnabled("achievements") && Array.isArray(cvData?.achievements) && cvData.achievements.length > 0 && (
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-1.5">
-            <Trophy className="w-4 h-4" /> Achievements
+            <Trophy className="w-4 h-4" /> {getTitle("achievements", "Achievements")}
           </h4>
           <ul className="space-y-1 text-xs text-slate-700">
             {cvData.achievements.map((a: string, idx: number) => (
@@ -168,15 +172,20 @@ export function CvPreviewCard({
             s.enabled &&
             !["personal", "education", "skills", "projects", "certifications", "internship", "achievements"].includes(
               s.key
-            )
+            ) &&
+            (s.key === "additional"
+              ? Boolean(cvData?.customSections?.[s.key] || cvData?.additionalInfo)
+              : Boolean(cvData?.customSections?.[s.key]))
         )
         .map((sec) => (
           <div key={sec.key || sec.title}>
             <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-800 mb-1.5">
               • {sec.title}
             </h4>
-            <p className="text-xs text-[#64748B] pl-3">
-              {cvData?.customSections?.[sec.key] || "Configured in institutional CV template."}
+            <p className="text-xs text-[#64748B] pl-3 whitespace-pre-line">
+              {sec.key === "additional"
+                ? cvData?.customSections?.[sec.key] || cvData?.additionalInfo
+                : cvData?.customSections?.[sec.key]}
             </p>
           </div>
         ))}

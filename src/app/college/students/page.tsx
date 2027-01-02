@@ -176,7 +176,6 @@ export default function CollegeStudentsPage() {
     dataUrl: string;
     uploadedAt?: string;
   } | null>(null);
-  const [previewFormatMode, setPreviewFormatMode] = useState<"sections" | "uploaded">("sections");
   const cvUploadInputRef = useRef<HTMLInputElement | null>(null);
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [removeSearch, setRemoveSearch] = useState("");
@@ -191,11 +190,6 @@ export default function CollegeStudentsPage() {
       setCvSections(res.institutionalCvSections || []);
       const tpl = res.institutionalCvTemplate || null;
       setCvTemplate(tpl);
-      if (tpl?.dataUrl) {
-        setPreviewFormatMode("uploaded");
-      } else {
-        setPreviewFormatMode("sections");
-      }
     } catch (err: any) {
       toast(err.message || "Failed to load students", "error");
     } finally {
@@ -326,17 +320,30 @@ export default function CollegeStudentsPage() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const dataUrl = String(reader.result || "");
-      setCvTemplate({
+      const nextTpl = {
         fileName: file.name,
         mimeType: file.type || "application/octet-stream",
         fileSize: file.size,
         dataUrl,
         uploadedAt: new Date().toISOString(),
-      });
-      setPreviewFormatMode("uploaded");
-      toast(`Loaded "${file.name}". Click Save Changes to save this format for students.`);
+      };
+      setCvTemplate(nextTpl);
+      try {
+        await apiFetch("/college/cv-config", {
+          method: "PUT",
+          body: JSON.stringify({
+            requiredStudentFields: reqFields,
+            institutionalCvSections: cvSections,
+            institutionalCvTemplate: nextTpl,
+          }),
+        });
+        toast(`Uploaded "${file.name}" and updated institutional CV!`);
+        loadData();
+      } catch (err: any) {
+        toast(err.message || "Loaded locally, click Save Changes to persist.", "error");
+      }
     };
     reader.onerror = () => {
       toast("Could not read the selected file.", "error");
@@ -1428,36 +1435,10 @@ export default function CollegeStudentsPage() {
                     <div className={`${manageTab === "builder" ? "xl:col-span-8" : "xl:col-span-7"} space-y-2.5`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="text-[13px] font-bold text-[#14233B]">CV Preview (Institutional Format)</div>
-                        {cvTemplate?.dataUrl && (
-                          <div className="inline-flex rounded-[8px] border border-[#D8E3F0] bg-[#EAF3FF] p-0.5 text-[11px] font-semibold">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewFormatMode("uploaded")}
-                              className={`px-2.5 py-1 rounded-[6px] transition ${
-                                previewFormatMode === "uploaded"
-                                  ? "bg-[#0756D9] text-white"
-                                  : "text-[#14233B] hover:text-[#0756D9]"
-                              }`}
-                            >
-                              Uploaded Resume
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewFormatMode("sections")}
-                              className={`px-2.5 py-1 rounded-[6px] transition ${
-                                previewFormatMode === "sections"
-                                  ? "bg-[#0756D9] text-white"
-                                  : "text-[#14233B] hover:text-[#0756D9]"
-                              }`}
-                            >
-                              Section Format
-                            </button>
-                          </div>
-                        )}
                       </div>
 
                       <div className="rounded-[14px] border border-[#D8E3F0] bg-white shadow-card overflow-hidden min-h-[540px] flex flex-col">
-                        {cvTemplate?.dataUrl && previewFormatMode === "uploaded" ? (
+                        {cvTemplate?.dataUrl ? (
                           <div className="flex flex-col flex-1">
                             <div className="px-4 py-3 bg-[#EDF4FD] border-b border-[#D8E3F0] flex flex-wrap items-center justify-between gap-2 text-xs">
                               <div className="flex items-center gap-2 min-w-0">
@@ -1488,8 +1469,20 @@ export default function CollegeStudentsPage() {
                                     });
                                     if (!ok) return;
                                     setCvTemplate(null);
-                                    setPreviewFormatMode("sections");
-                                    toast("Uploaded resume removed. Click Save Changes to update.");
+                                    try {
+                                      await apiFetch("/college/cv-config", {
+                                        method: "PUT",
+                                        body: JSON.stringify({
+                                          requiredStudentFields: reqFields,
+                                          institutionalCvSections: cvSections,
+                                          institutionalCvTemplate: null,
+                                        }),
+                                      });
+                                      toast("Uploaded resume removed.");
+                                      loadData();
+                                    } catch (err: any) {
+                                      toast(err.message || "Removed locally, click Save Changes to apply.", "error");
+                                    }
                                   }}
                                   className="px-2.5 py-1 rounded-lg bg-white border border-red-200 text-[#DC2626] font-semibold inline-flex items-center gap-1 hover:bg-red-50"
                                 >
@@ -1648,7 +1641,6 @@ export default function CollegeStudentsPage() {
                     setReqFields(DEFAULT_REQUIRED_FIELDS);
                     setCvSections(DEFAULT_CV_SECTIONS);
                     setCvTemplate(null);
-                    setPreviewFormatMode("sections");
                     toast("Reset fields & CV format to default. Click Save Changes to apply.");
                   }}
                   className="ph-btn-neutral px-4 py-2 text-[13px]"
@@ -1718,7 +1710,7 @@ export default function CollegeStudentsPage() {
             title="Institutional CV Format Preview"
             maxWidth="max-w-3xl"
           >
-            {cvTemplate?.dataUrl && previewFormatMode === "uploaded" ? (
+            {cvTemplate?.dataUrl ? (
               <div className="space-y-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#EDF4FD] border border-[#D8E3F0]">
                   <span className="font-bold text-[#14233B]">{cvTemplate.fileName}</span>
