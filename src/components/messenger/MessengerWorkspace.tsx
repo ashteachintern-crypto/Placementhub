@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MessageSquare,
   Search,
@@ -24,6 +24,7 @@ import {
   XCircle,
   FileText,
   X,
+  ArrowLeft,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth, UserRole } from "@/lib/auth-context";
@@ -44,7 +45,9 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
   const [tab, setTab] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
-  const [showInfo, setShowInfo] = useState(role === "college");
+  const [showInfo, setShowInfo] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"list" | "chat" | "info">("list");
+  const feedRef = useRef<HTMLDivElement | null>(null);
 
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [newGroupMode, setNewGroupMode] = useState(false);
@@ -80,6 +83,9 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
         if (paramConvId && list.some((c) => c.id === paramConvId)) return paramConvId;
         return prev || visible[0]?.id || list[0]?.id || null;
       });
+      if (paramConvId && list.some((c) => c.id === paramConvId)) {
+        setMobilePane("chat");
+      }
     } catch (err: any) {
       toast(err.message || "Failed to load conversations", "error");
     } finally {
@@ -106,6 +112,17 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
   useEffect(() => {
     if (activeId) loadMessages(activeId);
   }, [activeId, loadMessages]);
+
+  useEffect(() => {
+    if (feedRef.current) {
+      feedRef.current.scrollTop = feedRef.current.scrollHeight;
+    }
+  }, [messages, activeId, mobilePane]);
+
+  const openConversation = (convId: number) => {
+    setActiveId(convId);
+    setMobilePane("chat");
+  };
 
   // Poll for incoming Voice / Video calls
   useEffect(() => {
@@ -295,6 +312,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
       setNewChatOpen(false);
       await loadConversations();
       setActiveId(res.conversationId);
+      setMobilePane("chat");
     } catch (err: any) {
       toast(err.message || "Failed to start chat", "error");
     }
@@ -339,6 +357,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
   const acceptIncomingCall = (inc: any) => {
     setIncomingCall(null);
     setActiveId(inc.conversation_id);
+    setMobilePane("chat");
     setActiveCall({
       id: inc.id,
       conversationId: inc.conversation_id,
@@ -448,18 +467,22 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
             </div>
           )}
 
-          {/* 3-Pane Chat Card */}
-      <div className="ph-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px] lg:min-h-[600px]">
-        {/* Left Conversation List */}
-        <div className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-[#D8E3F0] flex flex-col">
-          <div className="p-3.5 border-b border-[#D8E3F0] space-y-3">
+          {/* WhatsApp-Style Responsive Container (Preserves Placement Hub Colors) */}
+      <div className="ph-card overflow-hidden flex flex-col lg:flex-row h-[calc(100dvh-195px)] min-h-[500px] lg:h-[calc(100dvh-205px)] lg:min-h-[560px] lg:max-h-[760px]">
+        {/* Left Conversation List (Shown on desktop always, on mobile only in "list" pane) */}
+        <div
+          className={`${
+            mobilePane === "list" ? "flex flex-1" : "hidden"
+          } lg:flex lg:flex-none lg:w-[320px] xl:w-[350px] lg:border-r border-[#D8E3F0] flex-col bg-white min-h-0`}
+        >
+          <div className="p-3 sm:p-3.5 border-b border-[#D8E3F0] space-y-2.5 shrink-0">
             {role === "college" && (
               <div className="grid grid-cols-3 gap-1.5">
                 {["All", "Companies", "Students"].map((t) => (
                   <button
                     key={t}
                     onClick={() => setTab(t)}
-                    className={`py-2 rounded-[8px] text-[12px] font-semibold border transition ${
+                    className={`py-1.5 sm:py-2 rounded-[8px] text-[12px] font-semibold border transition ${
                       tab === t ? "bg-[#0756D9] text-white border-[#0756D9]" : "bg-[#EAF3FF]/50 text-[#14233B] border-[#D8E3F0]"
                     }`}
                   >
@@ -491,7 +514,7 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search conversations..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D8E3F0] text-xs focus:outline-none"
+                className="w-full pl-9 pr-3 py-2 rounded-full bg-[#F8FBFF] border border-[#D8E3F0] text-xs focus:outline-none focus:border-[#0756D9]"
               />
             </div>
 
@@ -513,60 +536,99 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-            {filteredConversations.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setActiveId(c.id)}
-                className={`w-full px-4 py-3 text-left flex items-center gap-3 hover:bg-[#EAF3FF]/60 transition ${
-                  activeId === c.id ? "bg-[#DCEBFC]/60" : ""
-                }`}
-              >
-                <div className="w-10 h-10 rounded-full bg-[#082F63] text-white font-bold text-xs flex items-center justify-center shrink-0 relative">
-                  {(c.display_name || c.title || "C").slice(0, 1).toUpperCase()}
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-white" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-[#14233B] truncate">{c.display_name || c.title}</span>
-                    {c.last_message_at && (
-                      <span className="text-[11px] text-[#64748B] shrink-0">
-                        {new Date(c.last_message_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                      </span>
-                    )}
+          <div className="flex-1 overflow-y-auto divide-y divide-[#D8E3F0]/60">
+            {filteredConversations.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#64748B]">
+                No conversations found.
+              </div>
+            ) : (
+              filteredConversations.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => openConversation(c.id)}
+                  className={`w-full px-4 py-3 text-left flex items-center gap-3 hover:bg-[#EAF3FF]/60 transition ${
+                    activeId === c.id ? "lg:bg-[#DCEBFC]/60" : ""
+                  }`}
+                >
+                  <div className="w-11 h-11 rounded-full bg-[#082F63] text-white font-bold text-sm flex items-center justify-center shrink-0 relative">
+                    {(c.display_name || c.title || "C").slice(0, 1).toUpperCase()}
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-white" />
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <span className="text-[12px] text-[#64748B] truncate">{c.last_message || "No messages yet"}</span>
-                    {c.unread_count > 0 && (
-                      <span className="w-4 h-4 rounded-full bg-[#0756D9] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                        {c.unread_count}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13.5px] font-semibold text-[#14233B] truncate">
+                        {c.display_name || c.title}
                       </span>
-                    )}
+                      {c.last_message_at && (
+                        <span className="text-[11px] text-[#64748B] shrink-0">
+                          {new Date(c.last_message_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className="text-[12px] text-[#64748B] truncate">
+                        {c.last_message || "No messages yet"}
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {c.is_pinned && <Pin className="w-3 h-3 text-[#64748B]" />}
+                        {c.unread_count > 0 && (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#0756D9] text-white text-[10px] font-bold flex items-center justify-center">
+                            {c.unread_count}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              ))
+            )}
           </div>
         </div>
 
-        {/* Center Message Thread */}
-        <div className={`${showInfo ? "lg:col-span-5 xl:col-span-6" : "lg:col-span-8 xl:col-span-9"} flex flex-col bg-[#F5F9FF]`}>
+        {/* Center Message Thread (Shown on desktop always, on mobile only in "chat" pane) */}
+        <div
+          className={`${
+            mobilePane === "chat" ? "flex flex-1" : "hidden"
+          } lg:flex lg:flex-1 min-w-0 flex-col bg-[#F5F9FF] min-h-0`}
+        >
           {activeConv ? (
             <>
-              {/* Thread Header */}
-              <div className="h-16 px-3.5 sm:px-5 bg-white border-b border-[#D8E3F0] flex items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[#082F63] text-white font-bold text-xs flex items-center justify-center">
-                    {(activeConv.display_name || activeConv.title || "C").slice(0, 1).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="text-[14px] font-semibold text-[#14233B]">{activeConv.display_name || activeConv.title}</div>
-                    <div className="text-[12px] text-[#16A34A] font-medium capitalize">
-                      {activeConv.peer_role || "Group"} • Online
+              {/* WhatsApp-Style Sticky Chat Header */}
+              <div className="h-16 px-3 sm:px-5 bg-white border-b border-[#D8E3F0] flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane("list")}
+                    aria-label="Back to chats"
+                    className="lg:hidden p-1.5 -ml-1 rounded-full text-[#14233B] hover:bg-[#EAF3FF] shrink-0"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                        setMobilePane("info");
+                      } else {
+                        setShowInfo((v) => !v);
+                      }
+                    }}
+                    className="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-[#082F63] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {(activeConv.display_name || activeConv.title || "C").slice(0, 1).toUpperCase()}
                     </div>
-                  </div>
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-semibold text-[#14233B] truncate">
+                        {activeConv.display_name || activeConv.title}
+                      </div>
+                      <div className="text-[12px] text-[#16A34A] font-medium capitalize truncate">
+                        {activeConv.peer_role || "Group"} • Online
+                      </div>
+                    </div>
+                  </button>
                 </div>
-                <div className="flex items-center gap-1.5 text-[#64748B]">
+                <div className="flex items-center gap-1 sm:gap-1.5 text-[#64748B] shrink-0">
                   <button
                     type="button"
                     disabled={startingCall}
@@ -595,9 +657,15 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowInfo((v) => !v)}
+                    onClick={() => {
+                      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                        setMobilePane((p) => (p === "info" ? "chat" : "info"));
+                      } else {
+                        setShowInfo((v) => !v);
+                      }
+                    }}
                     title="Conversation Info"
-                    className={`p-2 rounded-[8px] ${showInfo ? "bg-[#DCEBFC] text-[#0756D9]" : "hover:bg-[#EAF3FF]"}`}
+                    className={`p-2 rounded-[8px] ${showInfo ? "lg:bg-[#DCEBFC] lg:text-[#0756D9]" : "hover:bg-[#EAF3FF]"}`}
                   >
                     <Info className="w-4 h-4" />
                   </button>
@@ -620,180 +688,124 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                 />
               )}
 
-              {/* Messages Feed */}
-              <div className="flex-1 p-5 space-y-4 overflow-y-auto max-h-[460px]">
-                {messages.map((m) => {
+              {/* Scrollable Messages Feed */}
+              <div ref={feedRef} className="flex-1 p-3.5 sm:p-5 space-y-3 overflow-y-auto min-h-0">
+                {messages.map((m, mIdx) => {
                   const isMine = m.sender_user_id === user?.id;
+                  const msgDay = new Date(m.created_at).toDateString();
+                  const prevDay = mIdx > 0 ? new Date(messages[mIdx - 1].created_at).toDateString() : "";
+                  const showDateDivider = msgDay !== prevDay;
+                  const todayStr = new Date().toDateString();
+                  const yesterdayStr = new Date(Date.now() - 86400000).toDateString();
+                  const dateLabel =
+                    msgDay === todayStr
+                      ? "Today"
+                      : msgDay === yesterdayStr
+                      ? "Yesterday"
+                      : new Date(m.created_at).toLocaleDateString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        });
 
-                  /* Special Placement Request Card inside Messenger (college.pdf Page 2!) */
+                  const renderDateDivider = showDateDivider ? (
+                    <div className="flex justify-center my-1">
+                      <span className="px-3 py-0.5 rounded-full bg-white border border-[#D8E3F0] text-[11px] font-semibold text-[#64748B] shadow-sm">
+                        {dateLabel}
+                      </span>
+                    </div>
+                  ) : null;
+
+                  /* Special Placement Request Card inside Messenger */
                   if (m.message_type === "placement_request" && m.placement_request) {
                     const pr = m.placement_request;
-                    /* Call Session Card inside Messenger */
-                  if (m.message_type === "call") {
-                    const cs = m.call_session;
-                    const isJoinable = cs && (cs.status === "ringing" || cs.status === "active") && !activeCall;
-                    const isVideo = cs?.callType === "video" || String(m.content || "").toLowerCase().includes("video");
                     return (
-                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                        <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D8E3F0] shadow-sm p-3.5 flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                                isVideo ? "bg-[#DCEBFC]/60 text-[#0756D9]" : "bg-emerald-50 text-emerald-600"
-                              }`}
-                            >
-                              {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#14233B] truncate">{m.content}</div>
-                              <div className="text-[10px] text-slate-400">
-                                {m.sender_display_name} •{" "}
-                                {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                              </div>
+                      <React.Fragment key={m.id}>
+                        {renderDateDivider}
+                        <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                          <div className="max-w-md w-full bg-white rounded-2xl border border-[#BFD7F8] shadow-sm overflow-hidden">
+                            <div className="px-4 py-2.5 bg-[#DCEBFC]/55 border-b border-blue-100 flex items-center justify-between">
+                              <span className="text-xs font-bold text-blue-800">Company Placement Request</span>
+                              <StatusBadge status={pr.status} />
                             </div>
-                          </div>
-                          {isJoinable ? (
-                            <button
-                              type="button"
-                              onClick={() => joinCallFromMessage(cs)}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
-                            >
-                              Join
-                            </button>
-                          ) : cs?.status ? (
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
-                              {cs.status}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  return (
-                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                        <div className="max-w-md w-full bg-white rounded-2xl border border-[#BFD7F8] shadow-sm overflow-hidden">
-                          <div className="px-4 py-2.5 bg-[#DCEBFC]/55 border-b border-blue-100 flex items-center justify-between">
-                            <span className="text-xs font-bold text-blue-800">Company Placement Request</span>
-                            <StatusBadge status={pr.status} />
-                          </div>
-                          <div className="p-4 text-xs space-y-1.5 text-slate-700">
-                            <div className="font-bold text-sm text-[#14233B]">{pr.jobTitle}</div>
-                            <div><strong>Company:</strong> {pr.companyName}</div>
-                            <div><strong>Package (CTC):</strong> {pr.packageCtc} • <strong>Openings:</strong> {pr.numOpenings}</div>
-                            <div><strong>Hiring Mode:</strong> {pr.hiringMode} • <strong>Min CGPA:</strong> {pr.minCgpa}</div>
-                            {Array.isArray(pr.eligibleBranches) && (
-                              <div><strong>Branches:</strong> {pr.eligibleBranches.join(", ")}</div>
-                            )}
-                            {pr.jobDescription && (
-                              <div className="mt-1.5 p-2.5 rounded-lg bg-[#F8FAFC] border border-[#D8E3F0] text-slate-600">
-                                <strong>JD:</strong> {pr.jobDescription}
+                            <div className="p-4 text-xs space-y-1.5 text-slate-700">
+                              <div className="font-bold text-sm text-[#14233B]">{pr.jobTitle}</div>
+                              <div><strong>Company:</strong> {pr.companyName}</div>
+                              <div><strong>Package (CTC):</strong> {pr.packageCtc} • <strong>Openings:</strong> {pr.numOpenings}</div>
+                              <div><strong>Hiring Mode:</strong> {pr.hiringMode} • <strong>Min CGPA:</strong> {pr.minCgpa}</div>
+                              {Array.isArray(pr.eligibleBranches) && (
+                                <div><strong>Branches:</strong> {pr.eligibleBranches.join(", ")}</div>
+                              )}
+                              {pr.jobDescription && (
+                                <div className="mt-1.5 p-2.5 rounded-lg bg-[#F8FAFC] border border-[#D8E3F0] text-slate-600">
+                                  <strong>JD:</strong> {pr.jobDescription}
+                                </div>
+                              )}
+                            </div>
+                            {role === "college" && pr.status === "Pending" && (
+                              <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
+                                <button
+                                  onClick={() => handlePlacementRequestDecision(pr.id, "Accept")}
+                                  className="flex-1 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Accept
+                                </button>
+                                <button
+                                  onClick={() => handlePlacementRequestDecision(pr.id, "Reject")}
+                                  className="flex-1 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" /> Reject
+                                </button>
                               </div>
                             )}
                           </div>
-                          {/* Accept & Reject buttons AT THE BOTTOM per college.pdf Page 2 annotation! */}
-                          {role === "college" && pr.status === "Pending" && (
-                            <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
-                              <button
-                                onClick={() => handlePlacementRequestDecision(pr.id, "Accept")}
-                                className="flex-1 py-2 rounded-lg bg-[#0756D9] hover:bg-[#0649BA] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Accept
-                              </button>
-                              <button
-                                onClick={() => handlePlacementRequestDecision(pr.id, "Reject")}
-                                className="flex-1 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5"
-                              >
-                                <XCircle className="w-3.5 h-3.5" /> Reject
-                              </button>
-                            </div>
-                          )}
                         </div>
-                      </div>
+                      </React.Fragment>
                     );
                   }
 
                   /* Special Student Join Request Card inside Messenger */
                   if (m.message_type === "college_join_request" && m.join_request) {
                     const jr = m.join_request;
-                    /* Call Session Card inside Messenger */
-                  if (m.message_type === "call") {
-                    const cs = m.call_session;
-                    const isJoinable = cs && (cs.status === "ringing" || cs.status === "active") && !activeCall;
-                    const isVideo = cs?.callType === "video" || String(m.content || "").toLowerCase().includes("video");
                     return (
-                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                        <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D8E3F0] shadow-sm p-3.5 flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                                isVideo ? "bg-[#DCEBFC]/60 text-[#0756D9]" : "bg-emerald-50 text-emerald-600"
-                              }`}
-                            >
-                              {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#14233B] truncate">{m.content}</div>
-                              <div className="text-[10px] text-slate-400">
-                                {m.sender_display_name} •{" "}
-                                {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                              </div>
+                      <React.Fragment key={m.id}>
+                        {renderDateDivider}
+                        <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                          <div className="max-w-md w-full bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+                            <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+                              <span className="text-xs font-bold text-emerald-800">Student Join Request</span>
+                              <StatusBadge status={jr.status} />
                             </div>
-                          </div>
-                          {isJoinable ? (
-                            <button
-                              type="button"
-                              onClick={() => joinCallFromMessage(cs)}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
-                            >
-                              Join
-                            </button>
-                          ) : cs?.status ? (
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
-                              {cs.status}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  return (
-                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                        <div className="max-w-md w-full bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
-                          <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
-                            <span className="text-xs font-bold text-emerald-800">Student Join Request</span>
-                            <StatusBadge status={jr.status} />
-                          </div>
-                          <div className="p-4 text-xs space-y-1.5 text-slate-700">
-                            <div className="font-bold text-sm text-[#14233B]">{jr.studentName}</div>
-                            <div><strong>Enrollment No:</strong> {jr.enrollmentNo}</div>
-                            <div><strong>Branch / Course:</strong> {jr.departmentCode} • {jr.courseName}</div>
-                            <div><strong>Matched Using:</strong> {jr.enteredCollegeQuery}</div>
-                            {jr.cvAttached && (
-                              <div className="flex items-center gap-1.5 text-[#0756D9] font-medium pt-1">
-                                <FileText className="w-3.5 h-3.5" /> CV Attached: {jr.cvFileName || "Institutional CV"}
+                            <div className="p-4 text-xs space-y-1.5 text-slate-700">
+                              <div className="font-bold text-sm text-[#14233B]">{jr.studentName}</div>
+                              <div><strong>Enrollment No:</strong> {jr.enrollmentNo}</div>
+                              <div><strong>Branch / Course:</strong> {jr.departmentCode} • {jr.courseName}</div>
+                              <div><strong>Matched Using:</strong> {jr.enteredCollegeQuery}</div>
+                              {jr.cvAttached && (
+                                <div className="flex items-center gap-1.5 text-[#0756D9] font-medium pt-1">
+                                  <FileText className="w-3.5 h-3.5" /> CV Attached: {jr.cvFileName || "Institutional CV"}
+                                </div>
+                              )}
+                            </div>
+                            {role === "college" && jr.status === "Pending" && (
+                              <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
+                                <button
+                                  onClick={() => handleStudentJoinDecision(jr.id, "Accept")}
+                                  className="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Accept
+                                </button>
+                                <button
+                                  onClick={() => handleStudentJoinDecision(jr.id, "Reject")}
+                                  className="flex-1 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" /> Reject
+                                </button>
                               </div>
                             )}
                           </div>
-                          {role === "college" && jr.status === "Pending" && (
-                            <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
-                              <button
-                                onClick={() => handleStudentJoinDecision(jr.id, "Accept")}
-                                className="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Accept
-                              </button>
-                              <button
-                                onClick={() => handleStudentJoinDecision(jr.id, "Reject")}
-                                className="flex-1 py-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold flex items-center justify-center gap-1.5"
-                              >
-                                <XCircle className="w-3.5 h-3.5" /> Reject
-                              </button>
-                            </div>
-                          )}
                         </div>
-                      </div>
+                      </React.Fragment>
                     );
                   }
 
@@ -803,88 +815,94 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                     const isJoinable = cs && (cs.status === "ringing" || cs.status === "active") && !activeCall;
                     const isVideo = cs?.callType === "video" || String(m.content || "").toLowerCase().includes("video");
                     return (
-                      <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                        <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D8E3F0] shadow-sm p-3.5 flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                                isVideo ? "bg-[#DCEBFC]/60 text-[#0756D9]" : "bg-emerald-50 text-emerald-600"
-                              }`}
-                            >
-                              {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-[#14233B] truncate">{m.content}</div>
-                              <div className="text-[10px] text-slate-400">
-                                {m.sender_display_name} •{" "}
-                                {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      <React.Fragment key={m.id}>
+                        {renderDateDivider}
+                        <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                          <div className="max-w-xs w-full bg-white rounded-2xl border border-[#D8E3F0] shadow-sm p-3.5 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                  isVideo ? "bg-[#DCEBFC]/60 text-[#0756D9]" : "bg-emerald-50 text-emerald-600"
+                                }`}
+                              >
+                                {isVideo ? <Video className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-[#14233B] truncate">{m.content}</div>
+                                <div className="text-[10px] text-slate-400">
+                                  {m.sender_display_name} •{" "}
+                                  {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                </div>
                               </div>
                             </div>
+                            {isJoinable ? (
+                              <button
+                                type="button"
+                                onClick={() => joinCallFromMessage(cs)}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
+                              >
+                                Join
+                              </button>
+                            ) : cs?.status ? (
+                              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
+                                {cs.status}
+                              </span>
+                            ) : null}
                           </div>
-                          {isJoinable ? (
-                            <button
-                              type="button"
-                              onClick={() => joinCallFromMessage(cs)}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
-                            >
-                              Join
-                            </button>
-                          ) : cs?.status ? (
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold capitalize shrink-0">
-                              {cs.status}
-                            </span>
-                          ) : null}
                         </div>
-                      </div>
+                      </React.Fragment>
                     );
                   }
 
                   return (
-                    <div key={m.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                      <div
-                        className={`max-w-md rounded-[14px] px-4 py-2.5 text-[13px] shadow-sm ${
-                          isMine
-                            ? "bg-[#DCEBFC] text-[#14233B] rounded-br-sm"
-                            : "bg-white border border-[#D8E3F0] text-[#14233B] rounded-bl-sm"
-                        }`}
-                      >
-                        {m.attachment_name && (
-                          <div className="mb-2 p-2.5 rounded-[10px] bg-white border border-[#D8E3F0] flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5">
-                              <span className="px-2 py-1 rounded bg-[#DC2626] text-white text-[10px] font-bold">PDF</span>
-                              <div>
-                                <div className="font-semibold text-[#14233B]">{m.attachment_name}</div>
-                                <div className="text-[11px] text-[#64748B]">{m.attachment_size || "456 KB"}</div>
+                    <React.Fragment key={m.id}>
+                      {renderDateDivider}
+                      <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className={`max-w-[84%] sm:max-w-md rounded-2xl px-3.5 py-2.5 text-[13px] shadow-sm ${
+                            isMine
+                              ? "bg-[#DCEBFC] text-[#14233B] rounded-tr-sm"
+                              : "bg-white border border-[#D8E3F0] text-[#14233B] rounded-tl-sm"
+                          }`}
+                        >
+                          {m.attachment_name && (
+                            <div className="mb-2 p-2.5 rounded-[10px] bg-white border border-[#D8E3F0] flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="px-2 py-1 rounded bg-[#DC2626] text-white text-[10px] font-bold shrink-0">PDF</span>
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-[#14233B] truncate">{m.attachment_name}</div>
+                                  <div className="text-[11px] text-[#64748B]">{m.attachment_size || "456 KB"}</div>
+                                </div>
                               </div>
+                              <button
+                                onClick={() => toast(`Downloaded ${m.attachment_name}`)}
+                                className="p-1.5 rounded-[8px] hover:bg-[#EAF3FF] text-[#0756D9] shrink-0"
+                              >
+                                <Download className="w-4 h-4" />
+                              </button>
                             </div>
-                            <button
-                              onClick={() => toast(`Downloaded ${m.attachment_name}`)}
-                              className="p-1.5 rounded-[8px] hover:bg-[#EAF3FF] text-[#0756D9]"
-                            >
-                              <Download className="w-4 h-4" />
-                            </button>
+                          )}
+                          <p className="whitespace-pre-line leading-relaxed break-words">{m.content}</p>
+                          <div className="flex items-center justify-end gap-1 mt-1 text-[10.5px] text-[#64748B]">
+                            <span>
+                              {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                            {isMine && <CheckCheck className="w-3.5 h-3.5 text-[#0756D9]" />}
                           </div>
-                        )}
-                        <p className="whitespace-pre-line leading-relaxed">{m.content}</p>
-                        <div className="flex items-center justify-end gap-1 mt-1 text-[11px] text-[#64748B]">
-                          <span>
-                            {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                          </span>
-                          {isMine && <CheckCheck className="w-3.5 h-3.5 text-[#0756D9]" />}
                         </div>
                       </div>
-                    </div>
+                    </React.Fragment>
                   );
                 })}
               </div>
 
-              {/* Input Bar */}
-              <form onSubmit={handleSend} className="p-3.5 bg-white border-t border-[#D8E3F0] flex items-center gap-2">
+              {/* Sticky WhatsApp-Style Bottom Composer */}
+              <form onSubmit={handleSend} className="p-2.5 sm:p-3.5 bg-white border-t border-[#D8E3F0] flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleAttachSample}
                   title="Attach Schedule PDF"
-                  className="p-2 rounded-[8px] border border-[#D8E3F0] text-[#64748B] hover:text-[#0756D9] hover:bg-[#EAF3FF]"
+                  className="p-2.5 rounded-full border border-[#D8E3F0] text-[#64748B] hover:text-[#0756D9] hover:bg-[#EAF3FF] shrink-0"
                 >
                   <Paperclip className="w-4 h-4" />
                 </button>
@@ -892,39 +910,63 @@ export function MessengerWorkspace({ role }: { role: UserRole }) {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Type a message..."
-                  className="flex-1 px-4 py-2 rounded-[8px] border border-[#D8E3F0] text-[13px]"
+                  className="flex-1 min-w-0 px-4 py-2 rounded-full bg-[#F8FBFF] border border-[#D8E3F0] text-[13px] text-[#14233B] focus:outline-none focus:border-[#0756D9]"
                 />
                 <button
                   type="submit"
-                  className="ph-btn-primary px-4 py-2"
+                  className="px-3.5 sm:px-4 py-2 rounded-full bg-[#0756D9] hover:bg-[#0649BA] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
                 >
-                  <Send className="w-3.5 h-3.5" /> Send
+                  <Send className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Send</span>
                 </button>
               </form>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
-              Select a conversation to begin messaging.
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-[#64748B] space-y-2">
+              <div className="w-12 h-12 rounded-full bg-[#DCEBFC] text-[#0756D9] flex items-center justify-center">
+                <MessageSquare className="w-5 h-5" />
+              </div>
+              <div className="font-semibold text-sm text-[#14233B]">Placement Hub Messenger</div>
+              <p>Select a conversation on the left to start messaging.</p>
             </div>
           )}
         </div>
 
-        {/* Right Info Drawer */}
-        {showInfo && activeConv && (
-          <div className="lg:col-span-3 border-l border-[#D8E3F0] bg-white p-5 flex flex-col justify-between">
+        {/* Right Info Drawer (Mobile: full pane with Back to Chat; Desktop: right sidebar) */}
+        {activeConv && (showInfo || mobilePane === "info") && (
+          <div
+            className={`${
+              mobilePane === "info" ? "flex flex-1" : "hidden"
+            } ${showInfo ? "lg:flex" : "lg:hidden"} lg:w-[290px] xl:w-[310px] shrink-0 lg:border-l border-[#D8E3F0] bg-white p-5 flex-col justify-between overflow-y-auto`}
+          >
             <div className="space-y-4">
-              <div className="flex justify-end">
-                <button onClick={() => setShowInfo(false)} className="text-slate-400 hover:text-slate-700">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setMobilePane("chat")}
+                  className="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold text-[#0756D9]"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back to Chat
+                </button>
+                <span className="text-xs font-bold text-[#14233B] hidden lg:inline">Contact Info</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowInfo(false);
+                    setMobilePane("chat");
+                  }}
+                  className="text-slate-400 hover:text-slate-700 ml-auto"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-900 text-white font-bold text-2xl flex items-center justify-center">
+                <div className="w-16 h-16 mx-auto rounded-full bg-[#082F63] text-white font-bold text-2xl flex items-center justify-center">
                   {(activeConv.display_name || activeConv.title || "C").slice(0, 1).toUpperCase()}
                 </div>
                 <div className="font-bold text-sm text-[#14233B] mt-3">{activeConv.display_name || activeConv.title}</div>
                 <div className="text-xs text-[#64748B] capitalize">{activeConv.peer_role || "Group"}</div>
-                <div className="text-[11px] text-emerald-600 font-semibold mt-1">• Online</div>
+                <div className="text-[11px] text-[#16A34A] font-semibold mt-1">• Online</div>
               </div>
 
               <div className="space-y-2 pt-3 border-t border-slate-100 text-xs text-slate-600">

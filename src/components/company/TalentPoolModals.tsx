@@ -59,7 +59,7 @@ export function ShortlistNextRoundModal({
   const [mode, setMode] = useState<"Online (Meet)" | "Offline">("Online (Meet)");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
-  const [duration, setDuration] = useState("60 Minutes");
+  const [duration, setDuration] = useState("");
   const [venueLocation, setVenueLocation] = useState("");
   const [instructions, setInstructions] = useState("");
 
@@ -69,7 +69,7 @@ export function ShortlistNextRoundModal({
       setMode(candidates[0].round_mode === "Offline" ? "Offline" : "Online (Meet)");
       setScheduledDate(candidates[0].scheduled_date || "");
       setScheduledTime(candidates[0].scheduled_time || "");
-      setDuration(candidates[0].duration || "60 Minutes");
+      setDuration(candidates[0].duration || "");
       setVenueLocation(candidates[0].venue_location || "");
       setInstructions(candidates[0].instructions || "");
       setShowSuggestions(false);
@@ -96,7 +96,7 @@ export function ShortlistNextRoundModal({
       mode,
       scheduledDate,
       scheduledTime,
-      duration,
+      duration: duration.trim(),
       venueLocation: mode === "Offline" ? venueLocation.trim() : undefined,
       instructions: instructions.trim() || undefined,
     });
@@ -255,17 +255,16 @@ export function ShortlistNextRoundModal({
 
           <div>
             <label className="block font-semibold text-[#14233B] mb-1.5">Duration</label>
-            <select
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs"
-            >
-              <option>30 Minutes</option>
-              <option>45 Minutes</option>
-              <option>60 Minutes</option>
-              <option>90 Minutes</option>
-              <option>120 Minutes</option>
-            </select>
+            <div className="relative">
+              <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                placeholder="e.g., 60 Minutes"
+                className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-[#D8E3F0] bg-white text-xs"
+              />
+            </div>
           </div>
         </div>
 

@@ -13,7 +13,6 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  KeyRound,
   Video,
   Handshake,
 } from "lucide-react";
@@ -270,20 +269,6 @@ export default function AuthGatewayPage() {
                 >
                   Login <ArrowRight className="w-4 h-4" />
                 </button>
-
-                <div className="relative flex py-1 items-center">
-                  <div className="flex-grow border-t border-[#D8E3F0]" />
-                  <span className="flex-shrink mx-3 text-[12px] text-[#64748B]">or</span>
-                  <div className="flex-grow border-t border-[#D8E3F0]" />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setOtpMode(true)}
-                  className="w-full ph-btn-secondary py-2.5"
-                >
-                  <KeyRound className="w-4 h-4 text-[#0756D9]" /> Login with OTP
-                </button>
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4 max-w-md mx-auto">
@@ -335,7 +320,7 @@ export default function AuthGatewayPage() {
             <p className="text-center text-[13px] text-[#64748B] mt-6">
               Don&apos;t have a {role} account?{" "}
               <Link href={`/register?role=${role}`} className="text-[#0756D9] font-semibold hover:underline">
-                Register Now
+                Create New Account
               </Link>
             </p>
           </div>

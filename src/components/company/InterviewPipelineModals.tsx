@@ -215,7 +215,7 @@ export function RoundFormModal({
   const [mode, setMode] = useState<"Online" | "Offline">("Online");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
-  const [duration, setDuration] = useState("60 Minutes");
+  const [duration, setDuration] = useState("");
   const [venueLocation, setVenueLocation] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -227,7 +227,7 @@ export function RoundFormModal({
         setMode(round.mode === "Offline" ? "Offline" : "Online");
         setScheduledDate(round.scheduled_date || "");
         setScheduledTime(round.scheduled_time || "");
-        setDuration(round.duration || "60 Minutes");
+        setDuration(round.duration || "");
         setVenueLocation(round.venue_location || "");
         setNotes(round.notes || "");
       } else {
@@ -236,7 +236,7 @@ export function RoundFormModal({
         setMode("Online");
         setScheduledDate("");
         setScheduledTime("");
-        setDuration("60 Minutes");
+        setDuration("");
         setVenueLocation("");
         setNotes("");
       }
@@ -252,7 +252,7 @@ export function RoundFormModal({
       mode,
       scheduledDate,
       scheduledTime,
-      duration,
+      duration: duration.trim(),
       venueLocation: mode === "Offline" ? venueLocation.trim() : "",
       notes: notes.trim(),
     });
@@ -339,17 +339,16 @@ export function RoundFormModal({
 
           <div>
             <label className="block font-semibold text-[#14233B] mb-1">Duration</label>
-            <select
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              className="ph-input bg-white"
-            >
-              <option>30 Minutes</option>
-              <option>45 Minutes</option>
-              <option>60 Minutes</option>
-              <option>90 Minutes</option>
-              <option>120 Minutes</option>
-            </select>
+            <div className="relative">
+              <Clock className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                placeholder="e.g., 60 Minutes"
+                className="w-full pl-8 pr-3 py-2 rounded-lg border border-[#D8E3F0] bg-white text-xs"
+              />
+            </div>
           </div>
         </div>
 
